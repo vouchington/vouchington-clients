@@ -83,6 +83,7 @@ internal sealed class ModerationDisputesTestService : IModerationDisputesService
 
   public Task<ModerationDisputeResponse> ApproveAsync(
       string id,
+      string publicResponse,
       CancellationToken cancellationToken = default)
   {
     Calls.Add($"approve:{id}");

@@ -29,7 +29,8 @@ public sealed partial class ApiFixtureEndpointCoverageTests
             "We reviewed your dispute.",
             "Reviewed against the content policy."),
         ["native.moderation.disputes.approval.default"] = VouchaApiEndpoints.DisputeApproval(
-            Id("native.moderation.disputes.approval.default")),
+            Id("native.moderation.disputes.approval.default"),
+            "We reviewed your dispute."),
         ["native.moderation.disputes.delivery.default"] = VouchaApiEndpoints.DisputeDelivery(
             Id("native.moderation.disputes.delivery.default")),
         ["native.moderation.disputes.resolution.remove"] = VouchaApiEndpoints.DisputeResolution(

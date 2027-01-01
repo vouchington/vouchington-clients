@@ -23,7 +23,8 @@ extension ApiFixtureEndpointCoverageTests {
             internalNotes: "Reviewed against the content policy."
         ),
         "native.moderation.disputes.approval.default": .disputeApproval(
-            id: moderationDisputeFixtureId
+            id: moderationDisputeFixtureId,
+            publicResponse: "We reviewed your dispute."
         ),
         "native.moderation.disputes.delivery.default": .disputeDelivery(
             id: moderationDisputeFixtureId

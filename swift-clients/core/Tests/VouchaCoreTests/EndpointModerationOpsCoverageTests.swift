@@ -70,7 +70,10 @@ final class EndpointModerationOpsCoverageTests: XCTestCase {
 
         XCTAssertEqual(Endpoint.dispute(id: "dispute-1").path, "/api/v1/disputes/dispute-1")
         XCTAssertEqual(Endpoint.updateDisputeDraft(id: "dispute-1").path, "/api/v1/disputes/dispute-1")
-        XCTAssertEqual(Endpoint.disputeApproval(id: "dispute-1").path, "/api/v1/disputes/dispute-1/approval")
+        XCTAssertEqual(
+            Endpoint.disputeApproval(id: "dispute-1", publicResponse: "Reviewed").path,
+            "/api/v1/disputes/dispute-1/approval"
+        )
         XCTAssertEqual(Endpoint.disputeDelivery(id: "dispute-1").path, "/api/v1/disputes/dispute-1/delivery")
         XCTAssertEqual(
             Endpoint.disputeResolution(id: "dispute-1", action: .dismiss).path,

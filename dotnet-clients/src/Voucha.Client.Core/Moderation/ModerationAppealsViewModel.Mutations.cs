@@ -26,14 +26,13 @@ public sealed partial class ModerationAppealsViewModel
     if (!CanApprove(appeal)) return Task.CompletedTask;
     return AwaitMutationAsync(appeal.Id, async () =>
     {
-      var current = appeal;
       var draft = DraftFor(appeal);
       if (!string.Equals(draft, appeal.PublicResponse ?? string.Empty, StringComparison.Ordinal))
       {
-        current = (await service.UpdatePublicResponseAsync(appeal.Id, draft, cancellationToken).ConfigureAwait(true)).Appeal;
+        var current = (await service.UpdatePublicResponseAsync(appeal.Id, draft, cancellationToken).ConfigureAwait(true)).Appeal;
         Replace(current);
       }
-      Replace((await service.ApproveAsync(current.Id, cancellationToken).ConfigureAwait(true)).Appeal);
+      Replace((await service.ApproveAsync(appeal.Id, draft, cancellationToken).ConfigureAwait(true)).Appeal);
     }, cancellationToken);
   }
 

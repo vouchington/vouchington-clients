@@ -20,9 +20,10 @@ public sealed partial class VouchaApiEndpointParityTests
         "/api/v1/disputes/dispute-1",
         """{"public_response":"We reviewed your dispute.","internal_notes":"Policy reviewed."}""");
     AssertRequest(
-        VouchaApiEndpoints.DisputeApproval("dispute-1"),
+        VouchaApiEndpoints.DisputeApproval("dispute-1", "  Exact response  "),
         HttpMethod.Post,
-        "/api/v1/disputes/dispute-1/approval");
+        "/api/v1/disputes/dispute-1/approval",
+        """{"public_response":"  Exact response  "}""");
     AssertRequest(
         VouchaApiEndpoints.DisputeDelivery("dispute-1"),
         HttpMethod.Post,

@@ -110,7 +110,10 @@ extension EndpointManifestCoverage {
             )
         },
         ManifestRegisteredEndpoint(id: "native.moderation.appeals.approval.default") {
-            Endpoint.appealApproval(id: pendingAppealId)
+            Endpoint.appealApproval(
+                id: pendingAppealId,
+                publicResponse: "We reviewed your appeal and reduced the action."
+            )
         },
         ManifestRegisteredEndpoint(id: "native.moderation.appeals.delivery.default") {
             Endpoint.appealDelivery(id: pendingAppealId)

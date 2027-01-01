@@ -488,7 +488,7 @@ public sealed partial class VouchaApiEndpointParityTests
         Query(),
         true);
     yield return Case("updateAppeal", VouchaApiEndpoints.UpdateAppeal("appeal-1", "public", "internal"), HttpMethod.Patch, "/api/v1/appeals/appeal-1", Query(), true);
-    yield return Case("appealApproval", VouchaApiEndpoints.AppealApproval("appeal-1"), HttpMethod.Post, "/api/v1/appeals/appeal-1/approval", Query());
+    yield return Case("appealApproval", VouchaApiEndpoints.AppealApproval("appeal-1", "  Exact response  "), HttpMethod.Post, "/api/v1/appeals/appeal-1/approval", Query(), true);
     yield return Case("appealDelivery", VouchaApiEndpoints.AppealDelivery("appeal-1"), HttpMethod.Post, "/api/v1/appeals/appeal-1/delivery", Query());
     yield return Case("appealResolution", VouchaApiEndpoints.AppealResolution("appeal-1", ModerationAppealAction.Accept), HttpMethod.Post, "/api/v1/appeals/appeal-1/resolution", Query(), true);
     yield return Case("appealResolutionDrafts", VouchaApiEndpoints.AppealResolutionDrafts("appeal-1"), HttpMethod.Post, "/api/v1/appeals/appeal-1/resolution-drafts", Query());

@@ -31,7 +31,9 @@ extension ReviewDisputesViewModel {
                 )
                 replaceWithTargetedOutcome(saved.dispute)
             }
-            let approved: ReviewDisputeResponse = try await client.send(.disputeApproval(id: dispute.id))
+            let approved: ReviewDisputeResponse = try await client.send(
+                .disputeApproval(id: dispute.id, publicResponse: draft)
+            )
             ambiguousDisputeIds.remove(dispute.id)
             replaceWithTargetedOutcome(approved.dispute)
         }

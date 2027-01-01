@@ -35,18 +35,18 @@ public sealed partial class ModerationDisputesViewModel
     if (!CanApprove(dispute)) return Task.CompletedTask;
     return AwaitMutationAsync(dispute.Id, async () =>
     {
-      var current = dispute;
       var draft = PublicResponseDraftFor(dispute);
       if (!string.Equals(draft, dispute.PublicResponse ?? string.Empty, StringComparison.Ordinal))
       {
-        current = (await service.UpdatePublicResponseAsync(
+        var current = (await service.UpdatePublicResponseAsync(
             dispute.Id,
             draft,
             cancellationToken).ConfigureAwait(true)).Dispute;
         Replace(current);
       }
       var approved = await service.ApproveAsync(
-          current.Id,
+          dispute.Id,
+          draft,
           cancellationToken).ConfigureAwait(true);
       ambiguousMutationIds.Remove(dispute.Id);
       Replace(approved.Dispute);

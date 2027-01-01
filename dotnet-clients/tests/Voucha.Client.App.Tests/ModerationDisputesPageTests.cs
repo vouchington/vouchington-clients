@@ -411,6 +411,7 @@ public sealed class ModerationDisputesPageTests
 
     public Task<ModerationDisputeResponse> ApproveAsync(
         string id,
+        string publicResponse,
         CancellationToken cancellationToken = default) =>
         Task.FromResult(new ModerationDisputeResponse(
             Current = Current with { ApprovedAt = DateTimeOffset.UtcNow }));

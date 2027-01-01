@@ -65,7 +65,7 @@ internal sealed class ModerationModalAppealsService : ModerationModalActionServi
   public Task<ModerationAppealResponse> UpdatePublicResponseAsync(string id, string response, CancellationToken cancellationToken = default) =>
       RespondAsync(new ModerationAppealResponse(Current with { PublicResponse = response }), cancellationToken);
 
-  public Task<ModerationAppealResponse> ApproveAsync(string id, CancellationToken cancellationToken = default) =>
+  public Task<ModerationAppealResponse> ApproveAsync(string id, string publicResponse, CancellationToken cancellationToken = default) =>
       RespondAsync(new ModerationAppealResponse(Current), cancellationToken);
 
   public Task<ModerationAppealResponse> DeliverAsync(string id, CancellationToken cancellationToken = default) =>
@@ -101,7 +101,7 @@ internal sealed class ModerationModalDisputesService : ModerationModalActionServ
   public Task<ModerationDisputeResponse> UpdatePublicResponseAsync(string id, string response, CancellationToken cancellationToken = default) =>
       RespondAsync(new ModerationDisputeResponse(Current with { PublicResponse = response }), cancellationToken);
 
-  public Task<ModerationDisputeResponse> ApproveAsync(string id, CancellationToken cancellationToken = default) =>
+  public Task<ModerationDisputeResponse> ApproveAsync(string id, string publicResponse, CancellationToken cancellationToken = default) =>
       RespondAsync(new ModerationDisputeResponse(Current), cancellationToken);
 
   public Task<ModerationDisputeResponse> DeliverAsync(string id, CancellationToken cancellationToken = default) =>

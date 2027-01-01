@@ -167,7 +167,8 @@ internal static partial class ApiFixtureCoverage
             ApiFixtureLoader.RouteParameterValue("native.moderation.appeals.update.default", "id"),
             publicResponse: "We reviewed your appeal and reduced the action."),
         ["native.moderation.appeals.approval.default"] = VouchaApiEndpoints.AppealApproval(
-            ApiFixtureLoader.RouteParameterValue("native.moderation.appeals.approval.default", "id")),
+            ApiFixtureLoader.RouteParameterValue("native.moderation.appeals.approval.default", "id"),
+            "We reviewed your appeal and reduced the action."),
         ["native.moderation.appeals.delivery.default"] = VouchaApiEndpoints.AppealDelivery(
             ApiFixtureLoader.RouteParameterValue("native.moderation.appeals.delivery.default", "id")),
         ["native.moderation.appeals.resolution.accept"] = VouchaApiEndpoints.AppealResolution(

@@ -27,7 +27,10 @@ let moderationAppealEndpointRegistry: [String: Endpoint] = [
         id: pendingAppealId,
         publicResponse: "We reviewed your appeal and reduced the action."
     ),
-    "native.moderation.appeals.approval.default": Endpoint.appealApproval(id: pendingAppealId),
+    "native.moderation.appeals.approval.default": Endpoint.appealApproval(
+        id: pendingAppealId,
+        publicResponse: "We reviewed your appeal and reduced the action."
+    ),
     "native.moderation.appeals.delivery.default": Endpoint.appealDelivery(id: pendingAppealId),
     "native.moderation.appeals.resolution.accept": Endpoint.appealResolution(
         id: pendingAppealId,
