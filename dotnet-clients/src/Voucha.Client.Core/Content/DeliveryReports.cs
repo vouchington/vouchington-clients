@@ -73,7 +73,7 @@ public sealed class DeliveryReport : ObservableObject
       OnPropertyChanged(nameof(Submitted));
       return true;
     }
-    catch (HttpRequestException)
+    catch (Exception ex) when (ex is HttpRequestException or UnauthorizedAccessException or InvalidDataException)
     {
       return false;
     }

@@ -12,6 +12,26 @@ public sealed class DeliveryReportsTests
 {
   private static readonly ReportableNote First = new("first", "sender", "Untrusted original");
 
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task SessionFailureReleasesThePendingReport(bool unauthorized)
+  {
+    var report = new DeliveryReports(new ConfirmationSessionStore()).For(First)!;
+    using var handler = new SessionFailure(unauthorized);
+    using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
+    Assert.False(await report.SubmitAsync(
+        new VouchaApiClient(http), "spam", null, "proof", TestContext.Current.CancellationToken));
+    Assert.True(report.CanSubmit);
+    Assert.False(report.Submitted);
+  }
+
+  private sealed class SessionFailure(bool unauthorized) : HttpMessageHandler
+  {
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+        Task.FromException<HttpResponseMessage>(unauthorized ? new UnauthorizedAccessException() : new InvalidDataException());
+  }
+
   [Fact]
   public async Task SendsOnlyReporterCommentAndScopesSuccessToOneDelivery()
   {
