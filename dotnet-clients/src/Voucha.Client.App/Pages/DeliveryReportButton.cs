@@ -155,7 +155,7 @@ public sealed class DeliveryReportButton : Button
       await action.SubmitAsync(client, reason, comment, token).ConfigureAwait(true)
           ? NativeReportSubmissionResult.Success
           : NativeReportSubmissionResult.Failure(
-              UiText.Localized(action.FailureKey ?? UiMessageKey.NativeSwiftModerationReportsActionFailed));
+              UiText.Localized(action.FailureKey ?? UiMessageKey.NativeSwiftModerationReportsActionFailed), action.RetryAt);
 
   // Keep untrusted paragraphs separate from the localized system alert title and choices.
   internal static string IsolatedPreview(string preview) =>

@@ -63,6 +63,40 @@ public sealed class DeliveryReportButtonTests
     Assert.True(action.CanSubmit);
   }
 
+  [Fact]
+  public async Task DomainReportTimeoutOffersRetryButCancellationStaysSilent()
+  {
+    using var scope = UiCopy.PushLocalization(UiLocalization.English);
+    var result = await NativeReportPrompt.SubmitAsync(
+        () => throw new TaskCanceledException("private", new TimeoutException()), delivery: false);
+    var failure = Assert.IsType<NativeReportSubmissionResult.Failed>(result);
+    Assert.Equal("Unable to connect. Please try again.", NativeReportPrompt.RetryMessage(failure.Message, failure.RetryAt));
+    Assert.Null(await NativeReportPrompt.SubmitAsync(() => throw new OperationCanceledException(), delivery: false));
+  }
+
+  [Fact]
+  public async Task ReportRetryPromptIncludesTheLocalizedDeadline()
+  {
+    using var scope = UiCopy.PushLocalization(UiLocalization.English);
+    var action = new DeliveryReports(new ConfirmationSessionStore()).For(new("delivery", "sender", "preview"))!;
+    using var http = new HttpClient(new ThrottledHandler()) { BaseAddress = new("https://api.test") };
+    var result = await DeliveryReportButton.SubmitAsync(action, new VouchaApiClient(http), "spam", null, "proof");
+    var retry = Assert.IsType<NativeReportSubmissionResult.Failed>(result);
+    var deadline = Assert.IsType<DateTimeOffset>(retry.RetryAt);
+    Assert.Equal("Too many requests. Please try again later. " + deadline.ToString("G", UiCopy.CurrentLocalization.Culture),
+        NativeReportPrompt.RetryMessage(retry.Message, retry.RetryAt));
+  }
+
+  private sealed class ThrottledHandler : HttpMessageHandler
+  {
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      var response = new HttpResponseMessage(HttpStatusCode.TooManyRequests);
+      response.Headers.RetryAfter = new(TimeSpan.FromSeconds(91));
+      return Task.FromResult(response);
+    }
+  }
+
   private sealed class TimeoutHandler : HttpMessageHandler
   {
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
