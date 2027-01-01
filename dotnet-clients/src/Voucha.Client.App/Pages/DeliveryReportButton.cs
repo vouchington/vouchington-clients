@@ -90,7 +90,7 @@ public sealed class DeliveryReportButton : Button
   {
     IsVisible = report?.IsCurrent == true;
     IsEnabled = !presenting && report?.CanSubmit == true;
-    Text = UiCopy.Localize(report?.Submitted == true
+    UiCopy.Bind(this, TextProperty, report?.Submitted == true
         ? UiMessageKey.NativeSwiftModerationReportsReportSubmitted
         : UiMessageKey.NativeDotnetCsharpDialogsReport);
   }
@@ -115,12 +115,8 @@ public sealed class DeliveryReportButton : Button
           page,
           UiText.Localized(UiMessageKey.NativeDotnetCsharpDialogsReportUserQuestion),
           services.GetRequiredService<ITurnstileTokenProvider>(),
-          async (reason, comment, token) =>
-              await original.SubmitAsync(services.GetRequiredService<VouchaApiClient>(), reason, comment, token)
-                  .ConfigureAwait(true)
-                  ? NativeReportSubmissionResult.Success
-                  : NativeReportSubmissionResult.Failure(
-                      UiText.Localized(UiMessageKey.NativeSwiftModerationReportsActionFailed)),
+          (reason, comment, token) => SubmitAsync(
+              original, services.GetRequiredService<VouchaApiClient>(), reason, comment, token),
           Current).ConfigureAwait(true);
     }
     finally
@@ -129,6 +125,13 @@ public sealed class DeliveryReportButton : Button
       UpdateStatus();
     }
   }
+
+  internal static async Task<NativeReportSubmissionResult> SubmitAsync(
+      DeliveryReport action, VouchaApiClient client, string reason, string? comment, string token) =>
+      await action.SubmitAsync(client, reason, comment, token).ConfigureAwait(true)
+          ? NativeReportSubmissionResult.Success
+          : NativeReportSubmissionResult.Failure(
+              UiText.Localized(action.FailureKey ?? UiMessageKey.NativeSwiftModerationReportsActionFailed));
 
   // Keep untrusted paragraphs separate from the localized system alert title and choices.
   internal static string IsolatedPreview(string preview) =>

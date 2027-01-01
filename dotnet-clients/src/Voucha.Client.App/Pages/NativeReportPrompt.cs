@@ -51,7 +51,7 @@ internal static class NativeReportPrompt
       {
         if (isCurrent?.Invoke() == false) return;
         if (await ShouldRetryAsync(page, isCurrent is null ? UiText.ExternalContent(ex.Message)
-            : UiText.Localized(UiMessageKey.NativeSwiftModerationReportsActionFailed)).ConfigureAwait(true))
+            : UiText.Localized(UiMessageKey.ExtractedAuthMfaStepUnableToVerifyPleaseTryAgainB7979b96)).ConfigureAwait(true))
         {
           continue;
         }

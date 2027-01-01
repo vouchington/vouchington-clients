@@ -1,5 +1,6 @@
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
+using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Support;
 
 namespace Voucha.Client.Core.Content;
@@ -51,6 +52,7 @@ public sealed class DeliveryReport : ObservableObject
   }
 
   public bool IsCurrent => session.Current.MemberBinding == actor.MemberBinding && !session.Current.IsStaffMfaRequired;
+  public UiMessageKey? FailureKey { get; private set; }
   public bool Submitted { get; private set; }
   public bool CanSubmit => IsCurrent && !Submitted && !pending;
 
@@ -58,7 +60,13 @@ public sealed class DeliveryReport : ObservableObject
       VouchaApiClient client, string reason, string? comment, string token, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(client);
-    if (!CanSubmit || string.IsNullOrWhiteSpace(token)) return false;
+    if (!CanSubmit) return false;
+    FailureKey = null;
+    if (string.IsNullOrWhiteSpace(token))
+    {
+      FailureKey = UiMessageKey.ExtractedAuthMfaStepUnableToVerifyPleaseTryAgainB7979b96;
+      return false;
+    }
     pending = true;
     OnPropertyChanged(nameof(CanSubmit));
     try
@@ -73,8 +81,24 @@ public sealed class DeliveryReport : ObservableObject
       OnPropertyChanged(nameof(Submitted));
       return true;
     }
+    catch (OperationCanceledException ex) when (ex.InnerException is TimeoutException && !cancellationToken.IsCancellationRequested)
+    {
+      if (IsCurrent) FailureKey = UiMessageKey.ExtractedAuthLoginFormUnableToConnectPleaseTryAgainA2f03233;
+      return false;
+    }
     catch (Exception ex) when (ex is HttpRequestException or UnauthorizedAccessException or InvalidDataException)
     {
+      if (IsCurrent && ex is HttpRequestException request)
+      {
+        FailureKey = (int?)request.StatusCode switch
+        {
+          400 or 422 => UiMessageKey.SharedExperienceFormSubmitInvalid,
+          429 => UiMessageKey.SharedRateLimitRetryLater,
+          502 or 503 or 504 => UiMessageKey.ExtractedCommunitiesPersonalEvalsUnavailable,
+          null or 408 => UiMessageKey.ExtractedAuthLoginFormUnableToConnectPleaseTryAgainA2f03233,
+          _ => null,
+        };
+      }
       return false;
     }
     finally
