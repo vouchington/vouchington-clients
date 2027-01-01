@@ -19,8 +19,7 @@ final class ArticleReadBookmark {
     private var openCompleted = false
     private(set) var isRead: Bool
     private(set) var isSaving = false
-    private(set) var failure: UiMessageKey?
-    private(set) var retryAt: Date?
+    private(set) var refusal: ArticleReadFeedback?
     private(set) var canEdit = false
 
     init(client: APIClient, viewerId: String, itemId: String, isRead: Bool) {
@@ -65,8 +64,7 @@ final class ArticleReadBookmark {
     private func save(read: Bool) async {
         guard !isSaving, client.sessionEpoch == epoch, !Task.isCancelled else { return }
         isSaving = true
-        failure = nil
-        retryAt = nil
+        refusal = nil
         defer { isSaving = false }
         let endpoint = read
             ? Endpoint.markRssFeedItemRead(rssFeedItemId: itemId)
@@ -77,14 +75,7 @@ final class ArticleReadBookmark {
             isRead = read
         } catch {
             guard client.sessionEpoch == epoch, !Task.isCancelled else { return }
-            if let limit = error as? ArticleReadRateLimit {
-                failure = .sharedRateLimitRetryLater
-                retryAt = limit.retryAt
-            } else if let api = error as? VouchaError, api.apiStatusCode == 403, api.isStaffMfaRequired {
-                failure = .sharedStaffMfaBannerBody
-            } else {
-                failure = .extractedMyFediverseFollowingSaveFailed
-            }
+            refusal = ArticleReadFeedback(error)
         }
     }
 }

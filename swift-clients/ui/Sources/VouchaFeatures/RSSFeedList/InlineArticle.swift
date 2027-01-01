@@ -29,7 +29,9 @@ struct InlineArticle: View {
                     .buttonStyle(.bordered)
                     .disabled(reader.saving.contains(id))
                 }
-                if reader.failed.contains(id) {
+                if let refusal = reader.refusals[id] {
+                    ArticleReadWarning(feedback: refusal, locale: locale)
+                } else if reader.failed.contains(id) {
                     Text(UiMessages.string(.extractedMyFediverseFollowingSaveFailed, locale: locale))
                 }
             }

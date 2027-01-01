@@ -15,6 +15,8 @@ struct APIErrorPayload: Decodable {
     let cap: Int?
     let limit: Int?
     let field: String?
+    let retryAfterSeconds: Int?
+    let nestedUserErrorText: String?
     let userErrorText: String?
     let message: String?
     let error: String?
@@ -80,6 +82,7 @@ struct APIErrorPayload: Decodable {
         case cap
         case limit
         case field
+        case retryAfterSeconds
         case userErrorText
         case message
         case error
@@ -96,7 +99,10 @@ struct APIErrorPayload: Decodable {
         cap = try? container.decodeIfPresent(Int.self, forKey: .cap)
         code = container.decodeStringIfPresent(forKey: .code) ?? nestedError?.code
         field = container.decodeStringIfPresent(forKey: .field) ?? nestedError?.field
+        retryAfterSeconds = (try? container.decode(Int.self, forKey: .retryAfterSeconds)) ?? nestedError?
+            .retryAfterSeconds
         userErrorText = container.decodeStringIfPresent(forKey: .userErrorText)
+        nestedUserErrorText = nestedError?.userErrorText
         message = container.decodeStringIfPresent(forKey: .message)
         error = container.decodeStringIfPresent(forKey: .error)
         detail = container.decodeStringIfPresent(forKey: .detail)

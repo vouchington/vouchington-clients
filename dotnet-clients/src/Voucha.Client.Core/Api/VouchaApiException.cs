@@ -48,6 +48,8 @@ public sealed class VouchaApiException : HttpRequestException
 
   public bool CanUpgrade => details.CanUpgrade;
 
+  internal string? UserErrorText => details.UserErrorText;
+
   public string? ApiMessage => details.Message;
 
   /// <summary>The structured data field a coded 422 refused, such as <c>result</c>.</summary>
@@ -74,7 +76,7 @@ public sealed class VouchaApiException : HttpRequestException
       string.Equals(ErrorCode, "TAG_LIMIT_REACHED", StringComparison.Ordinal);
 
   private readonly record struct ErrorDetails(
-      string? Code, string? Message, string? Field, int? Limit, int? RetryAfterSeconds, bool CanUpgrade);
+      string? Code, string? Message, string? Field, int? Limit, int? RetryAfterSeconds, bool CanUpgrade, string? UserErrorText);
 
   private static ErrorDetails ParseError(string? responseBody)
   {
@@ -84,6 +86,7 @@ public sealed class VouchaApiException : HttpRequestException
       using var document = JsonDocument.Parse(responseBody);
       var payload = document.RootElement;
       if (payload.ValueKind != JsonValueKind.Object) return default;
+      var userText = StringProperty(payload, "user_error_text");
       if (payload.TryGetProperty("error", out var nested) && nested.ValueKind == JsonValueKind.Object)
       {
         payload = nested;
@@ -92,7 +95,8 @@ public sealed class VouchaApiException : HttpRequestException
       return new ErrorDetails(StringProperty(payload, "code"), StringProperty(payload, "message"),
           StringProperty(payload, "field"), IntegerProperty(payload, "limit"),
           IntegerProperty(payload, "retry_after_seconds"),
-          payload.TryGetProperty("can_upgrade", out var upgrade) && upgrade.ValueKind == JsonValueKind.True);
+          payload.TryGetProperty("can_upgrade", out var upgrade) && upgrade.ValueKind == JsonValueKind.True,
+          userText ?? StringProperty(payload, "user_error_text"));
     }
     catch (JsonException)
     {

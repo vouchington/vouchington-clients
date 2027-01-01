@@ -22,6 +22,41 @@ final class InlineNewsReaderTests: NativeRouteSurfaceViewModelTestCase {
         return reader
     }
 
+    func testManualUndoRetainsItsReasonAndDeadlineOnlyOnTheAffectedArticle() async throws {
+        let reader = try await makeReader()
+        let path = "/api/v1/bookmarks/rss_feed_item/a/read"
+        let article = InlineArticle(id: "a", html: nil, summary: nil, reader: reader, scroll: InlineScrollIntent())
+        reader.receive(limit: 3, bookmarks: ["a": ["read": true]])
+        let locale = Locale.current
+        let body = Data(#"{"error":{"code":"STAFF_MFA_REQUIRED","message":"private"}}"#.utf8)
+        CannedFeedURLProtocol.handlers[path] = (body, 403)
+        await reader.markUnread("a")
+        XCTAssertNoThrow(try article.inspect().find(text: UiMessages.string(.sharedStaffMfaBannerBody, locale: locale)))
+        XCTAssertThrowsError(try article.inspect().find(text: "private"))
+
+        CannedFeedURLProtocol.handlers[path] = (Data(#"{"retry_after_seconds":90}"#.utf8), 429)
+        await reader.markUnread("a")
+        XCTAssertNoThrow(try article.inspect().find(text: UiMessages.string(
+            .sharedRateLimitRetryLater,
+            locale: locale
+        )))
+        let deadline = try XCTUnwrap(reader.refusals["a"]?.retryAt)
+        let wait = UiMessages.date(deadline, time: .standard, locale: locale, timeZone: .current)
+        let retry = UiMessages.string(.sharedContributionRetryAt, parameters: ["wait": wait], locale: locale)
+        XCTAssertNoThrow(try article.inspect().find(text: retry))
+        XCTAssertNil(reader.refusals["b"])
+        XCTAssertTrue(reader.read.contains("a"))
+
+        CannedFeedURLProtocol.handlers[path] = (Data(#"{"user_error_text":"Check your plan."}"#.utf8), 422)
+        await reader.markUnread("a")
+        XCTAssertNoThrow(try article.inspect().find(text: "Check your plan."))
+        XCTAssertThrowsError(try article.inspect().find(text: retry))
+        CannedFeedURLProtocol.handlers[path] = (Data(), 204)
+        await reader.markUnread("a")
+        XCTAssertNil(reader.refusals["a"])
+        XCTAssertFalse(reader.failed.contains("a"))
+    }
+
     func testArticleShowsFailedUndoAndDisablesRetryUntilTheDeleteCompletes() async throws {
         let reader = try await makeReader()
         let path = "/api/v1/bookmarks/rss_feed_item/a/read"

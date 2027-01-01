@@ -18,6 +18,7 @@ final class InlineNewsReader {
     private(set) var read = Set<String>()
     private(set) var saving = Set<String>()
     private(set) var failed = Set<String>()
+    private(set) var refusals: [String: ArticleReadFeedback] = [:]
 
     init(client: APIClient, viewer: String) {
         self.client = client
@@ -59,6 +60,7 @@ final class InlineNewsReader {
         guard enabled, epoch == client.sessionEpoch, limit != nil,
               !read.contains(id), !ignored.contains(id), saving.insert(id).inserted else { return }
         pending.append(id)
+        refusals[id] = nil
         failed.remove(id)
         guard timer == nil else { return }
         timer = Task {
@@ -109,6 +111,8 @@ final class InlineNewsReader {
         guard enabled, epoch == client.sessionEpoch, read.contains(id), saving.insert(id).inserted else { return }
         defer { saving.remove(id) }
         let requestGeneration = generation
+        failed.remove(id)
+        refusals[id] = nil
         do {
             let _: EmptyResponse = try await client.send(
                 .markRssFeedItemUnread(rssFeedItemId: id), expectedSessionEpoch: epoch
@@ -119,7 +123,9 @@ final class InlineNewsReader {
             read.remove(id)
             failed.remove(id)
         } catch {
-            if client.sessionEpoch == epoch { failed.insert(id) }
+            guard client.sessionEpoch == epoch else { return }
+            failed.insert(id)
+            refusals[id] = ArticleReadFeedback(error)
         }
     }
 }
