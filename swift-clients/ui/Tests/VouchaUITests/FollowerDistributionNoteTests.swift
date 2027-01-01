@@ -86,9 +86,8 @@ final class FollowerDistributionNoteTests: NativeRouteSurfaceViewModelTestCase {
             CannedFeedURLProtocol.suspendResponse(path: endpoint)
             defer { CannedFeedURLProtocol.releaseResponse(path: endpoint) }
             let barrier = CannedFeedURLProtocol.requestBarrier(path: endpoint, method: "POST")
-            let profile = try XCTUnwrap(ProfileShareAudience(userId: "me", audience: .followers))
             let sheet = sharing
-                ? AnyView(ShareNoteSheet(viewModel: vm, profile: profile))
+                ? AnyView(ShareNoteSheet(viewModel: vm, withNote: true))
                 : AnyView(FollowerDistributionSendSheet(viewModel: vm))
             let localized = sheet.environment(\.locale, Locale(identifier: "en"))
             let pending = Task {
@@ -105,11 +104,40 @@ final class FollowerDistributionNoteTests: NativeRouteSurfaceViewModelTestCase {
         }
     }
 
+    func testChangedAudienceRequiresNewConfirmationAndFailureClearsIt() async throws {
+        let vm = try model()
+        let identity = "/api/v1/my/identity"
+        let followers = PrivateUserTestFixture.identityEnvelope(id: "me", overrides: ["shares_visibility": "followers"])
+        let everyone = PrivateUserTestFixture.identityEnvelope(id: "me", overrides: ["shares_visibility": "everyone"])
+        CannedFeedURLProtocol.queuedHandlers[identity] = [
+            (followers, 200, 0), (everyone, 200, 0), (Data(), 503, 0),
+            (PrivateUserTestFixture.identityEnvelope(id: "other"), 200, 0), (everyone, 200, 0), (everyone, 200, 0)
+        ]
+        vm.note = "My note"
+        vm.noteLimit = 25
+        await vm.checkAudience()
+        XCTAssertEqual(vm.verifiedAudience?.audience, .followers)
+        let changed = await vm.confirmShare(withNote: true)
+        XCTAssertFalse(changed)
+        XCTAssertEqual(vm.verifiedAudience?.audience, .everyone)
+        let failed = await vm.confirmShare(withNote: true)
+        XCTAssertFalse(failed)
+        XCTAssertNil(vm.verifiedAudience)
+        XCTAssertEqual(vm.note, "My note")
+        await vm.checkAudience()
+        XCTAssertNil(vm.verifiedAudience)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(path), 0)
+        await vm.checkAudience()
+        let confirmed = await vm.confirmShare(withNote: true)
+        XCTAssertTrue(confirmed)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(path), 1)
+    }
+
     func testRenderedShareNoteShowsProfileAudienceAndDisablesOverLimitSubmission() throws {
         let vm = try model()
         vm.noteLimit = 2
-        let profile = try XCTUnwrap(ProfileShareAudience(userId: "me", audience: .followers))
-        let sheet = ShareNoteSheet(viewModel: vm, profile: profile).environment(\.locale, Locale(identifier: "en"))
+        vm.verifiedAudience = ProfileShareAudience(userId: "me", audience: .followers)
+        let sheet = ShareNoteSheet(viewModel: vm, withNote: true).environment(\.locale, Locale(identifier: "en"))
         XCTAssertNoThrow(try sheet.inspect().find(text: "On your profile: Followers"))
         try sheet.inspect().find(ViewType.TextField.self).setInput("abc")
         XCTAssertNoThrow(try sheet.inspect().find(text: "3/2"))

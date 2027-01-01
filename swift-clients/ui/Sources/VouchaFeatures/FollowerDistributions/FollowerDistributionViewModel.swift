@@ -24,6 +24,9 @@ public final class FollowerDistributionViewModel {
     var note = ""
     var noteLimit: Int?
     var limitLoadFailed = false
+    var verifiedAudience: ProfileShareAudience?
+    var audienceRequest = 0
+    var checkingAudience = false
     var shareId: String?
     var sessionEpoch: UInt64
     var target: FollowerDistributionTarget
@@ -57,6 +60,7 @@ public final class FollowerDistributionViewModel {
     }
 
     public func resetSendSheet() {
+        invalidateAudience()
         searchTask?.cancel()
         searchTask = nil
         searchGeneration += 1

@@ -41,7 +41,7 @@ struct DistributionNoteField: View {
                 text: $viewModel.note,
                 axis: .vertical
             )
-            .disabled(viewModel.isSharing || viewModel.isSending)
+            .disabled(viewModel.isSharing || viewModel.isSending || viewModel.checkingAudience)
             Text(UiMessages.string(
                 .nativeSwiftModerationReportsCharacterLimit,
                 parameters: ["count": String(viewModel.trimmedNote?.unicodeScalars.count ?? 0), "limit": String(limit)],
@@ -63,34 +63,54 @@ struct ShareNoteSheet: View {
     private var dismiss
     @Bindable
     var viewModel: FollowerDistributionViewModel
-    let profile: ProfileShareAudience
+    @Environment(\.scenePhase)
+    private var phase
+    let withNote: Bool
 
     var body: some View {
         NavigationStack {
             Form {
-                ProfileShareDisclosure(profile: profile)
-                DistributionNoteField(viewModel: viewModel)
+                if let profile = viewModel.verifiedAudience {
+                    ProfileShareDisclosure(profile: profile)
+                } else if viewModel.checkingAudience {
+                    ProgressView()
+                } else {
+                    Button(UiMessages.string(.nativeSwiftCommonTryAgain, locale: locale)) {
+                        Task { await viewModel.checkAudience() }
+                    }
+                }
+                if withNote { DistributionNoteField(viewModel: viewModel) }
                 if viewModel.error != nil {
                     Text(UiMessages.string(.nativeSwiftFollowerDistributionUnableToShare, locale: locale))
                 }
             }
-            .navigationTitle(UiMessages.string(.sharedShareWithNote, locale: locale))
-            .task { await viewModel.loadRecipientLimit() }
+            .navigationTitle(UiMessages.string(
+                withNote ? .sharedShareWithNote : .nativeSwiftFollowerDistributionShareWithFollowers, locale: locale
+            ))
+            .task { if withNote { await viewModel.loadRecipientLimit() } }
+            .task(id: phase) {
+                viewModel.invalidateAudience()
+                if phase == .active { await viewModel.checkAudience() }
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(UiMessages.string(.commonCancel, locale: locale)) { dismiss() }
-                        .disabled(viewModel.isSharing)
+                    Button(UiMessages.string(.commonCancel, locale: locale)) {
+                        viewModel.invalidateAudience()
+                        dismiss()
+                    }
+                    .disabled(viewModel.isSharing)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(UiMessages.string(.nativeSwiftFollowerDistributionShareWithFollowers, locale: locale)) {
                         Task {
-                            if await viewModel.share(withNote: true) { dismiss() }
+                            if await viewModel.confirmShare(withNote: withNote) { dismiss() }
                         }
                     }
-                    .disabled(viewModel.trimmedNote == nil || !viewModel.noteFits || viewModel.isSharing)
+                    .disabled(viewModel.verifiedAudience == nil || viewModel.isSharing || viewModel.checkingAudience ||
+                        (withNote && (viewModel.trimmedNote == nil || !viewModel.noteFits)))
                 }
             }
         }
-        .interactiveDismissDisabled(viewModel.isSharing)
+        .interactiveDismissDisabled(viewModel.isSharing || viewModel.checkingAudience)
     }
 }

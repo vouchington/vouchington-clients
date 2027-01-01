@@ -10,7 +10,7 @@ public struct FollowerDistributionActions: View {
     @Environment(\.profileShareAudience)
     private var profile
     @State
-    private var isNotePresented = false
+    private var shareMode: ShareMode?
     @State
     private var isSendSheetPresented = false
     @State
@@ -37,27 +37,18 @@ public struct FollowerDistributionActions: View {
                     }
                 }
                 .disabled(viewModel.isSharing)
-            } else if let profile, profile.userId == currentUserId {
-                Section {
-                    Button {
-                        Task {
-                            let didShare = await viewModel.share()
-                            if !didShare, viewModel.error != nil {
-                                isShareFailurePresented = true
-                            }
-                        }
-                    } label: {
-                        Label(message(.shareWithFollowers), systemImage: "person.2")
-                    }
-                    .disabled(viewModel.isSharing)
-
-                    Button(UiMessages.string(.sharedShareWithNote, locale: nativeUiLocale)) {
-                        isNotePresented = true
-                    }
-                    .disabled(viewModel.isSharing)
-                } header: {
-                    ProfileShareDisclosure(profile: profile)
+            } else if profile?.userId == currentUserId, currentUserId != nil {
+                Button {
+                    shareMode = .plain
+                } label: {
+                    Label(message(.shareWithFollowers), systemImage: "person.2")
                 }
+                .disabled(viewModel.isSharing)
+
+                Button(UiMessages.string(.sharedShareWithNote, locale: nativeUiLocale)) {
+                    shareMode = .note
+                }
+                .disabled(viewModel.isSharing)
             }
 
             Button {
@@ -79,19 +70,17 @@ public struct FollowerDistributionActions: View {
         .sheet(isPresented: $isSendSheetPresented, onDismiss: viewModel.resetSendSheet) {
             Self.sendSheet(viewModel: viewModel, client: client)
         }
-        .sheet(isPresented: $isNotePresented, onDismiss: viewModel.resetSendSheet) {
-            if let profile, profile.userId == currentUserId {
-                ShareNoteSheet(viewModel: viewModel, profile: profile)
-            }
+        .sheet(item: $shareMode, onDismiss: viewModel.resetSendSheet) { mode in
+            ShareNoteSheet(viewModel: viewModel, withNote: mode == .note)
         }
         .onChange(of: currentUserId) { _, nextUserId in
-            isNotePresented = false
+            shareMode = nil
             isSendSheetPresented = false
             isShareFailurePresented = false
             viewModel.replaceContext(currentUserId: nextUserId, target: target)
         }
         .onChange(of: target) { _, nextTarget in
-            isNotePresented = false
+            shareMode = nil
             isSendSheetPresented = false
             isShareFailurePresented = false
             viewModel.replaceContext(currentUserId: currentUserId, target: nextTarget)
@@ -110,5 +99,12 @@ public struct FollowerDistributionActions: View {
             viewModel: viewModel,
             imageConfig: AppConfig(baseURL: client.baseURL, imageBaseURL: client.imageBaseURL)
         )
+    }
+}
+
+private enum ShareMode: String, Identifiable {
+    case plain, note
+    var id: String {
+        rawValue
     }
 }
