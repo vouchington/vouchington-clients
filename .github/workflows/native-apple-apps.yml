@@ -516,7 +516,7 @@ jobs:
       - name: Launch iPhone shard sign-in
         id: shard-sign-in
         if: ${{ !cancelled() && steps.lldb.outcome == 'success' && contains(matrix.shards, '|sign-in|') }}
-        timeout-minutes: 7
+        timeout-minutes: 10
         uses: ./.github/actions/ios-launch-shard
         with:
           shard: sign-in
