@@ -134,7 +134,8 @@ run/attempt/candidate/Xcode/SDK-bound artifact and execute it using `-testProduc
 `test-without-building`; neither launch job recompiles. Each family boots one Simulator per job and runs its shards in turn
 (see the next paragraph). The iPhone shards are the root shell with presentation tests, the Videos
 tab, the email OTP sign-in, News, and the News transport tests. The job cap is 25 minutes, with a
-7-minute cap on each iPhone launch step. The job caps were 12 minutes until the iPad sign-in leg
+7-minute cap on each iPhone launch step except sign-in, which has 10 minutes because a slow Simulator
+start can take about 5 of them (#1351). The job caps were 12 minutes until the iPad sign-in leg
 passed and was then cancelled during job cleanup at 12 minutes 5 seconds. Its test took 94 seconds;
 the rest went to Simulator readiness, the artifact download, and about three minutes of cold
 `xcodebuild` startup before the first test ran. The iPhone sign-in leg had reached 11.8 minutes. Each leg boots the manifest's simulator before contract
@@ -160,7 +161,7 @@ live app. Each operation can use up to 120 seconds within the 330-second cap for
 In run 46835881389, uninstall took 112 seconds, leaving 8 seconds for reinstall under the old
 shared recovery deadline. Reinstall can now use time left over from preflight. The gate logs
 the failing operation and stops the shard if recovery fails or times out.
-The 330-second cap fits inside the 7-minute iPhone and 9-minute iPad step caps. The gate no longer erases the Simulator: erase shuts the device down, so `xcodebuild` boots
+The 330-second cap fits inside the shortest iPhone step cap (7 minutes) and the 9-minute iPad step caps. The gate no longer erases the Simulator: erase shuts the device down, so `xcodebuild` boots
 it cold and repeats the data migration, which took the run 45036089782 iPad sign-in shard past its
 9-minute cap (the gate ran 245 s, then the test runner bootstrapped 5 minutes after `xcodebuild`
 started). A launch that returns no process id still fails. The Xcode launch timeout and a launch that reports no process id are the same readiness
