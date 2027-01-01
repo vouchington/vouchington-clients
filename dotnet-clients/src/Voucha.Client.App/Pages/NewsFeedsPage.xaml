@@ -218,6 +218,7 @@
                                 <Label Text="{Binding StaffChannelLabel}" IsVisible="{Binding HasStaffChannel}" Style="{StaticResource Metadata}" />
                                 <Label Text="{Binding Title}" AutomationId="{Binding Id, StringFormat='news-item-title-{0}'}" Style="{StaticResource Headline}" />
                                 <pages:NewsArticleBody Reader="{Binding Source={x:Reference PageRoot}, Path=BindingContext}" />
+                                <Label IsVisible="{Binding ReadStatus.SaveFailed}" Text="{DynamicResource extracted.my.fediverseFollowing.saveFailed}" Style="{StaticResource Body}" />
                                 <controls:HackerNewsReferencesView Presentation="{Binding HackerNews}" />
                                 <VerticalStackLayout Spacing="4" IsVisible="{Binding EmbedPreview.HasPreview}">
                                     <Image HeightRequest="180" Aspect="AspectFit" Source="{Binding EmbedPreview.ThumbnailUrl}" />

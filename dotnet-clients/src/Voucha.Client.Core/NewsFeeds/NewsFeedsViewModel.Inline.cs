@@ -12,6 +12,7 @@ public sealed partial class NewsFeedsViewModel
     public SessionSnapshot Viewer { get; } = session.Current;
     public long Generation { get; set; }
     public HashSet<string> Pending { get; } = new(StringComparer.Ordinal);
+    public HashSet<string> Failed { get; } = new(StringComparer.Ordinal);
     public HashSet<string> Unread { get; } = new(StringComparer.Ordinal);
     public Dictionary<string, CompactRead> Compact { get; } = new(StringComparer.Ordinal);
     public Dictionary<string, bool> Receipts { get; } = new(StringComparer.Ordinal);
@@ -36,6 +37,12 @@ public sealed partial class NewsFeedsViewModel
     togglingReadIds.Clear();
     sourceOpens.Clear();
     inlineSession = new(session);
+    foreach (var row in Items)
+    {
+      row.ReadStatus.SetSaveFailed(false);
+      if (row.StoryArticles is { } group)
+        foreach (var peer in group.Items) peer.ReadStatus.SetSaveFailed(false);
+    }
     OnPropertyChanged(nameof(PendingReadIds));
   }
 
@@ -86,7 +93,16 @@ public sealed partial class NewsFeedsViewModel
           var receipt = await service.MarkReadAsync(chunk, reading.Viewer).ConfigureAwait(true);
           if (reading.IsCurrent && reading == inlineSession)
           {
-            foreach (var id in chunk.Intersect(receipt, StringComparer.Ordinal)) reading.Receipts[id] = true;
+            foreach (var id in chunk)
+            {
+              if (!receipt.Contains(id, StringComparer.Ordinal))
+              {
+                reading.Failed.Add(id);
+                continue;
+              }
+              reading.Failed.Remove(id);
+              reading.Receipts[id] = true;
+            }
             ApplyInlineReceipts();
           }
           start += chunk.Length;
@@ -101,7 +117,11 @@ public sealed partial class NewsFeedsViewModel
     catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or IOException
         or InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException)
     {
-      // Unconfirmed rows keep the explicit read action and may be retried on the next crossing.
+      if (reading.IsCurrent && reading == inlineSession)
+      {
+        reading.Failed.UnionWith(ids[start..]);
+        ApplyInlineReceipts();
+      }
     }
     finally
     {
@@ -131,6 +151,8 @@ public sealed partial class NewsFeedsViewModel
         return;
       }
       if (reading.Receipts.TryGetValue(row.Id, out var value)) row.ReadStatus.Confirm(value);
+      if (row.IsRead) reading.Failed.Remove(row.Id);
+      row.ReadStatus.SetSaveFailed(reading.Failed.Contains(row.Id));
     }
   }
 }
