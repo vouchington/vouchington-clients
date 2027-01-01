@@ -29,6 +29,36 @@ public sealed class NativeHtmlRendererTests
   }
 
   [Fact]
+  public void ParsePreservesWrappedParagraphsAndNestedLists()
+  {
+    var document = NativeHtmlRenderer.Parse(
+        """
+        <div><p>First</p><p>Second</p><ul><li>One<ol><li>Child</li></ol></li><li>Two</li></ul></div>
+        """);
+
+    Assert.Equal("First\nSecond\n- One\n1. Child\n- Two", document.PlainText);
+    Assert.Equal([NativeHtmlBlockKind.Paragraph, NativeHtmlBlockKind.Paragraph, NativeHtmlBlockKind.ListItem,
+        NativeHtmlBlockKind.ListItem, NativeHtmlBlockKind.ListItem], document.Blocks.Select(block => block.Kind));
+  }
+
+  [Fact]
+  public void ParseKeepsInlineRunsTogetherAroundWrappedBlocks()
+  {
+    var document = NativeHtmlRenderer.Parse(
+        """
+        <article>See <a href="/posts/abc"><strong>details</strong></a><script>drop</script><section>
+          <div><p>Body <img alt="Map"></p><form><p>hidden</p></form></div>
+        </section>More <em>text</em> <img src="photo.jpg"></article>
+        """, imageLabel: "Photo");
+
+    Assert.Equal("See details\nBody [Map]\nMore text [Photo]", document.PlainText);
+    var link = Assert.Single(document.Blocks[0].Inlines, inline => inline.Kind == NativeHtmlInlineKind.Link);
+    Assert.Equal("/posts/abc", link.Href);
+    Assert.True(link.Strong);
+    Assert.Contains(document.Blocks[2].Inlines, inline => inline.Text == "text" && inline.Emphasis);
+  }
+
+  [Fact]
   public void ParseCoversNativeBlockKinds()
   {
     var document = NativeHtmlRenderer.Parse(

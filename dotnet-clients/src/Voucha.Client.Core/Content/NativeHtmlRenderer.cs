@@ -83,10 +83,12 @@ public static partial class NativeHtmlRenderer
       case "H6":
         AddBlock(blocks, new NativeHtmlBlock(NativeHtmlBlockKind.Heading, InlineChildren(element), HeadingLevel(element)));
         return;
-      case "P":
       case "DIV":
       case "SECTION":
       case "ARTICLE":
+        AppendWrapper(element, blocks, authoredImageAlts);
+        return;
+      case "P":
         AddBlock(blocks, Paragraph(InlineChildren(element)));
         return;
       case "BLOCKQUOTE":
@@ -128,7 +130,7 @@ public static partial class NativeHtmlRenderer
     foreach (var child in element.Children.Where(child => child.TagName.Equals("LI", StringComparison.OrdinalIgnoreCase)))
     {
       var prefix = ordered ? $"{index}. " : "- ";
-      var childRuns = InlineChildren(child, skipNestedLists: true);
+      var childRuns = InlineChildren(child.ChildNodes, skipNestedLists: true);
       if (childRuns.Any(inline => !string.IsNullOrWhiteSpace(inline.Text)))
       {
         var runs = new List<NativeHtmlInline> { Text(prefix) };
