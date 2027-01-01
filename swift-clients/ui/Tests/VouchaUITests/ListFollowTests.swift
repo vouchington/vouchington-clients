@@ -3,6 +3,7 @@ import SwiftUI
 import ViewInspector
 import VouchaAPI
 @testable import VouchaFeatures
+import VouchaLocalization
 import XCTest
 
 @MainActor
@@ -67,6 +68,62 @@ final class ListFollowTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertNil(model.following)
         XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.last?.path, me)
         XCTAssertTrue(model.failed)
+    }
+
+    func testFollowLimitKeepsTheButtonAndExplainsTheRefusal() async throws {
+        let model = try PublicListFollow(session: session(), id: "list-1")
+        await model.load()
+        CannedFeedURLProtocol.handlers[bookmarks + "/follow"] = (Data(#"{"code":"RELATION_LIMIT_REACHED"}"#.utf8), 409)
+        await model.toggle()
+        let locale = Locale(identifier: "fr")
+        let button = PublicListFollowButton(model: model).environment(\.locale, locale)
+        XCTAssertEqual(model.following, false)
+        XCTAssertNoThrow(try button.inspect().find(text: UiMessages.string(.sharedRelationLimitFollow, locale: locale)))
+        CannedFeedURLProtocol.handlers[bookmarks + "/follow"] = (Data(), 503)
+        await model.toggle()
+        XCTAssertEqual(model.following, false)
+        XCTAssertNoThrow(try button.inspect().find(text: UiMessages.string(
+            .nativeSwiftCommunityStatusActionFailed, locale: locale
+        )))
+    }
+
+    func testLostWriteResponseOffersStatusReloadWithoutAnotherWrite() async throws {
+        var confirmed: [Bool] = []
+        let model = try PublicListFollow(session: session(), id: "list-1") { confirmed.append($0) }
+        await model.load()
+        let write = bookmarks + "/follow"
+        CannedFeedURLProtocol.errors[write] = URLError(.networkConnectionLost)
+        await model.toggle()
+        let button = PublicListFollowButton(model: model)
+        XCTAssertNoThrow(try button.inspect().find(button: "Try Again"))
+        XCTAssertTrue(confirmed.isEmpty)
+        CannedFeedURLProtocol.handlers[bookmarks] = (Data(#"{"bookmarks":{"follow":true}}"#.utf8), 200)
+        await model.load()
+        XCTAssertEqual(confirmed, [true])
+        XCTAssertEqual(model.following, true)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(write), 1)
+    }
+
+    func testSlowUnfollowDoesNotBlockAnotherRowOrRestoreItsRemoval() async throws {
+        let model = try FollowedLists(session: session())
+        CannedFeedURLProtocol.handlers[followed] = (page(visible: true, hidden: ["gone"]), 200)
+        await model.reload()
+        let path = bookmarks + "/follow"
+        CannedFeedURLProtocol.handlers[path] = (Data(), 500)
+        CannedFeedURLProtocol.handlers["/api/v1/bookmarks/list/gone/follow"] = (Data(), 204)
+        CannedFeedURLProtocol.suspendResponse(path: path)
+        defer { CannedFeedURLProtocol.releaseResponse(path: path) }
+        let barrier = CannedFeedURLProtocol.requestBarrier(path: path, method: "DELETE")
+        async let first: Void = model.unfollow("list-1")
+        _ = try await barrier.wait()
+        await model.unfollow("list-1")
+        await model.unfollow("gone")
+        XCTAssertEqual(model.pages.items.map(\.id), ["list-1"])
+        XCTAssertEqual(CannedFeedURLProtocol.capturedPathCount(path), 1)
+        CannedFeedURLProtocol.releaseResponse(path: path)
+        await first
+        XCTAssertEqual(model.removalFailures, ["list-1"])
+        XCTAssertEqual(model.pages.items.map(\.id), ["list-1"])
     }
 
     func testOwnerNonPublicAndSuspendedViewerCannotFollow() async throws {
@@ -137,7 +194,7 @@ final class ListFollowTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(model.pages.items.map(\.id), ["gone", "list-1"])
         CannedFeedURLProtocol.handlers[bookmarks + "/follow"] = (Data(), 500)
         await model.unfollow("list-1")
-        XCTAssertTrue(model.removalFailed)
+        XCTAssertEqual(model.removalFailures, ["list-1"])
         XCTAssertEqual(model.pages.items.last?.list?.name, "Public queue")
     }
 
