@@ -165,6 +165,44 @@ final class AuthorProofPanelTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertTrue(model.loadFailed)
     }
 
+    func testProofUploadAndRemovalExplainRefusalsAndRefreshWithoutRepeatingTheWrite() async throws {
+        let model = try AuthorProofModel(thread: surface().viewModel, postId: id)
+        let panel = AuthorProofPanel(model: model)
+        let conflict = Data(#"{"message":"Proof is already attached or the deadline has passed"}"#.utf8)
+        let restriction = Data(#"{"error":{"message":"Only approved members may contribute."}}"#.utf8)
+        CannedFeedURLProtocol.queuedHandlers[path] = [(requested, 200, 0), (attached, 200, 0), (attached, 200, 0)]
+        CannedFeedURLProtocol.requestHandlers["POST " + path] = (conflict, 409)
+        CannedFeedURLProtocol.requestHandlers["DELETE " + path] = (restriction, 403)
+        await model.load()
+        try await model.select(file(Data("%PDF-proof".utf8)))
+        await model.upload()
+        _ = try panel.inspect().find(text: "Proof is already attached or the deadline has passed")
+        _ = try panel.inspect().find(button: "Remove proof")
+
+        await model.remove()
+        _ = try panel.inspect().find(text: "Only approved members may contribute.")
+        XCTAssertThrowsError(try panel.inspect().find(text: "Proof is already attached or the deadline has passed"))
+        XCTAssertEqual(CannedFeedURLProtocol.capturedMethods, ["GET", "POST", "GET", "DELETE", "GET"])
+    }
+
+    func testARefusalFromAnEarlierSessionCannotReachThePanel() async throws {
+        let thread = try surface().viewModel
+        let model = AuthorProofModel(thread: thread, postId: id)
+        CannedFeedURLProtocol.handlers[path] = (attached, 200)
+        CannedFeedURLProtocol.requestHandlers["DELETE " + path] = (Data(#"{"message":"Old refusal"}"#.utf8), 409)
+        await model.load()
+        CannedFeedURLProtocol.suspendResponse(path: path)
+        defer { CannedFeedURLProtocol.releaseResponse(path: path) }
+        let barrier = CannedFeedURLProtocol.requestBarrier(path: path, method: "DELETE")
+        let removal = Task { await model.remove() }
+        _ = try await barrier.wait()
+        thread.client?.fenceSessionRequests()
+        CannedFeedURLProtocol.releaseResponse(path: path)
+        await removal.value
+        XCTAssertNil(model.message)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedMethods, ["GET", "DELETE"])
+    }
+
     func testFailedLoadAndLostRemoveResponseRecoverWithoutRepeatingDelete() async throws {
         let model = try AuthorProofModel(thread: surface().viewModel, postId: id)
         let panel = AuthorProofPanel(model: model)

@@ -22,6 +22,13 @@ extension SettingsSurface {
                 if case let .error(error) = notificationSettingsViewModel.state {
                     notificationSettingsRefreshError(error)
                 }
+                if notificationSettingsViewModel.daysNeedRefresh {
+                    Text(UiMessages.string(.settingsContentChanged, locale: nativeUiLocale))
+                        .foregroundStyle(Colors.negativeVote)
+                    Button(UiMessages.string(.moderationPenaltyReviewsRefresh, locale: nativeUiLocale)) {
+                        Task { await notificationSettingsViewModel.load() }
+                    }
+                }
                 if let statusMessage = notificationSettingsViewModel.statusMessage {
                     Text(verbatim: UiMessages.string(statusMessage, locale: nativeUiLocale))
                         .font(Typography.subheadline)
