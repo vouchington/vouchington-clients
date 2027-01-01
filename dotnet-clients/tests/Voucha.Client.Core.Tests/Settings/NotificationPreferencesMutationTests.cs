@@ -25,9 +25,18 @@ public sealed partial class SettingsViewModelTests
     await model.SetDaysAsync([1, 2, 3, 5], ct);
     Assert.Equal([1, 2, 3], Assert.Single(service.Bodies).ExpectedModerationEmailDaysOfWeek);
 
+    var failedRead = service.EnqueueFetch();
+    var reload = model.LoadAsync(ct);
+    failedRead.Completion.SetException(new HttpRequestException("private"));
+    await Assert.ThrowsAsync<HttpRequestException>(() => reload);
+    Assert.True(model.DaysRefreshFailed);
+    Assert.True(model.DaysNeedRefresh);
+    Assert.False(model.IsDaysEnabled);
+    Assert.Single(service.Bodies);
     service.Preferences = service.Preferences with { ModerationEmailDaysOfWeek = [2, 3] };
     await model.LoadAsync(ct);
     Assert.False(model.DaysNeedRefresh);
+    Assert.False(model.DaysRefreshFailed);
     Assert.True(model.IsDaysEnabled);
     await model.SetDaysAsync([2, 3, 5], ct);
     Assert.Equal([2, 3], service.Bodies[1].ExpectedModerationEmailDaysOfWeek);

@@ -90,7 +90,7 @@ public sealed partial class NotificationPreferencesViewTests
   }
 
   [Fact]
-  public async Task WeekdayConflictOffersRefreshAndRestoresFreshControls()
+  public async Task WeekdayConflictOffersRetryAfterFailedRefreshAndRestoresFreshControls()
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     _ = new Application
@@ -100,6 +100,7 @@ public sealed partial class NotificationPreferencesViewTests
         ["Headline"] = new Style(typeof(Label)),
         ["Body"] = new Style(typeof(Label)),
         ["Metadata"] = new Style(typeof(Label)),
+        ["native.dotnet.csharp.actionFailed"] = "Action failed",
       },
     };
     var service = new SettingsService();
@@ -117,11 +118,28 @@ public sealed partial class NotificationPreferencesViewTests
     ((IButtonController)friday).SendClicked();
     Assert.True(warning.IsVisible);
     Assert.False(friday.IsEnabled);
+    var error = Find<Label>(page, "notification-refresh-days-error");
+    Assert.False(error.IsVisible);
+    var original = service.LastUpdate;
+    service.LoadError = new HttpRequestException("private");
+    ((IButtonController)refresh).SendClicked();
+    Assert.True(error.IsVisible);
+    Assert.Equal("Action failed", error.Text);
+    Assert.True(warning.IsVisible);
+    Assert.False(friday.IsEnabled);
+    Assert.True(refresh.IsEnabled);
+    Assert.Same(original, service.LastUpdate);
+    service.LoadError = null;
+    service.PendingUpdate = null;
     service.Preferences = service.Preferences with { ModerationEmailDaysOfWeek = [3] };
     ((IButtonController)refresh).SendClicked();
     Assert.False(warning.IsVisible);
     Assert.True(friday.IsEnabled);
     Assert.Equal([3], preferences.ModerationEmailDaysOfWeek);
+    Assert.False(error.IsVisible);
+    ((IButtonController)friday).SendClicked();
+    Assert.Equal([3], service.LastUpdate?.ExpectedModerationEmailDaysOfWeek);
+    Assert.Equal([3, 5], service.LastUpdate?.ModerationEmailDaysOfWeek);
   }
 
   [Fact]
