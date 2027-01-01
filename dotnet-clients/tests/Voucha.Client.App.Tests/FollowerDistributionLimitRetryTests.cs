@@ -96,6 +96,7 @@ public sealed partial class FollowerDistributionRecipientAvatarTests
   {
     public event EventHandler<SessionChangedEventArgs>? SessionChanged;
     public SessionSnapshot Current { get; private set; } = new(new User("viewer", "viewer", SharesVisibility: "mutual_followers"));
+    public void RestoreSilently(SessionSnapshot snapshot) => Current = snapshot;
     public void SwitchAccount(bool notify = false)
     {
       Current = new(new User("other", "other"));
