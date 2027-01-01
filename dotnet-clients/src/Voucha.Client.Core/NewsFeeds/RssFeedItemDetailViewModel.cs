@@ -104,7 +104,7 @@ public sealed partial class RssFeedItemDetailViewModel :
   {
     if (readViewer is not null) ResetChangedViewer();
     if (IsLoading || (pendingRead is not null && HasDetail)) return;
-    var overlappingRead = pendingRead;
+    var overlappingRead = pendingRead ?? coveredFailure;
     retryRead = false;
     var viewer = sessionStore?.Current;
     readViewer = viewer;
@@ -123,6 +123,7 @@ public sealed partial class RssFeedItemDetailViewModel :
       if (loadVersion != version || cancellationToken.IsCancellationRequested) return;
       if (viewer?.MemberBinding != sessionStore?.Current.MemberBinding) return;
       Detail = result;
+      coveredFailure = null;
       if (overlappingRead?.Succeeded is not null) ReconcileRead(overlappingRead);
       if (loadVersion == version && string.Equals(result.Item.Id, itemId, StringComparison.OrdinalIgnoreCase))
       {

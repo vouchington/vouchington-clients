@@ -79,6 +79,49 @@ public sealed partial class NewsFeedsViewModelTests
     Assert.Equal([true], service.Writes);
   }
 
+  [Theory]
+  [InlineData(true, false, false)]
+  [InlineData(false, false, false)]
+  [InlineData(true, true, false)]
+  [InlineData(false, true, false)]
+  [InlineData(true, false, true)]
+  [InlineData(false, false, true)]
+  public async Task WriteFailsBeforeReturnAndOnlyTheOriginalReaderCanRetryAnUnappliedChange(
+      bool target, bool newSession, bool serverApplied)
+  {
+    var token = TestContext.Current.CancellationToken;
+    var session = new ReaderSession();
+    var service = new OverlappingReader(!target);
+    using var model = new RssFeedItemDetailViewModel(service, Article.Id, NewsFeedItemKind.Article, sessionStore: session);
+    var writing = model.LoadAsync(token);
+    if (!target)
+    {
+      await writing;
+      writing = model.ChangeReadAsync(token);
+    }
+    model.Deactivate();
+    service.CompleteWrite.SetException(new HttpRequestException());
+    await writing;
+    Assert.False(model.HasDetail);
+    if (newSession) session.Current = session.Current with { NativeSessionEpoch = 2 };
+    var fresh = Article with { IsRead = serverApplied ? target : !target, Title = "Updated" };
+    service.CompleteFetch.SetResult(new(fresh, null));
+    await model.EnsureViewerAsync(token);
+    Assert.Equal(fresh.IsRead, model.Detail?.Item.IsRead);
+    Assert.Equal("Updated", model.UserContentTitle);
+    Assert.Equal([target], service.Writes);
+    if (newSession || serverApplied)
+    {
+      Assert.False(model.HasError);
+      return;
+    }
+    Assert.True(model.HasError);
+    await model.RetryAsync(token);
+    Assert.False(model.HasError);
+    Assert.Equal(target, model.Detail?.Item.IsRead);
+    Assert.Equal([target, target], service.Writes);
+  }
+
   [Fact]
   public async Task RetryUsesTheFailedWriteWithoutReloadingOrApplyingItToAnotherReader()
   {
@@ -157,7 +200,7 @@ public sealed partial class NewsFeedsViewModelTests
     public Task SetReadAsync(string itemId, bool read, CancellationToken cancellationToken = default)
     {
       Writes.Add(read);
-      return CompleteWrite.Task;
+      return Writes.Count == 1 ? CompleteWrite.Task : Task.CompletedTask;
     }
   }
 }
