@@ -47,14 +47,17 @@ extension NativeRouteSurfaceViewModel {
         defer { userProfile.withdrawingShareId = nil }
         do {
             let _: EmptyResponse = try await client.send(.deleteShare(distributionId: id), expectedSessionEpoch: epoch)
-            guard ownsProfileShares, epoch == client.sessionEpoch,
-                  case let .shares(current, audience) = userProfile.collection else { return }
-            userProfile.withdrawnShares.insert(id)
-            userProfile.collection = .shares(current.filter { $0.id != id }, audience)
-            userProfile.pagination.replaceItems(userProfile.collection.paginationItems)
+        } catch VouchaError.notFound {
+            // Another device already withdrew this distribution.
         } catch {
             if ownsProfileShares, epoch == client.sessionEpoch { userProfile.withdrawalFailed = true }
+            return
         }
+        guard ownsProfileShares, epoch == client.sessionEpoch,
+              case let .shares(current, audience) = userProfile.collection else { return }
+        userProfile.withdrawnShares.insert(id)
+        userProfile.collection = .shares(current.filter { $0.id != id }, audience)
+        userProfile.pagination.replaceItems(userProfile.collection.paginationItems)
     }
 }
 

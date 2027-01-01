@@ -14,7 +14,8 @@ final class NativeUserProfileSharesTests: NativeRouteSurfaceViewModelTestCase {
     private let articleDistribution = "70000000-0000-7000-8000-000000005544"
 
     private func page(
-        _ audience: String = "everyone", next: Bool = false, news: Bool = false, empty: Bool = false
+        _ audience: String = "everyone", next: Bool = false, news: Bool = false, empty: Bool = false,
+        cursor: String = "opaque+/="
     ) throws -> Data {
         let row: [String: Any] = [
             "id": news ? articleDistribution : distribution,
@@ -28,7 +29,7 @@ final class NativeUserProfileSharesTests: NativeRouteSurfaceViewModelTestCase {
         return try JSONSerialization.data(withJSONObject: [
             "shares_visibility": audience,
             "results": empty ? [] : [row],
-            "page_info": ["has_next_page": next, "end_cursor": next ? "opaque+/=" as Any : NSNull()]
+            "page_info": ["has_next_page": next, "end_cursor": next ? cursor as Any : NSNull()]
         ])
     }
 
@@ -119,6 +120,22 @@ final class NativeUserProfileSharesTests: NativeRouteSurfaceViewModelTestCase {
         CannedFeedURLProtocol.handlers[pagePath] = try (page("nobody"), 200)
         await model.loadMoreUserProfileRows()
         XCTAssertTrue(model.userProfile.collection.isEmpty)
+    }
+
+    func testAlreadyRemovedShareKeepsTheOtherRowFeedAndCursor() async throws {
+        let model = try await load(page(next: true), viewer: "user-abc").viewModel
+        CannedFeedURLProtocol.handlers[pagePath] = try (page(next: true, news: true, cursor: "second"), 200)
+        await model.loadMoreUserProfileRows()
+        CannedFeedURLProtocol.requestHandlers["DELETE /api/v1/shares/" + distribution] = (Data(), 404)
+        await model.withdrawProfileShare(distribution)
+        XCTAssertFalse(model.userProfile.withdrawalFailed)
+        XCTAssertEqual(model.userProfile.collection.paginationItems.map(\.id), [articleDistribution])
+        XCTAssertNotNil(model.publicShareFeed)
+        XCTAssertTrue(model.userProfile.pagination.hasMore)
+        CannedFeedURLProtocol.handlers[pagePath] = try (page(), 200)
+        await model.loadMoreUserProfileRows()
+        XCTAssertEqual(model.userProfile.collection.paginationItems.map(\.id), [articleDistribution])
+        XCTAssertFalse(model.userProfile.pagination.hasMore)
     }
 
     func testDeniedContinuationClearsPriorSharesAndPublicDiscovery() async throws {

@@ -118,7 +118,14 @@ public sealed partial class ProfileViewModel
     try
     {
       var request = VouchaApiEndpoints.DeleteShare(row.Share.Id) with { ExpectedSessionEpoch = sharesActor!.NativeSessionEpoch };
-      await sharesClient.SendAsync(request, cancellationToken).ConfigureAwait(true);
+      try
+      {
+        await sharesClient.SendAsync(request, cancellationToken).ConfigureAwait(true);
+      }
+      catch (HttpRequestException error) when (error.StatusCode == HttpStatusCode.NotFound)
+      {
+        // Another device already withdrew this distribution.
+      }
       if (IsCurrentShare(row)) ShareItems = ShareItems.Where(item => item.Share.Id != row.Share.Id).ToArray();
     }
     catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }

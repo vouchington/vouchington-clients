@@ -82,6 +82,27 @@ public sealed partial class ProfileViewModelSafetyTests
   }
 
   [Fact]
+  public async Task AlreadyRemovedShareKeepsOtherRowsFeedAndContinuation()
+  {
+    using var model = NewViewModel(ShareOwner);
+    using var handler = new ShareHandler();
+    var other = Share() with { Id = Guid.Parse("01900000-0000-7000-8000-000000000113") };
+    handler.Pages.Enqueue(Page("everyone", "opaque", [Share(), other]));
+    handler.Pages.Enqueue(Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound)));
+    handler.Pages.Enqueue(Page("everyone", null, []));
+    using var http = ConfigureShared(model, handler, new ShareSession());
+    var token = TestContext.Current.CancellationToken;
+    await model.LoadPublicScopeAsync("alice", SharesScope, token);
+    await model.DeleteShareAsync(model.ShareItems.First(row => row.Share.Id == DistributionId), token);
+    Assert.Null(model.CollectionErrorMessage);
+    Assert.Equal(other.Id, Assert.Single(model.ShareItems).Share.Id);
+    Assert.Equal(new Uri("https://voucha.ai/rss/users/owner/shared"), model.SharedFeed);
+    Assert.True(model.CanLoadMore);
+    await model.LoadMoreAsync(token);
+    Assert.Equal("GET /api/v1/users/owner/shares?after=opaque&limit=25", handler.Calls.Last());
+  }
+
+  [Fact]
   public async Task LosingPermissionClearsRowsAndRssWhileTransientFailurePreservesCursor()
   {
     using var model = NewViewModel(ShareOwner);
