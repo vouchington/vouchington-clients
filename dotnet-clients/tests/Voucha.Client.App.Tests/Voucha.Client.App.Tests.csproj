@@ -80,6 +80,7 @@
     <Compile Include="../../src/Voucha.Client.App/Pages/OmnisearchPage.WebResults.cs" Link="Pages/OmnisearchPage.WebResults.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/OmnisearchPageBinding.cs" Link="Pages/OmnisearchPageBinding.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/NativeReportPrompt.cs" Link="Pages/NativeReportPrompt.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/DeliveryReportButton.cs" Link="Pages/DeliveryReportButton.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/ListsPage.xaml" Link="Pages/ListsPage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ListsPage.xaml.cs" Link="Pages/ListsPage.xaml.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ListsPage.Follows.cs" Link="Pages/ListsPage.Follows.cs" />

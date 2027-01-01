@@ -86,10 +86,12 @@ public final class RSSFeedListViewModel {
     var startingDiscussionStoryIds: Set<String> = []
 
     let client: APIClient
+    var noteReports: DeliveryNoteReports
 
     public init(client: APIClient, contentType: ContentType, feedSource: FeedSource = .your) {
         self.client = client
         bookmarkEpoch = client.sessionEpoch
+        noteReports = DeliveryNoteReports(client: client)
         self.contentType = contentType
         self.feedSource = feedSource
         apiBaseURL = client.baseURL
@@ -99,6 +101,7 @@ public final class RSSFeedListViewModel {
     public func reset() {
         resetPageBookmarks()
         pagination.reset()
+        if !noteReports.isCurrent { noteReports = DeliveryNoteReports(client: client) }
         actionState = nil
         itemElectionsById = [:]
         embedsByItemId = [:]

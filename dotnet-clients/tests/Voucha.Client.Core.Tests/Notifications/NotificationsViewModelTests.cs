@@ -37,9 +37,11 @@ public sealed class NotificationsViewModelTests
     Assert.Equal("@alice sent you an article", Assert.Single(model.Items).LocalizedTitle);
     Assert.Equal("Take a look", Assert.Single(model.Items).LocalizedSenderNote);
     Assert.Equal("u1", Assert.Single(model.Items).Text.SenderNote?.SenderId);
+    Assert.Equal("n", Assert.Single(model.Items).ReportTarget?.DeliveryId);
     Assert.Equal("Story", Assert.Single(model.Items).LocalizedBody);
     await model.ReloadAsync(token);
     Assert.False(Assert.Single(model.Items).HasSenderNote);
+    Assert.Null(Assert.Single(model.Items).ReportTarget);
     Assert.Equal("Story", Assert.Single(model.Items).LocalizedBody);
   }
 

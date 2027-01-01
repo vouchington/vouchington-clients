@@ -1,0 +1,86 @@
+using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Auth;
+using Voucha.Client.Core.Support;
+
+namespace Voucha.Client.Core.Content;
+
+public sealed record ReportableNote(string DeliveryId, string SenderId, string Preview)
+{
+  internal static ReportableNote? Create(string? id, string? sender, string? preview) =>
+      string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(sender) || string.IsNullOrWhiteSpace(preview)
+          ? null : new(id, sender, preview);
+}
+
+public sealed class DeliveryReports(ISessionStore session)
+{
+  private readonly Dictionary<(string Delivery, string Sender), DeliveryReport> reports = [];
+  private SessionSnapshot actor = session.Current;
+
+  public DeliveryReport? For(ReportableNote? target)
+  {
+    var current = session.Current;
+    if (current.MemberBinding != actor.MemberBinding)
+    {
+      reports.Clear();
+      actor = current;
+    }
+    if (target is null || string.IsNullOrWhiteSpace(actor.Identity?.Id) ||
+        actor.Identity.Id == target.SenderId || actor.IsStaffMfaRequired) return null;
+
+    var key = (target.DeliveryId, target.SenderId);
+    if (!reports.TryGetValue(key, out var report))
+      reports[key] = report = new(session, actor, target.DeliveryId, target.SenderId);
+    return report;
+  }
+}
+
+public sealed class DeliveryReport : ObservableObject
+{
+  private readonly ISessionStore session;
+  private readonly SessionSnapshot actor;
+  private readonly string deliveryId;
+  private readonly string senderId;
+  private bool pending;
+
+  internal DeliveryReport(ISessionStore session, SessionSnapshot actor, string deliveryId, string senderId)
+  {
+    this.session = session;
+    this.actor = actor;
+    this.deliveryId = deliveryId;
+    this.senderId = senderId;
+  }
+
+  public bool IsCurrent => session.Current.MemberBinding == actor.MemberBinding && !session.Current.IsStaffMfaRequired;
+  public bool Submitted { get; private set; }
+  public bool CanSubmit => IsCurrent && !Submitted && !pending;
+
+  public async Task<bool> SubmitAsync(
+      VouchaApiClient client, string reason, string? comment, string token, CancellationToken cancellationToken = default)
+  {
+    ArgumentNullException.ThrowIfNull(client);
+    if (!CanSubmit || string.IsNullOrWhiteSpace(token)) return false;
+    pending = true;
+    OnPropertyChanged(nameof(CanSubmit));
+    try
+    {
+      var body = new ReportBody("user", senderId, reason, TrimmedText.NonEmpty(comment), token, deliveryId);
+      await client.SendAsync(VouchaApiEndpoints.Report(body) with
+      {
+        ExpectedSessionEpoch = actor.NativeSessionEpoch,
+      }, cancellationToken).ConfigureAwait(true);
+      if (!IsCurrent) return false;
+      Submitted = true;
+      OnPropertyChanged(nameof(Submitted));
+      return true;
+    }
+    catch (Exception ex) when (ex is HttpRequestException or UnauthorizedAccessException or InvalidDataException)
+    {
+      return false;
+    }
+    finally
+    {
+      pending = false;
+      OnPropertyChanged(nameof(CanSubmit));
+    }
+  }
+}

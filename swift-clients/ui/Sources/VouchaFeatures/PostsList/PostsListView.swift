@@ -86,7 +86,10 @@ public struct PostsListView: View {
             ForEach(viewModel.pagination.items) { delivery in
                 let post = delivery.post
                 if let share = delivery.share {
-                    FeedShareByline(share: share)
+                    FeedShareByline(
+                        share: share, deliveryId: isSignedIn && currentUserId != nil ? delivery.shareId : nil,
+                        reports: viewModel.noteReports
+                    )
                 }
                 PostCard(
                     post: post,

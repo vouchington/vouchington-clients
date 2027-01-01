@@ -15,7 +15,10 @@ extension RSSFeedListView {
             ForEach(viewModel.feedRows) { row in
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     if let share = row.share {
-                        FeedShareByline(share: share)
+                        FeedShareByline(
+                            share: share, deliveryId: isSignedIn && currentUserId != nil ? row.deliveryId : nil,
+                            reports: viewModel.noteReports
+                        )
                     }
                     rssFeedArticleCard(row.item)
                     storyRelatedArticlesView(for: row)

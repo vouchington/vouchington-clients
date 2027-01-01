@@ -20,6 +20,7 @@ struct PostDelivery: Identifiable {
 }
 
 struct FeedShare {
+    let senderId: String
     let username: String
     let note: String?
 
@@ -27,6 +28,7 @@ struct FeedShare {
         guard deliveryType == nil || deliveryType == "share",
               let sharedById, let user = users?[sharedById], user.id == sharedById,
               let username = user.username, AccountNamePresentation.name(username) != nil else { return nil }
+        senderId = sharedById
         self.username = username
         self.note = deliveryType == "share" && note?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
             ? note : nil
@@ -37,6 +39,8 @@ struct FeedShareByline: View {
     @Environment(\.locale)
     private var locale
     let share: FeedShare
+    let deliveryId: String?
+    let reports: DeliveryNoteReports
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
@@ -48,6 +52,12 @@ struct FeedShareByline: View {
             .foregroundStyle(Colors.secondaryLabel)
             if let note = share.note {
                 Text(verbatim: note)
+                if let deliveryId {
+                    DeliveryNoteReportButton(
+                        note: .init(deliveryId: deliveryId, senderId: share.senderId, text: note),
+                        reports: reports
+                    )
+                }
             }
         }
         .listRowSeparator(.hidden)
