@@ -60,7 +60,7 @@ final class EntityPageVisitTests: NativeRouteSurfaceViewModelTestCase {
         let model = try NativeRouteSurfaceViewModel(
             entry: route.entry, client: makeClient(), routeMatch: route.match, isSignedIn: true
         )
-        for count in 1...2 {
+        for count in 1 ... 2 {
             model.beginProductSurfaceActivation()
             await model.load()
             await model.load()
