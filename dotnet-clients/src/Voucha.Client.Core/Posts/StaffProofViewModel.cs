@@ -14,7 +14,7 @@ public sealed class StaffProofViewModel
   private readonly VouchaApiClient client;
   private readonly (string? AccountId, long Epoch) owner;
   private readonly JsonArray facts;
-  private readonly IReadOnlyList<UiText>? experience;
+  private IReadOnlyList<UiText>? experience;
   private bool closed;
   private string? savedToken;
 
@@ -25,7 +25,6 @@ public sealed class StaffProofViewModel
     this.client = client;
     owner = session.Current.MemberBinding;
     facts = RenderedFacts(post);
-    experience = StaffProofExperience.Rows(post, facts[0]);
   }
 
   public static StaffProofViewModel? ForPost(Post? post, ISessionStore session, VouchaApiClient client)
@@ -95,7 +94,28 @@ public sealed class StaffProofViewModel
     if (Active) Status = status;
   }
 
-  public Task LoadAsync() => RunAsync(ReadAsync, UiMessageKey.SharedProofLoadFailed);
+  public Task LoadAsync() => RunAsync(async () =>
+  {
+    experience = null;
+    await ReadAsync().ConfigureAwait(true);
+    if (!Active || Status?.HasProof != true) return;
+    // Referral summaries only have slugs for a subset of claims. Keep names scoped to these immutable facts.
+    var names = new Dictionary<string, string>(StringComparer.Ordinal);
+    if (post.StructuredData?.TopicIds is { } ids)
+    {
+      if (ids.Count > 5) return;
+      foreach (var id in ids)
+      {
+        if (!Active || !Guid.TryParseExact(id, "D", out _) || names.ContainsKey(id)) return;
+        var request = VouchaApiEndpoints.Topic(id) with { ExpectedSessionEpoch = owner.Epoch };
+        var topic = (await client.SendAsync<TopicResponse>(request).ConfigureAwait(true)).Topic;
+        if (!Active) return;
+        if (topic?.Id != id || string.IsNullOrWhiteSpace(topic.Name)) throw new JsonException();
+        names.Add(id, topic.Name);
+      }
+    }
+    experience = StaffProofExperience.Rows(post, facts[0], names);
+  }, UiMessageKey.SharedProofLoadFailed);
 
   public Task DownloadAsync(Func<byte[], Func<bool>, Task<bool>> save)
   {

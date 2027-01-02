@@ -35,6 +35,7 @@ final class StaffProofModel {
     private let target: StaffProofTarget
     private var active = true
     private var saved: String?
+    private var topicNames: [String: String] = [:]
     private(set) var status: StaffProofStatus?
     private(set) var busy = false
     private(set) var failure: UiMessageKey?
@@ -63,7 +64,7 @@ final class StaffProofModel {
 
     var experience: [StaffProofExperience]? {
         guard current, let post = thread.rootPost else { return nil }
-        return StaffProofExperience.rows(post)
+        return StaffProofExperience.rows(post, topicNames: topicNames)
     }
 
     var mayVerify: Bool {
@@ -110,9 +111,30 @@ final class StaffProofModel {
         status = response
     }
 
+    /// Referral summaries carry slugs for a subset of claims. Bind names to the displayed post instead.
+    private func loadTopics(_ client: APIClient) async throws {
+        topicNames = [:]
+        guard token != nil, case let .array(ids) = thread.rootPost?.structuredData?.receivedFields["topic_ids"],
+              ids.count <= 5 else { return }
+        var names: [String: String] = [:]
+        for item in ids {
+            guard current, case let .string(id) = item, UUID(uuidString: id) != nil, names[id] == nil else { return }
+            let result: TopicDetailResponse = try await client.send(.topic(id: id), expectedSessionEpoch: target.epoch)
+            guard current else { return }
+            guard result.topic.id == id,
+                  !result.topic.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            else { throw URLError(.badServerResponse) }
+            names[id] = result.topic.name
+        }
+        topicNames = names
+    }
+
     func load() async {
         active = true
-        await perform(.sharedProofLoadFailed) { client in try await self.read(client) }
+        await perform(.sharedProofLoadFailed) { client in
+            try await self.read(client)
+            try await self.loadTopics(client)
+        }
     }
 
     func download(save: (Data) throws -> Void) async {
@@ -135,7 +157,9 @@ final class StaffProofModel {
     func refresh() async {
         await perform(.sharedProofLoadFailed) { client in
             await self.thread.reloadCurrentThread()
-            if self.current { try await self.read(client) }
+            guard self.current else { return }
+            try await self.read(client)
+            try await self.loadTopics(client)
         }
     }
 

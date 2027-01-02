@@ -14,7 +14,7 @@ internal static class StaffProofExperience
           .Append(new("currency", UiMessageKey.SharedExperienceTemplateFormCurrency))
           .DistinctBy(field => field.Key).ToDictionary(field => field.Key, StringComparer.Ordinal);
 
-  internal static IReadOnlyList<UiText>? Rows(Post post, JsonNode? data)
+  internal static IReadOnlyList<UiText>? Rows(Post post, JsonNode? data, IReadOnlyDictionary<string, string> names)
   {
     if (post.ExperienceTemplateKey is { } keyName && !ExperienceTemplateTexts.Templates.ContainsKey(keyName)) return null;
     if (data is null) return [];
@@ -28,10 +28,10 @@ internal static class StaffProofExperience
         foreach (var topic in topics)
         {
           if (topic is not JsonValue item || !item.TryGetValue<string>(out var id)) return null;
-          var slug = post.ExperienceReferralTopics?.FirstOrDefault(t => t.Id == id)?.Slug;
+          if (!names.TryGetValue(id, out var name)) return null;
           var label = ReferenceEquals(topic, topics[0]) ? UiMessageKey.SharedExperienceTemplateFormPrimaryTopic
               : UiMessageKey.SharedExperienceTemplateFormAdditionalTopics;
-          rows.Add(Line(label, UiText.ProtocolValue(slug ?? id)));
+          rows.Add(Line(label, UiText.UserContent(name)));
         }
       }
       else if (key == "stated_income_range" && value is JsonObject range)
