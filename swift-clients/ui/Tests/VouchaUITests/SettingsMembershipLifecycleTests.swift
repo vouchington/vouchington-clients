@@ -28,12 +28,12 @@ final class SettingsMembershipLifecycleTests: NativeRouteSurfaceViewModelTestCas
         XCTAssertTrue(lines.contains("wrong_account"))
         XCTAssertTrue(lines.contains("2027-01-01T00:00:00.000Z"))
         #if os(macOS)
-        XCTAssertFalse(lines.contains("apple_subscriptions"))
-        let section = SettingsSurface(viewModel: viewModel).membershipSection
-        let link = try section.inspect().find(ViewType.Link.self)
-        XCTAssertEqual(try link.url().absoluteString, "https://apps.apple.com/account/subscriptions")
+            XCTAssertFalse(lines.contains("apple_subscriptions"))
+            let section = SettingsSurface(viewModel: viewModel).membershipSection
+            let link = try section.inspect().find(ViewType.Link.self)
+            XCTAssertEqual(try link.url().absoluteString, "https://apps.apple.com/account/subscriptions")
         #else
-        XCTAssertTrue(lines.contains("apple_subscriptions"))
+            XCTAssertTrue(lines.contains("apple_subscriptions"))
         #endif
         XCTAssertFalse(lines.contains("http"))
         XCTAssertFalse(lines.contains("500"))

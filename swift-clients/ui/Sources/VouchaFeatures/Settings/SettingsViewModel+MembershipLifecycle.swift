@@ -5,12 +5,12 @@ import VouchaModels
 extension SettingsViewModel {
     var appleSubscriptionManagementURL: URL? {
         #if os(macOS)
-        guard !membershipSnapshotIsStale, let management = membershipOverview?.management,
-              management.provider == "apple_app_store", management.destination == "apple_subscriptions"
-        else { return nil }
-        return URL(string: "https://apps.apple.com/account/subscriptions")
+            guard !membershipSnapshotIsStale, let management = membershipOverview?.management,
+                  management.provider == "apple_app_store", management.destination == "apple_subscriptions"
+            else { return nil }
+            return URL(string: "https://apps.apple.com/account/subscriptions")
         #else
-        return nil
+            return nil
         #endif
     }
 
