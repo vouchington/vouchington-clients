@@ -1,11 +1,8 @@
-import Foundation
-import VouchaAPI
 import VouchaModels
 
 extension NativeChatMCPFact {
     static func makeReference(_ content: DecodedJSONValue, countries: Bool) -> Self? {
-        guard let data = try? content.exactJSONData(),
-              let page = try? JSONDecoder().decode(ReferencePage.self, from: data),
+        guard let page = decodeContent(ReferencePage.self, content),
               page.success, !page.results.isEmpty else { return nil }
         var codes: [String] = []
         for row in page.results {
