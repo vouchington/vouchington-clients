@@ -16,6 +16,8 @@ struct AndroidProfileView: View {
     private var membership: AndroidMembershipModel
     @State
     private var membershipRefresh = 0
+    @State
+    private var restoreTask: Task<Void, Never>?
     private let config: AppConfig
 
     init(
@@ -50,9 +52,12 @@ struct AndroidProfileView: View {
                 if let key = model.message { Text(message(key)) }
             }
             .disabled(action != nil || model.busy)
-            AndroidMembershipSection(model: membership) { membershipRefresh += 1 }
+            AndroidMembershipSection(model: membership, retry: { membershipRefresh += 1 }, restore: restore)
         }
-        .task(id: membershipRefresh) { await membership.load() }
+        .task(id: membershipRefresh) {
+            await membership.load()
+            await membership.loadCatalog()
+        }
         .task(id: action) {
             switch action {
             case .load: await model.load()
@@ -63,9 +68,19 @@ struct AndroidProfileView: View {
             if !Task.isCancelled { action = nil }
         }
         .onDisappear {
+            restoreTask?.cancel()
+            restoreTask = nil
             membership.reset()
             model.reset()
             action = .load
+        }
+    }
+
+    private func restore() {
+        guard restoreTask == nil else { return }
+        restoreTask = Task {
+            await membership.restore()
+            if !Task.isCancelled { restoreTask = nil }
         }
     }
 

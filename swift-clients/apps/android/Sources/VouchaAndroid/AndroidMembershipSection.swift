@@ -6,6 +6,7 @@ struct AndroidMembershipSection: View {
     @Environment(\.locale)
     private var locale
     let retry: () -> Void
+    let restore: () -> Void
 
     var body: some View {
         Section(message(.nativeSwiftMembershipMembership)) {
@@ -20,7 +21,13 @@ struct AndroidMembershipSection: View {
                     parameters: ["plan": message(plan), "state": message(status)],
                     locale: locale
                 ))
+                if model.canRestore || model.restoring {
+                    Button(message(.nativeMembershipRestorePurchases), action: restore)
+                        .disabled(model.restoring)
+                        .accessibilityIdentifier("restore-play-purchases")
+                }
             }
+            if let feedback = model.feedback { Text(message(feedback)) }
         }
     }
 

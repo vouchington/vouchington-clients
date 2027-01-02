@@ -11,6 +11,9 @@ final class AndroidMembershipModel {
     private let epoch: UInt64
     private let currentUserID: @MainActor () -> String?
     private let read: @MainActor () async throws -> NativeMembershipOverview
+    private var catalog: AndroidPlayCatalog?
+    private var restoreStatus: UiMessageKey?
+    private(set) var restoring = false
     private var generation = 0
     private var snapshot: NativeMembershipOverview?
     private var loadFailed = false
@@ -41,6 +44,9 @@ final class AndroidMembershipModel {
 
     func reset() {
         generation += 1
+        catalog = nil
+        restoring = false
+        restoreStatus = nil
         snapshot = nil
         busy = false
         loadFailed = false
@@ -59,6 +65,51 @@ final class AndroidMembershipModel {
         } catch {
             guard generation == token, current, !Task.isCancelled else { return }
             loadFailed = true
+        }
+    }
+
+    var canRestore: Bool {
+        overview != nil && !busy && !restoring && catalog != nil
+    }
+
+    var feedback: UiMessageKey? {
+        current ? restoreStatus : nil
+    }
+
+    func loadCatalog(
+        using fetch: (APIClient, UInt64) async throws -> AndroidPlayCatalog? = { try await AndroidPlayCatalog.load(
+            $0,
+            epoch: $1
+        ) }
+    ) async {
+        guard current, snapshot != nil, !busy, !restoring else { return }
+        let token = generation
+        let result = try? await fetch(client, epoch)
+        guard token == generation, current, !Task.isCancelled else { return }
+        catalog = result
+    }
+
+    func restore(
+        using run: (APIClient, String, UInt64, AndroidPlayCatalog) async throws -> UiMessageKey = AndroidPlayRestore.run
+    ) async {
+        guard canRestore, let catalog, !Task.isCancelled else { return }
+        let token = generation
+        restoring = true
+        restoreStatus = .nativeMembershipRestoreInProgress
+        defer { if generation == token { restoring = false } }
+        do {
+            let outcome = try await run(client, userID, epoch, catalog)
+            guard token == generation, current, !Task.isCancelled else { return }
+            let updated = try await read()
+            guard token == generation, current, !Task.isCancelled else { return }
+            snapshot = updated
+            restoreStatus = outcome
+        } catch {
+            guard token == generation, current, !Task.isCancelled else { return }
+            self.catalog = nil
+            snapshot = nil
+            loadFailed = true
+            restoreStatus = .nativeMembershipRestoreFailed
         }
     }
 
