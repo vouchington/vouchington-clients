@@ -9,13 +9,13 @@ import VouchaTestSupport
 import XCTest
 
 final class MembershipAPITransportTests: XCTestCase {
-    private typealias Reply = SessionRecoveryTransport.Reply
+    typealias Reply = SessionRecoveryTransport.Reply
     private let host = "membership-\(UUID().uuidString.lowercased()).test"
-    private let wire = SessionRecoveryTransport()
-    private let storage = MembershipEvidenceStorageDouble()
-    private let store = MembershipRecordingStore()
-    private let key = "00000000-0000-7000-8000-000000000803"
-    private let nextKey = "00000000-0000-7000-8000-000000000804"
+    let wire = SessionRecoveryTransport()
+    let storage = MembershipEvidenceStorageDouble()
+    let store = MembershipRecordingStore()
+    let key = "00000000-0000-7000-8000-000000000803"
+    let nextKey = "00000000-0000-7000-8000-000000000804"
     private let verificationId = "00000000-0000-7000-8000-000000000807"
 
     override func tearDown() {
@@ -23,7 +23,7 @@ final class MembershipAPITransportTests: XCTestCase {
         super.tearDown()
     }
 
-    private func client(_ responses: [Reply]) throws -> APIClient {
+    func client(_ responses: [Reply]) throws -> APIClient {
         wire.handler = { _, index in
             guard index <= responses.count else { return Reply(status: 500, body: Data()) }
             return responses[index - 1]
@@ -57,7 +57,7 @@ final class MembershipAPITransportTests: XCTestCase {
         )
     }
 
-    private func identity(_ id: String = "user-1") -> Reply {
+    func identity(_ id: String = "user-1") -> Reply {
         Reply(status: 200, body: Data(#"{"identity":{"id":"\#(id)"}}"#.utf8))
     }
 
@@ -72,35 +72,6 @@ final class MembershipAPITransportTests: XCTestCase {
             XCTFail("Restore ignored cancellation")
         } catch is CancellationError {}
         XCTAssertEqual(wire.captured.count, 1)
-    }
-
-    func testPlayRestoreReplaysTheSamePhaseAndRechecksSettlementWithoutAnIntent() async throws {
-        let data = try nativeMembershipFixture("native.memberships.verification.pending.google")
-        let accepted = Reply(status: 202, body: data)
-        let api = try client([identity(), accepted, Reply(status: 200, body: data), accepted])
-        let transport = try await MembershipAPITransport(
-            client: api, accountId: "user-1", expectedEpoch: api.sessionEpoch
-        )
-        let recovery = MembershipPurchaseSession(
-            transport: transport, store: store, outbox: MembershipEvidenceOutbox(storage: storage),
-            keys: MembershipQueueKeys(values: [key, UUID().uuidString, nextKey]),
-            clock: MembershipManualClock(now: Date())
-        )
-        for pending in [true, true, false] {
-            _ = try await recovery.submitPlayObservation(token: "fixture-play-purchase-token", pending: pending)
-        }
-        let requests = wire.captured.filter { $0.httpMethod == "POST" }
-        XCTAssertEqual(requests.map { $0.url?.path }, Array(repeating: "/api/v1/membership-verifications", count: 3))
-        let bodies = try requests.map { request in
-            try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(request.httpBody)) as? [String: Any])
-        }
-        XCTAssertEqual(bodies.compactMap { $0["idempotency_key"] as? String }, [key, key, nextKey])
-        for body in bodies {
-            XCTAssertNil(body["purchase_intent_id"])
-            XCTAssertEqual(body["provider"] as? String, "google_play")
-            XCTAssertEqual(body["evidence"] as? [String: String], ["purchase_token": "fixture-play-purchase-token"])
-        }
-        XCTAssertTrue(store.launches.isEmpty)
     }
 
     func testAppleObservationsSendOnlyTheOriginalPurchasersIntent() async throws {
