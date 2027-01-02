@@ -1,0 +1,126 @@
+using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Auth;
+using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Posts;
+using Voucha.Client.Core.Tests.Api;
+using Xunit;
+
+namespace Voucha.Client.Core.Tests.Posts;
+
+public sealed class StaffProofTests
+{
+  private static readonly User Admin = new("admin", "admin", Roles: ["administrator"]);
+  private static Post Post => StaffProofHandler.Post;
+
+  [Fact]
+  public void OnlyActiveAdministratorsMayReviewNonDeletedRootPosts()
+  {
+    using var http = new HttpClient();
+    var client = new VouchaApiClient(http);
+    var session = new StaffSession();
+    foreach (var viewer in new User?[] { null, Admin with { Roles = ["moderator"] }, Admin with { SuspendedAt = DateTimeOffset.UnixEpoch } })
+    {
+      session.Current = new(viewer);
+      Assert.Null(StaffProofViewModel.ForPost(Post, session, client));
+    }
+    session.Current = new(Admin);
+    foreach (var post in new[] { Post with { PostType = "comment" }, Post with { PostType = "topic_recommendation" },
+        Post with { DeletedAt = DateTimeOffset.UnixEpoch }, Post with { PlaceholderState = "deleted" } })
+      Assert.Null(StaffProofViewModel.ForPost(post, session, client));
+    var current = Post;
+    var model = StaffProofViewModel.ForPost(current, session, client)!;
+    Assert.True(model.Matches(current));
+    Assert.False(model.Matches(current with { ReviewTopicRatings = [] }));
+    model.Close();
+    Assert.False(model.Active);
+  }
+
+  [Fact]
+  public async Task VerifyUsesOnlySavedTokenBoundToMatchingDisplayedRatings()
+  {
+    using var handler = new StaffProofHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var model = StaffProofViewModel.ForPost(Post, new StaffSession(), new VouchaApiClient(http))!;
+    await model.LoadAsync();
+    Assert.True(model.CanDownload);
+    Assert.False(model.CanVerify);
+    await model.VerifyAsync(() => Task.CompletedTask);
+    Assert.Single(handler.Paths);
+    await model.DownloadAsync((_, _) => Task.FromResult(false));
+    Assert.False(model.CanVerify);
+    await model.DownloadAsync((data, current) => Task.FromResult(current() && data.SequenceEqual(handler.File)));
+    Assert.True(model.CanVerify);
+    var refresh = 0;
+    await model.VerifyAsync(() => { refresh++; return Task.CompletedTask; });
+    Assert.Equal(1, refresh);
+    Assert.Equal("{\"proofId\":\"" + StaffProofHandler.Token + "\"}", handler.Verification);
+    Assert.Contains($"/api/v1/posts/{Post.Id}/proof/file", handler.Paths);
+    Assert.Contains($"/api/v1/posts/{Post.Id}/proof/verify", handler.Paths);
+    Assert.False(model.CanVerify);
+  }
+
+  [Theory]
+  [InlineData("large")]
+  [InlineData("missing")]
+  [InlineData("stale")]
+  [InlineData("empty")]
+  public async Task InvalidOrUnboundDownloadsNeverReachDestination(string reason)
+  {
+    using var handler = new StaffProofHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var model = StaffProofViewModel.ForPost(Post, new StaffSession(), new VouchaApiClient(http))!;
+    await model.LoadAsync();
+    if (reason == "large") handler.File = new byte[1024 * 1024 + 1];
+    if (reason == "empty") handler.File = [];
+    if (reason == "missing") handler.FileToken = null;
+    if (reason == "stale") handler.FileToken = Guid.NewGuid().ToString();
+    var saved = false;
+    await model.DownloadAsync((_, _) => Task.FromResult(saved = true));
+    Assert.False(saved);
+    Assert.False(model.CanVerify);
+    Assert.Equal(UiMessageKey.SharedProofLoadFailed, model.Message);
+    Assert.Null(model.Status);
+  }
+
+  [Theory]
+  [InlineData("ratings")]
+  [InlineData("own")]
+  [InlineData("epoch")]
+  [InlineData("replaced")]
+  [InlineData("changed")]
+  [InlineData("invalid")]
+  public async Task FactOrSessionChangesInvalidateDownloadBeforeVerification(string change)
+  {
+    using var handler = new StaffProofHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var session = new StaffSession();
+    var post = change switch
+    {
+      "ratings" => Post with { ReviewTopicRatings = [] },
+      "own" => Post with { CreatedById = Admin.Id },
+      _ => Post,
+    };
+    var model = StaffProofViewModel.ForPost(post, session, new VouchaApiClient(http))!;
+    await model.LoadAsync();
+    Assert.Equal(change == "ratings", model.NeedsRefresh);
+    await model.DownloadAsync((_, current) =>
+    {
+      if (change == "epoch") session.Current = new(Admin) { NativeSessionEpoch = 1 };
+      return Task.FromResult(current());
+    });
+    if (change == "replaced") handler.Status = handler.Status.Replace(StaffProofHandler.Token, Guid.NewGuid().ToString(), StringComparison.Ordinal);
+    if (change == "changed") handler.Status = handler.Status.Replace("5546", "5547", StringComparison.Ordinal);
+    if (change == "invalid") handler.Status = handler.Status.Replace("[null", "broken", StringComparison.Ordinal);
+    await model.VerifyAsync(() => Task.CompletedTask);
+    Assert.Null(handler.Verification);
+    Assert.False(model.CanVerify);
+  }
+
+  private sealed class StaffSession : ISessionStore
+  {
+    public SessionSnapshot Current { get; set; } = new(Admin);
+    public event EventHandler<SessionChangedEventArgs>? SessionChanged { add { } remove { } }
+    public Task RefreshAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task SignOutAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+  }
+}

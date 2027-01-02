@@ -1,0 +1,121 @@
+import Foundation
+import ViewInspector
+import VouchaAPI
+@testable import VouchaFeatures
+import VouchaModels
+import VouchaTestSupport
+import XCTest
+
+@MainActor
+final class StaffProofPanelTests: NativeRouteSurfaceViewModelTestCase {
+    private let postId = "70000000-0000-7000-8000-000000005543"
+    private let token = "70000000-0000-7000-8000-000000005544"
+    private var path: String { "/api/v1/posts/\(postId)/proof" }
+    private var status: Data { ApiFixtureLoader.data("native.posts.staff-proof.review") }
+
+    private func thread() throws -> NativeCommentThreadViewModel {
+        let thread = try NativeCommentThreadViewModel(
+            client: makeClient(), rootPostId: postId, currentUserId: "admin", isSignedIn: true
+        )
+        var post = Post(
+            id: postId, slug: nil, postType: .review, title: nil, markdown: "Body", html: nil,
+            parentId: nil, rootId: postId, createdById: "author", createdAt: .now, broadcast: .everyone,
+            privacy: .public, isAnonymous: false, communityId: nil, clearanceStatus: nil
+        )
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        post.reviewTopicRatings = try decoder.decode([ReviewRating].self, from: Data("""
+        [
+          {"topic_id":"70000000-0000-7000-8000-000000005546","topic":{"name":"One"},"rating":5,"order_index":0},
+          {"topic_id":"70000000-0000-7000-8000-000000005545","topic":{"name":"Two"},"rating":3,"order_index":1}
+        ]
+        """.utf8))
+        thread.rootPost = post
+        return thread
+    }
+
+    private func model(_ thread: NativeCommentThreadViewModel) throws -> StaffProofModel {
+        let viewer = try PostReadViewer(id: "admin", epoch: XCTUnwrap(thread.threadEpoch))
+        let target = try XCTUnwrap(StaffProofTarget(thread: thread, admin: true, viewer: viewer))
+        CannedFeedURLProtocol.handlers[path] = (status, 200)
+        CannedFeedURLProtocol.handlers[path + "/file"] = (Data("%PDF-file".utf8), 200)
+        CannedFeedURLProtocol.contentTypes[path + "/file"] = "application/octet-stream"
+        CannedFeedURLProtocol.setResponseHeaders(
+            ["Content-Type": "application/octet-stream", "X-Proof-Id": token], path: path + "/file"
+        )
+        return StaffProofModel(thread: thread, target: target)
+    }
+
+    func testReviewRequiresCurrentUnsuspendedAdministrator() throws {
+        let thread = try thread()
+        let viewer = try PostReadViewer(id: "admin", epoch: XCTUnwrap(thread.threadEpoch))
+        XCTAssertNil(StaffProofTarget(thread: thread, admin: false, viewer: viewer))
+        XCTAssertNil(StaffProofTarget(thread: thread, admin: true, viewer: nil))
+        XCTAssertNil(StaffProofTarget(thread: thread, admin: true, viewer: .init(id: "other", epoch: viewer.epoch)))
+        thread.communityReviewState = .communityRemoved
+        XCTAssertNil(StaffProofTarget(thread: thread, admin: true, viewer: viewer))
+        thread.communityReviewState = nil
+        thread.invalidateSession()
+        XCTAssertNil(StaffProofTarget(thread: thread, admin: true, viewer: viewer))
+    }
+
+    func testOnlySavedReviewWithMatchingRatingsCanSubmit() async throws {
+        let thread = try thread()
+        let model = try model(thread)
+        let panel = StaffProofPanel(model: model)
+        await model.load()
+        _ = try panel.inspect().find(button: "Download proof")
+        XCTAssertTrue(try panel.inspect().find(button: "Verify proof").isDisabled())
+        await model.verify()
+        XCTAssertEqual(CannedFeedURLProtocol.capturedMethods, ["GET"])
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        await model.download { try StaffProofPanel.save($0, to: folder) }
+        let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+        XCTAssertEqual(files.map(\.pathExtension), ["pdf"])
+        XCTAssertEqual(try Data(contentsOf: XCTUnwrap(files.first)), Data("%PDF-file".utf8))
+        XCTAssertFalse(try panel.inspect().find(button: "Verify proof").isDisabled())
+        CannedFeedURLProtocol.requestHandlers["POST " + path + "/verify"] = (Data(), 204)
+        await model.verify()
+        let post = try XCTUnwrap(CannedFeedURLProtocol.capturedMethods.firstIndex(of: "POST"))
+        XCTAssertEqual(CannedFeedURLProtocol.capturedBodies[post], "{\"proofId\":\"\(token)\"}")
+        XCTAssertFalse(model.canVerify)
+    }
+
+    func testChangedFactsRequireRefreshingDetailsAndReplacementInvalidatesSave() async throws {
+        let thread = try thread()
+        let first = try model(thread)
+        await first.load()
+        await first.download { _ in }
+        XCTAssertTrue(first.canVerify)
+        let replaced = String(decoding: status, as: UTF8.self).replacingOccurrences(of: token, with: UUID().uuidString)
+        CannedFeedURLProtocol.handlers[path] = (Data(replaced.utf8), 200)
+        await first.verify()
+        XCTAssertFalse(first.canVerify)
+        thread.rootPost?.reviewTopicRatings = []
+        XCTAssertNil(first.token)
+        let changed = try model(thread)
+        await changed.load()
+        let panel = StaffProofPanel(model: changed)
+        _ = try panel.inspect().find(button: "Refresh post details before verifying")
+        XCTAssertTrue(try panel.inspect().find(button: "Verify proof").isDisabled())
+        XCTAssertFalse(CannedFeedURLProtocol.capturedMethods.contains("POST"))
+    }
+
+    func testLossOfViewerDuringDownloadPreventsWritingBytes() async throws {
+        let thread = try thread()
+        let model = try model(thread)
+        await model.load()
+        CannedFeedURLProtocol.suspendResponse(path: path + "/file")
+        let task = Task { await model.download { _ in XCTFail("Must not save after exit") } }
+        let held = await CannedFeedURLProtocol.waitForSuspendedResponse(path: path + "/file")
+        XCTAssertTrue(held)
+        thread.invalidateSession()
+        model.close()
+        CannedFeedURLProtocol.releaseResponse(path: path + "/file")
+        await task.value
+        XCTAssertNil(model.status)
+        XCTAssertFalse(model.canVerify)
+    }
+}

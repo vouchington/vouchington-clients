@@ -71,6 +71,11 @@ extension NativeCommentThreadSurface {
                         AuthorProofPanel(model: AuthorProofModel(thread: viewModel, postId: postId))
                             .id([postId, currentUserId])
                     }
+                    if isSignedIn, currentUserId == viewModel.currentUserId,
+                       let target = StaffProofTarget(thread: viewModel, admin: isAdministrator, viewer: postReadViewer) {
+                        StaffProofPanel(model: StaffProofModel(thread: viewModel, target: target))
+                            .id(target)
+                    }
                     HackerNewsReferencesView(
                         references: viewModel.hackerNewsReferencesByPostId[rootPost.id],
                         expanded: true
