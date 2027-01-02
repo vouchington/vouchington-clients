@@ -34,6 +34,14 @@ extension NativeRouteSurfaceViewModel {
         return rows
     }
 
+    func recordLoadedEntityVisit() {
+        if destination == .userProfile, userProfile.scope == .overview {
+            recordEntityVisit(.user, id: userProfile.header?.user.id)
+        } else if destination == .topicDetail, routeMatch?.path.hasPrefix("/instance/") != true {
+            recordEntityVisit(.topic, id: topicDetailId)
+        }
+    }
+
     func recordEntityVisit(_ page: ProductEvent.Page, id: String?) {
         guard !Task.isCancelled, let id, let event = ProductEvent(page: page, id: id) else { return }
         recordProductSignalOnce("entity:\(page.rawValue):\(id)", event: event)
