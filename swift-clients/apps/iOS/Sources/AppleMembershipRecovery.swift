@@ -16,7 +16,15 @@ struct AppleMembershipRecovery {
 
     func restore() async throws -> [Submission] {
         try session.checkAppleSession()
-        try await AppStore.sync()
+        do {
+            try await AppStore.sync()
+        } catch StoreKitError.userCancelled {
+            throw CancellationError()
+        } catch {
+            try session.checkAppleSession()
+            guard let cause = AppleRestoreFailure(classifying: error) else { throw CancellationError() }
+            throw cause == .verification ? AppleRestoreFailure.store : cause
+        }
         return try await recover()
     }
 
@@ -71,7 +79,7 @@ struct AppleMembershipRecovery {
         guard transaction.environment == .sandbox || transaction.environment == .xcode else { return nil }
         let ownership: AppleTransactionOwnership
         if transaction.ownershipType == .purchased {
-            guard let token = transaction.appAccountToken else { throw MembershipPurchaseError.unexpectedResponse }
+            guard let token = transaction.appAccountToken else { throw AppleRestoreFailure.missingAccountToken }
             ownership = .purchased(appAccountToken: token)
         } else {
             // Only the server can establish Family Sharing eligibility from the signed evidence.
