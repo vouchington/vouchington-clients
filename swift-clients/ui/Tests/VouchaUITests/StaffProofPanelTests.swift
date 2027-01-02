@@ -223,6 +223,34 @@ final class StaffProofPanelTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertNotNil(model.failure)
     }
 
+    func testSessionLossDuringTopicLookupStopsReviewBeforeNextTopic() async throws {
+        let thread = try thread()
+        let first = "70000000-0000-7000-8000-000000005614"
+        let second = "70000000-0000-7000-8000-000000005615"
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let details = try JSONEncoder().encode(["topic_ids": [first, second]])
+        thread.rootPost?.structuredData = try decoder.decode(ExperienceDetails.self, from: details)
+        let review = try model(thread)
+        let firstPath = "/api/v1/topics/\(first)"
+        let fixture = String(decoding: ApiFixtureLoader.data("web.topics.show.default"), as: UTF8.self)
+        let topic = fixture.replacingOccurrences(of: "topic-1", with: first)
+        CannedFeedURLProtocol.handlers[firstPath] = (Data(topic.utf8), 200)
+        CannedFeedURLProtocol.suspendResponse(path: firstPath)
+        let task = Task { await review.load() }
+        let held = await CannedFeedURLProtocol.waitForSuspendedResponse(path: firstPath)
+        XCTAssertTrue(held)
+        thread.invalidateSession()
+        CannedFeedURLProtocol.releaseResponse(path: firstPath)
+        await task.value
+
+        XCTAssertNil(review.experience)
+        XCTAssertFalse(review.mayVerify)
+        await review.verify()
+        XCTAssertFalse(CannedFeedURLProtocol.capturedURLs.map(\.path).contains("/api/v1/topics/\(second)"))
+        XCTAssertFalse(CannedFeedURLProtocol.capturedMethods.contains("POST"))
+    }
+
     func testLossOfViewerDuringDownloadPreventsWritingBytes() async throws {
         let thread = try thread()
         let model = try model(thread)

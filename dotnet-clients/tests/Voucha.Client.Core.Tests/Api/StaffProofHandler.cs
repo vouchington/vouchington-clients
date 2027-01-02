@@ -18,6 +18,7 @@ internal sealed class StaffProofHandler : HttpMessageHandler
     return new(id, rating, 1, new Topic(id, id, id, "tag"), null, DateTimeOffset.UnixEpoch);
   }
 
+  internal Func<CancellationToken, Task>? BeforeTopicResponse { get; set; }
   internal string? TopicResponse { get; set; }
   internal Action? BeforeStatusRead { get; set; }
   internal string Status { get; set; } = ApiFixtureLoader.LoadResponse("native.posts.staff-proof.review");
@@ -31,8 +32,11 @@ internal sealed class StaffProofHandler : HttpMessageHandler
     var path = request.RequestUri!.AbsolutePath;
     Paths.Add(path);
     if (path == "/api/v1/topics/70000000-0000-7000-8000-000000005614")
+    {
+      if (BeforeTopicResponse is { } wait) await wait(cancellationToken).ConfigureAwait(false);
       return TopicResponse is null ? new HttpResponseMessage(HttpStatusCode.NotFound)
           : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(TopicResponse) };
+    }
     if (request.Method == HttpMethod.Post)
     {
       Verification = await request.Content!.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
