@@ -12,9 +12,17 @@ struct AndroidProfileView: View {
     private var action: Action? = .load
     @Environment(\.locale)
     private var locale
+    @State
+    private var membership: AndroidMembershipModel
     private let config: AppConfig
 
-    init(client: APIClient, config: AppConfig, userID: String, epoch: UInt64) {
+    init(
+        client: APIClient, config: AppConfig, userID: String, epoch: UInt64,
+        currentUserID: @escaping @MainActor () -> String?
+    ) {
+        _membership = State(initialValue: AndroidMembershipModel(
+            client: client, userID: userID, epoch: epoch, currentUserID: currentUserID
+        ))
         self.config = config
         _model = State(initialValue: AndroidAvatarModel(client: client, userID: userID, epoch: epoch))
     }
@@ -37,6 +45,7 @@ struct AndroidProfileView: View {
             }
             if model.busy { ProgressView() }
             if let key = model.message { Text(message(key)) }
+            AndroidMembershipSection(model: membership)
         }
         .disabled(action != nil || model.busy)
         .task(id: action) {
