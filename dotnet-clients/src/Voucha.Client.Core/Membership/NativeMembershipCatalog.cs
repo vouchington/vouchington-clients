@@ -28,7 +28,8 @@ public sealed record NativeMembershipStoreRow(
     string ApplicationId,
     string StoreProductId,
     string? BasePlanId,
-    string? SkuId);
+    string? SkuId,
+    string? OfferId);
 
 public static class NativeMembershipCatalog
 {
@@ -50,7 +51,8 @@ public static class NativeMembershipCatalog
             provider.ApplicationId,
             provider.ProductId,
             provider.BasePlanId,
-            provider.SkuId)))
+            provider.SkuId,
+            provider.OfferId)))
         .ToArray();
   }
 
@@ -98,18 +100,21 @@ public static class NativeMembershipCatalog
     }
 
     var launch = intent.Launch;
-    if (LaunchString(launch, "kind") == "stripe_checkout")
+    var kind = LaunchString(launch, "kind");
+    if (kind == "stripe_checkout")
     {
       return MembershipPurchaseRefusal.StripeCheckout;
     }
 
+    if (kind != intent.Provider) return MembershipPurchaseRefusal.NoStoreRow;
     var row = Rows(products, store).Single(item => item.CanonicalProductId == intent.ProductId);
     if (store == NativeMembershipStore.GooglePlay && !PlayLaunchMatches(row, launch))
     {
       return MembershipPurchaseRefusal.PlayLaunchMismatch;
     }
 
-    if (store == NativeMembershipStore.AppleIos && LaunchString(launch, "product_id") != row.StoreProductId)
+    if (string.IsNullOrWhiteSpace(row.StoreProductId) || LaunchString(launch, "product_id") != row.StoreProductId ||
+        (store == NativeMembershipStore.MicrosoftStore && !MatchesField(launch, "sku_id", row.SkuId)))
     {
       return MembershipPurchaseRefusal.NoStoreRow;
     }
@@ -139,7 +144,12 @@ public static class NativeMembershipCatalog
 
   private static bool PlayLaunchMatches(NativeMembershipStoreRow row, JsonElement launch) =>
       LaunchString(launch, "product_id") == row.StoreProductId &&
-      LaunchString(launch, "base_plan_id") == row.BasePlanId;
+      MatchesField(launch, "base_plan_id", row.BasePlanId) &&
+      MatchesField(launch, "offer_id", row.OfferId);
+
+  private static bool MatchesField(JsonElement launch, string key, string? expected) =>
+      expected is null ? launch.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.Null
+          : LaunchString(launch, key) == expected;
 
   private static string? LaunchString(JsonElement launch, string name)
   {

@@ -70,6 +70,23 @@ final class NativeMembershipOverviewTests: XCTestCase {
         )
     }
 
+    func testAppleProductsCannotLaunchInTheOtherBundle() throws {
+        let products = try makeVouchaDecoder().decode(
+            MembershipPlansResponse.self, from: nativeMembershipFixture("native.memberships.plans.macos")
+        ).products
+        let empty = try decodeOverview("native.memberships.me.default")
+        let mac = try purchase("native.memberships.purchase-intent.apple.macos")
+        let ios = try purchase("native.memberships.purchase-intent.apple.default")
+        XCTAssertNil(refusal(mac, surface: .appleMacOS, products: products, overview: empty))
+        XCTAssertEqual(refusal(ios, surface: .appleMacOS, products: products, overview: empty), .noStoreRow)
+        XCTAssertEqual(refusal(mac, surface: .appleIOS, products: products, overview: empty), .noStoreRow)
+        try assertRoundTrip("native.memberships.plans.macos", as: MembershipPlansResponse.self)
+        try assertRoundTrip(
+            "native.memberships.purchase-intent.apple.macos",
+            as: NativeMembershipPurchaseIntentResponse.self
+        )
+    }
+
     func testCatalogFailsClosedForUnpairedAndUnpricedStoreRows() throws {
         let plans = try makeVouchaDecoder().decode(
             MembershipPlansResponse.self,
@@ -96,10 +113,7 @@ final class NativeMembershipOverviewTests: XCTestCase {
         )
 
         let google = try purchase("native.memberships.purchase-intent.google.default")
-        XCTAssertEqual(
-            refusal(google, surface: .googlePlay, products: products, overview: empty),
-            .noStoreRow
-        )
+        XCTAssertNil(refusal(google, surface: .googlePlay, products: products, overview: empty))
         XCTAssertEqual(
             NativeMembershipCatalog.refusal(
                 for: NativeMembershipPurchaseIntent(
@@ -117,10 +131,7 @@ final class NativeMembershipOverviewTests: XCTestCase {
         )
 
         let microsoft = try purchase("native.memberships.purchase-intent.microsoft.default")
-        XCTAssertEqual(
-            refusal(microsoft, surface: .microsoftStore, products: products, overview: empty),
-            .noStoreRow
-        )
+        XCTAssertNil(refusal(microsoft, surface: .microsoftStore, products: products, overview: empty))
         let stripe = try purchase("native.memberships.purchase-intent.stripe.default")
         XCTAssertEqual(
             refusal(stripe, surface: .appleIOS, products: products, overview: empty),
