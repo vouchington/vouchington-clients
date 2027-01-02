@@ -14,5 +14,5 @@ public sealed record ProfileShare(
     [property: JsonPropertyName("entity_id")] Guid? EntityId,
     [property: JsonPropertyName("entity_type")] string? EntityType,
     [property: JsonPropertyName("title")] string? Title,
-    [property: JsonPropertyName("path")] string? Path,
+    [property: JsonPropertyName("post_type")] string? PostType,
     [property: JsonPropertyName("unavailable")] bool Unavailable = false);

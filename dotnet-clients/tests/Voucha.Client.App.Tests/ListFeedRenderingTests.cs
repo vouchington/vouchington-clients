@@ -73,7 +73,7 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     foreach (var key in UiMessageKey.All) Application.Current.Resources[key.Value] = UiLocalization.English.Localize(key);
     const string feed = """
         {"results":[{"id":"entry"}],"list_items":{
-          "entry":{"id":"entry","item_type":"post","entity_id":"p","list_id":"list-1","list_name":"Reading","path":"/review/p"}},
+          "entry":{"id":"entry","item_type":"post","entity_id":"p","list_id":"list-1","list_name":"Reading"}},
         "posts":{"p":{"id":"p","title":"Travel","post_type":"review","created_by":{"id":"a","username":"Alex"}}},
         "rss_feed_items":{},"page_info":{"has_next_page":false}}
         """;
@@ -99,7 +99,7 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     foreach (var key in UiMessageKey.All) Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
     const string feed = """
         {"results":[{"id":"entry"}],"list_items":{
-          "entry":{"id":"entry","item_type":"rss_feed_item","entity_id":"a","list_id":"list-1","list_name":"Reading","path":"/news?rss_item=a"}},
+          "entry":{"id":"entry","item_type":"rss_feed_item","entity_id":"a","list_id":"list-1","list_name":"Reading"}},
         "posts":{},"rss_feed_items":{"a":{"id":"a","data":{"title":"Article"}}},
         "rss_feed_item_elections":{"a":{"id":"a","votes_count_up":18,"votes_count_down":4}},
         "election_votes":{"a":{"entity_id":"a","choice":"like"}},"page_info":{"has_next_page":false}}
@@ -183,8 +183,8 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     foreach (var key in UiMessageKey.All) Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
     var feed = $$$$"""
         {"results":[{"id":"entry"},{"id":"hidden"}],"list_items":{
-          "entry":{"id":"entry","item_type":"post","entity_id":"p","list_id":"list-1","list_name":"Reading","path":"/review/p"},
-          "hidden":{"id":"hidden","item_type":"post","entity_id":"q","list_id":"list-1","list_name":"Reading","path":"/review/q"}},
+          "entry":{"id":"entry","item_type":"post","entity_id":"p","list_id":"list-1","list_name":"Reading"},
+          "hidden":{"id":"hidden","item_type":"post","entity_id":"q","list_id":"list-1","list_name":"Reading"}},
         "posts":{"p":{"id":"p","title":"Travel","post_type":"review"},"q":{"id":"q","title":"Do not show","post_type":"review"}},
         "bookmarks":{"q":{"hide":true}},"rss_feed_items":{},"posts_metrics":{"p":{"count":{"descendants":1000},
         "count_capped":{"children":false,"descendants":{{{{(capped ? "true" : "false")}}}}},
@@ -220,7 +220,7 @@ public sealed partial class PublicEntityProvenanceRenderingTests
         .Replace("\"has_next_page\": false", "\"has_next_page\": true", StringComparison.Ordinal);
     const string next = """
         {"results":[{"id":"next"}],"list_items":{
-          "next":{"id":"next","item_type":"rss_feed_item","entity_id":"b","list_id":"list-1","list_name":"Reading","path":"/news?rss_item=b"}},
+          "next":{"id":"next","item_type":"rss_feed_item","entity_id":"b","list_id":"list-1","list_name":"Reading"}},
         "posts":{},"rss_feed_items":{"b":{"id":"b","data":{"title":"Next article"}}},"page_info":{"has_next_page":false}}
         """;
     using var model = new ListsViewModel(Client(LibraryPage, "{}", first, next));

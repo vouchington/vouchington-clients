@@ -64,6 +64,9 @@ public sealed record Post(
   [JsonPropertyName("proof_verified")]
   public bool? ProofVerified { get; init; }
 
+  [JsonPropertyName("root_post_type")]
+  public string? RootPostType { get; init; }
+
   [JsonPropertyName("removed_from_community")]
   public bool? RemovedFromCommunity { get; init; }
 

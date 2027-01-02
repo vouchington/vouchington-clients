@@ -13,16 +13,24 @@ import XCTest
 /// real provider and view model; the bridge that selects facts is shared with the built-in provider.
 @MainActor
 final class NativeChatMCPAccountFactTests: NativeRouteSurfaceViewModelTestCase {
+    private let english = Locale(identifier: "en")
+    private let persistencePath = "/api/v1/conversations/conversation-1/client-generated-chat"
+
     static let ids = [
+        "native.mcp.mark-notifications-read.all-empty", "native.mcp.mark-notifications-read.all-complete",
+        "native.mcp.mark-notifications-read.all-queued",
+        "native.mcp.get-domain-ratings.hostname", "native.mcp.get-domain-ratings.url",
+        "native.mcp.mark-notifications-read.one", "native.mcp.delete-notification",
+        "native.mcp.read-reference-data.platform-stats", "native.mcp.read-community.list-item-counts",
         "native.mcp.read-reference-data.countries", "native.mcp.read-reference-data.currencies",
+        "native.mcp.read-my-notifications.unread-empty",
+        "native.mcp.read-my-notifications.unread-exact",
+        "native.mcp.read-my-notifications.unread-capped",
         "native.mcp.get-my-financial-profile.null", "native.mcp.get-my-financial-profile.populated",
         "native.mcp.manage-bookmark.set", "native.mcp.manage-bookmark.remove",
         "native.mcp.search-copyright-notices-for-association.results",
         "native.mcp.list-repeat-infringer-accounts.accounts"
     ]
-    private let english = Locale(identifier: "en")
-    private let persistencePath = "/api/v1/conversations/conversation-1/client-generated-chat"
-
     func testFixturesDecodeToTypedFacts() throws {
         XCTAssertEqual(
             try NativeChatMCPHTTPFixture("native.mcp.get-my-financial-profile.null").builtInFact,
@@ -194,31 +202,32 @@ final class NativeChatMCPAccountFactTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertTrue(singular.contains(UiMessages.string(.nativeMcpFactsRepeatInfringersIncident, locale: english)))
     }
 
-    func testMalformedReferenceDataNeverRendersAPartialList() throws {
-        for (option, first, second, wrongLength, wrongCase, heading, codes) in [
-            ("countries", "CA", "JP", "JPN", "jp", "Countries", "CA, JP"),
-            ("currencies", "cad", "usd", "us", "USD", "Currencies", "CAD, USD")
-        ] {
-            func read(_ values: [String]) throws -> NativeChatMCPFact? {
-                try NativeChatMCPFact.make(
-                    tool: "read_reference_data", option: .string(option),
-                    content: value(["success": true, "results": values.map { ["code": $0] }])
-                )
-            }
-
-            let visible = try renderedTexts(XCTUnwrap(read([first, second])))
-            XCTAssertTrue(visible.contains(heading), option)
-            XCTAssertTrue(visible.contains(codes), option)
-            XCTAssertNil(try read([]), option)
-            XCTAssertNil(try read([first, wrongLength]), option)
-            XCTAssertNil(try read([first, wrongCase]), option)
-        }
-    }
-
     func testHTTPResultsRenderLocalizedFactsWithoutRawJSONOrIdentifiers() async throws {
         let expected: [String: [String]] = [
+            "native.mcp.get-domain-ratings.hostname": [
+                "Domain trust", "Hostname", "example.test", "Positive votes", "7", "Negative votes", "2",
+                "Weighted score", "4.5"
+            ],
+            "native.mcp.get-domain-ratings.url": ["news.example.test", "1", "3", "-1.25"],
+            "native.mcp.read-reference-data.platform-stats": [
+                UiMessages.string(.nativeMcpFactsReferencePlatformStats, locale: english),
+                "1,234", "52", "4,567", "333", "208", "71"
+            ],
+            "native.mcp.read-community.list-item-counts": [
+                UiMessages.string(.nativeMcpFactsCommunityListItemCounts, locale: english),
+                "6", "4", "9", "0", "3"
+            ],
             "native.mcp.read-reference-data.countries": ["Countries", "CA, JP"],
             "native.mcp.read-reference-data.currencies": ["Currencies", "AUD, CAD, EUR, GBP, JPY, USD"],
+            "native.mcp.read-my-notifications.unread-empty": [
+                UiMessages.string(.nativeMcpFactsNotificationsUnread, locale: english), "0"
+            ],
+            "native.mcp.read-my-notifications.unread-exact": [
+                UiMessages.string(.nativeMcpFactsNotificationsUnread, locale: english), "1"
+            ],
+            "native.mcp.read-my-notifications.unread-capped": [
+                UiMessages.string(.nativeMcpFactsNotificationsUnread, locale: english), "99+"
+            ],
             "native.mcp.get-my-financial-profile.null": [
                 UiMessages.string(.nativeMcpFactsFinancialProfileEmpty, locale: english)
             ],
@@ -266,7 +275,8 @@ final class NativeChatMCPAccountFactTests: NativeRouteSurfaceViewModelTestCase {
             for text in texts {
                 for forbidden in [
                     "{", "}", "structuredContent", "\"success\"", "individual_id", "0198ffff", "7500000",
-                    "10000000", "subject_id", "created_by", "account_user_id", "incident_id", "usd", "us_dmca"
+                    "10000000", "subject_id", "created_by", "account_user_id", "incident_id", "usd", "us_dmca",
+                    "Example source", "Example feed", "example-news", "external-content", "feed.xml"
                 ] {
                     XCTAssertFalse(text.contains(forbidden), "\(id) rendered \(forbidden): \(text)")
                 }
@@ -398,7 +408,7 @@ final class NativeChatMCPAccountFactTests: NativeRouteSurfaceViewModelTestCase {
         }
     }
 
-    private func value(_ object: Any) throws -> DecodedJSONValue {
+    func value(_ object: Any) throws -> DecodedJSONValue {
         try DecodedJSONValue(exactJSONData: JSONSerialization.data(withJSONObject: object))
     }
 
@@ -437,7 +447,7 @@ final class NativeChatMCPAccountFactTests: NativeRouteSurfaceViewModelTestCase {
         )
     }
 
-    private func renderedTexts(_ fact: NativeChatMCPFact) throws -> [String] {
+    func renderedTexts(_ fact: NativeChatMCPFact) throws -> [String] {
         var ledger = NativeChatMCPReceiptLedger(owner: Self.owner)
         XCTAssertTrue(ledger.record(Self.receipt(fact)))
         return try renderedTexts(ledger)

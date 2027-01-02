@@ -74,7 +74,7 @@ struct FollowedListFeedRows: View {
             Toggle(UiMessages.string(.sharedNewsReadingViewInline, locale: locale), isOn: $feed.inline)
             ForEach(pages.items) { row in
                 Button { showList(row.entry) } label: { Text(verbatim: row.entry.listName) }
-                Button { navigate(row.entry.path) } label: { card(row) }
+                Button { navigate(row.path) } label: { card(row) }
                     .buttonStyle(.plain)
                     .accessibilityFocused($focusedCard, equals: row.id)
                 if feed.inline, case let .article(item) = row.content {

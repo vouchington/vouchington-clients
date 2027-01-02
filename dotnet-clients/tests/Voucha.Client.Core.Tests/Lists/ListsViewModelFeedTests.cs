@@ -45,18 +45,22 @@ public sealed partial class ListsViewModelTests
     Assert.True(feed.IsRead(row));
   }
 
-  [Fact]
-  public async Task FeedKeepsNestedCommentLinksWithoutBookmarksAndRejectsWrongRoots()
+  [Theory]
+  [InlineData("review", "review")]
+  [InlineData("blog_post", "blog-post")]
+  public async Task FeedKeepsNestedCommentLinksWithoutBookmarksAndRejectsWrongRoots(string rootType, string segment)
   {
     const string page = """
         {"results":[{"id":"a"},{"id":"b"},{"id":"c"}],"list_items":{
-          "a":{"id":"a","item_type":"post","entity_id":"p","list_id":"one","list_name":"First","path":"/review/r/comment/p","is_read":true},
-          "b":{"id":"b","item_type":"post","entity_id":"p","list_id":"one","list_name":"First","path":"/review/s/comment/p"},
-          "c":{"id":"c","item_type":"post","entity_id":"p","list_id":"one","list_name":"First","path":"/review/r/comment/q"}},
-        "posts":{"p":{"id":"p","post_type":"comment","root_post_id":"r","markdown":"Text"}},
+          "a":{"id":"a","item_type":"post","entity_id":"p","list_id":"one","list_name":"First","is_read":true},
+          "b":{"id":"b","item_type":"post","entity_id":"no-root","list_id":"one","list_name":"First"},
+          "c":{"id":"c","item_type":"post","entity_id":"bad-root","list_id":"one","list_name":"First"}},
+        "posts":{"p":{"id":"p","post_type":"comment","root_post_id":"r","root_post_type":"root-kind","markdown":"Text"},
+          "no-root":{"id":"no-root","post_type":"comment","root_post_id":"r"},
+          "bad-root":{"id":"bad-root","post_type":"comment","root_post_type":"review","root_post_id":"../r"}},
         "rss_feed_items":{},"page_info":{"has_next_page":false}}
         """;
-    using var handler = new RecordingHandler([new("{}"), new(page)]);
+    using var handler = new RecordingHandler([new("{}"), new(page.Replace("root-kind", rootType, StringComparison.Ordinal))]);
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
     using var model = new ListsViewModel(new VouchaApiClient(http));
     var session = new ListSession();
@@ -65,7 +69,7 @@ public sealed partial class ListsViewModelTests
     Assert.Null(feed.LoadError);
     var row = Assert.Single(feed.Rows);
     Assert.True(feed.IsRead(row));
-    Assert.Equal("voucha://review/r/comment/p", row.Target.AbsoluteUri);
+    Assert.Equal($"voucha://{segment}/r/comment/p", row.Target.AbsoluteUri);
     Assert.Equal("Text", row.Summary);
   }
 
@@ -108,9 +112,9 @@ public sealed partial class ListsViewModelTests
     const string page = """
         {"results":[{"id":"b"},{"id":"a"},{"id":"b"},{"id":"unsafe"}],
         "list_items":{
-          "a":{"id":"a","item_type":"post","entity_id":"p","list_id":"one","list_name":"First","path":"/review/p","is_read":true},
-          "b":{"id":"b","item_type":"post","entity_id":"p","list_id":"two","list_name":"Second","path":"/review/p","is_read":true},
-          "unsafe":{"id":"unsafe","item_type":"post","entity_id":"p","list_id":"one","list_name":"First","path":"https://external.test"}},
+          "a":{"id":"a","item_type":"post","entity_id":"p","list_id":"one","list_name":"First","is_read":true},
+          "b":{"id":"b","item_type":"post","entity_id":"p","list_id":"two","list_name":"Second","is_read":true},
+          "unsafe":{"id":"unsafe","item_type":"post","entity_id":"p?","list_id":"one","list_name":"First"}},
         "posts":{"p":{"id":"p","title":"Hydrated","post_type":"review"}},"rss_feed_items":{},"bookmarks":{},
         "posts_metrics":{"p":{"count":{"descendants":17,"children":3},
           "count_capped":{"children":true,"descendants":false},"bookmarks_capped":{"follow":false,"save":false}}},
@@ -151,11 +155,12 @@ public sealed partial class ListsViewModelTests
     const string page = """
         {"results":[{"id":"wrong"},{"id":"hidden"},{"id":"absent"},{"id":"visible"}],
         "list_items":{
-          "wrong":{"id":"wrong","item_type":"post","entity_id":"p","list_id":"one","list_name":"First","path":"/review/q"},
-          "hidden":{"id":"hidden","item_type":"post","entity_id":"q","list_id":"one","list_name":"First","path":"/review/q"},
-          "absent":{"id":"absent","item_type":"rss_feed_item","entity_id":"r","list_id":"one","list_name":"First","path":"/news?rss_item=r"},
-          "visible":{"id":"visible","item_type":"post","entity_id":"p","list_id":"one","list_name":"First","path":"/review/p"}},
-        "posts":{"p":{"id":"p","title":"New"},"q":{"id":"q","title":"Hidden"}},"rss_feed_items":{},
+          "wrong":{"id":"wrong","item_type":"post","entity_id":"mismatch","list_id":"one","list_name":"First"},
+          "hidden":{"id":"hidden","item_type":"post","entity_id":"q","list_id":"one","list_name":"First"},
+          "absent":{"id":"absent","item_type":"rss_feed_item","entity_id":"r","list_id":"one","list_name":"First"},
+          "visible":{"id":"visible","item_type":"post","entity_id":"p","list_id":"one","list_name":"First"}},
+        "posts":{"p":{"id":"p","post_type":"review","title":"New"},"q":{"id":"q","post_type":"review","title":"Hidden"},
+          "mismatch":{"id":"q","post_type":"review","title":"Wrong"}},"rss_feed_items":{},
         "bookmarks":{"q":{"hide":true}},"page_info":{"has_next_page":false}}
         """;
     using var handler = new RecordingHandler([

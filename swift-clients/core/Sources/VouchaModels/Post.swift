@@ -22,8 +22,8 @@ public struct Post: Codable, Identifiable, Sendable {
     public let html: String?
     @TolerantNullable
     public var parentId: String?
-    @RequiredNullable
-    public var rootId: String?
+    @RequiredNullable public var rootId: String?
+    public var rootPostType: PostType?
     /// Nullable: `maskAnonymousPost` sets this to `null` for other users' anonymous posts.
     public let createdById: String?
     public let createdAt: Date
@@ -85,7 +85,7 @@ public struct Post: Codable, Identifiable, Sendable {
         case experienceTemplateKey, structuredData, experienceReferralTopics, commentFoldReason, reviewTopicRatings
         case experienceSeriesPreview, experienceSeriesNeighbors, canAddExperienceFollowUp, canFollowExperienceSeries
         case id, slug, placeholderState, postType, title, declaredLanguage, linguaRsDetectedLanguage, markdown, html
-        case parentId = "parentPostId", rootId = "rootPostId"
+        case parentId = "parentPostId", rootId = "rootPostId", rootPostType
         case createdById, createdAt, broadcast, privacy, isAnonymous, communityId, provenance, staffProvenance
         case proofVerified, clearanceStatus, approvedAt, inReviewAt, rejectedAt
         case metrics, election, createdBy, updatedAt, deletedAt, deletedById, lockedAt, lockedById
@@ -189,7 +189,7 @@ extension Post {
         case experienceTemplateKey, structuredData, experienceReferralTopics, commentFoldReason, reviewTopicRatings
         case experienceSeriesPreview, experienceSeriesNeighbors, canAddExperienceFollowUp, canFollowExperienceSeries
         case id, slug, placeholderState, postType, title, declaredLanguage, linguaRsDetectedLanguage, markdown, html
-        case parentId = "parentPostId", rootId = "rootPostId"
+        case parentId = "parentPostId", rootId = "rootPostId", rootPostType
         case createdById, createdAt, broadcast, privacy, isAnonymous, communityId, provenance, staffProvenance
         case proofVerified, clearanceStatus, approvedAt, inReviewAt, rejectedAt
         case metrics, election, createdBy, updatedAt, deletedAt, deletedById, lockedAt, lockedById

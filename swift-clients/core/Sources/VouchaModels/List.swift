@@ -68,12 +68,11 @@ public struct ListItem: Codable, Identifiable, Sendable {
     public let createdAt: Date
     @TolerantNullable
     public var mediaType: String?
-    public let path: String?
     public let isRead: Bool?
     public let entityType: String?
 
     private enum CodingKeys: String, CodingKey {
-        case id, listId, itemType, entityId, entityLabel, orderIndex, createdAt, mediaType, path, isRead
+        case id, listId, itemType, entityId, entityLabel, orderIndex, createdAt, mediaType, isRead
         case entityType = "__entityType"
     }
 
@@ -87,7 +86,6 @@ public struct ListItem: Codable, Identifiable, Sendable {
         try container.encodeIfPresent(orderIndex, forKey: .orderIndex)
         try container.encode(createdAt, forKey: .createdAt)
         try container.encode(mediaType, forKey: .mediaType)
-        try container.encodeIfPresent(path, forKey: .path)
         try container.encodeIfPresent(isRead, forKey: .isRead)
         try container.encodeIfPresent(entityType, forKey: .entityType)
     }

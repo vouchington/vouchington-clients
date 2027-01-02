@@ -69,11 +69,12 @@ extension NativeUserProfileNavigationTarget {
         guard UUID(uuidString: share.entityId) != nil else { return nil }
         switch share.entityType {
         case .post:
-            guard NativeRouteCatalogPatterns.postTypes.contains(where: { share.path == "/\($0)/\(share.entityId)" })
-            else { return nil }
+            guard let kind = share.postType?.routeSegment,
+                  NativeRouteCatalogPatterns.postTypes.contains(kind) else { return nil }
+            return "/\(kind)/\(share.entityId)"
         case .rssFeedItem:
-            guard share.path == "/news?rss_item=\(share.entityId)" else { return nil }
+            guard share.postType == nil else { return nil }
+            return "/news?rss_item=\(share.entityId)"
         }
-        return share.path
     }
 }

@@ -11,14 +11,26 @@ public sealed partial class MemberMcpSessionTests
 {
   public static TheoryData<string> AccountFactCases =>
   [
+    "native.mcp.mark-notifications-read.all-empty",
+    "native.mcp.mark-notifications-read.all-complete",
+    "native.mcp.mark-notifications-read.all-queued",
+    "native.mcp.read-reference-data.platform-stats",
+    "native.mcp.read-community.list-item-counts",
     "native.mcp.read-reference-data.countries",
     "native.mcp.read-reference-data.currencies",
+    "native.mcp.read-my-notifications.unread-empty",
+    "native.mcp.read-my-notifications.unread-exact",
+    "native.mcp.read-my-notifications.unread-capped",
     "native.mcp.get-my-financial-profile.null",
     "native.mcp.get-my-financial-profile.populated",
+    "native.mcp.mark-notifications-read.one",
+    "native.mcp.delete-notification",
     "native.mcp.manage-bookmark.set",
     "native.mcp.manage-bookmark.remove",
     "native.mcp.search-copyright-notices-for-association.results",
     "native.mcp.list-repeat-infringer-accounts.accounts",
+    "native.mcp.get-domain-ratings.hostname",
+    "native.mcp.get-domain-ratings.url",
   ];
 
   [Theory]

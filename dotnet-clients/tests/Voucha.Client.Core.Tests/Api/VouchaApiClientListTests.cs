@@ -30,7 +30,7 @@ public sealed partial class VouchaApiClientTests
     Assert.Equal(reference.Id, entry.Id);
     Assert.Equal("rss_feed_item", entry.ItemType);
     Assert.Equal("article", entry.MediaType);
-    Assert.Equal("/news?rss_item=item-1", entry.Path);
+    Assert.Equal("item-1", entry.EntityId);
     Assert.Equal(0, entry.OrderIndex);
     Assert.Equal(new DateTimeOffset(2026, 6, 28, 10, 5, 0, TimeSpan.Zero), entry.CreatedAt);
     Assert.Equal("Reading", entry.ListName);
@@ -83,7 +83,7 @@ public sealed partial class VouchaApiClientTests
     Assert.Equal("list-item-1", response.Results[0].Id);
     Assert.Equal("rss_feed_item", response.ListItems["list-item-1"].ItemType);
     Assert.Equal("article", response.ListItems["list-item-1"].MediaType);
-    Assert.Equal("/news?rss_item=item-1", response.ListItems["list-item-1"].Path);
+    Assert.Equal("item-1", response.ListItems["list-item-1"].EntityId);
     Assert.True(response.ListItems["list-item-1"].IsRead);
     Assert.Equal("Comment thread fixture", response.Posts!["post-1"].Title);
     Assert.Equal("item-1", response.RssFeedItems!["item-1"].Id);

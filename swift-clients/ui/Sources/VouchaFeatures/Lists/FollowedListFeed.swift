@@ -21,20 +21,29 @@ struct FollowedFeedRow: Identifiable {
     let content: Content
     var read: Bool
 
-    private static func matchesPost(_ path: String, key: String) -> Bool {
-        let parts = path.split(separator: "/", omittingEmptySubsequences: false)
-        guard parts.first == "", parts.count == 3 || parts.count == 5,
-              NativeRouteCatalogPatterns.postTypes.contains(String(parts[1])),
-              parts.last == Substring(key) else { return false }
-        if parts.count == 3 { return true }
-        return parts[3] == "comment" && !parts[2].isEmpty &&
-            parts[2].allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }
+    let path: String
+
+    private static func validId(_ id: String) -> Bool {
+        !id.isEmpty && id.allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }
+    }
+
+    static func postPath(_ post: Post) -> String? {
+        guard validId(post.id) else { return nil }
+        if post.postType == .comment {
+            guard let root = post.rootId, validId(root), root != post.id,
+                  let kind = post.rootPostType?.routeSegment,
+                  NativeRouteCatalogPatterns.postTypes.contains(kind) else { return nil }
+            return "/\(kind)/\(root)/comment/\(post.id)"
+        }
+        let kind = post.postType.routeSegment
+        guard NativeRouteCatalogPatterns.postTypes.contains(kind) else { return nil }
+        return "/\(kind)/\(post.id)"
     }
 
     init?(_ id: String, page: FollowedListFeedResponse, baseURL: URL) {
         guard let entry = page.listItems[id], entry.id == id else { return nil }
         let key = entry.entityId
-        guard !key.isEmpty, key.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }),
+        guard Self.validId(key),
               page.bookmarks?[key]?["hide"] != true else { return nil }
         articleElection = page.rssFeedItemElections[key]
         articleVote = page.electionVotes[key]?.choice
@@ -43,13 +52,14 @@ struct FollowedFeedRow: Identifiable {
         read = page.bookmarks?[key]?["read"] ?? entry.isRead
         switch entry.itemType {
         case .rssFeedItem:
-            guard entry.path == "/news?rss_item=\(key)", let item = page.rssFeedItems[key],
-                  item.id == key else { return nil }
+            guard let item = page.rssFeedItems[key], item.id == key else { return nil }
+            path = "/news?rss_item=\(key)"
             let url = VouchaURLResolver.absoluteString(for: page.rssFeedItemThumbnailUrl[key], relativeTo: baseURL)
             content = .article(item.applyingEmbed(page.rssFeedItemEmbeds[key]).replacingThumbnailURL(url))
         case .post:
-            guard Self.matchesPost(entry.path, key: key),
-                  let post = page.posts[key], post.id == key else { return nil }
+            guard let post = page.posts[key], post.id == key,
+                  let target = Self.postPath(post) else { return nil }
+            path = target
             content = .post(post.hydrated(
                 renderedHtml: nil,
                 metrics: page.postsMetrics[key],

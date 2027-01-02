@@ -25,7 +25,8 @@ struct NativeChatMCPHTTPFixture {
         let option = (arguments["option"] as? String).map(DecodedJSONValue.string)
         guard let value = try? DecodedJSONValue(exactJSONData: JSONSerialization.data(withJSONObject: structured))
         else { return nil }
-        let nested = arguments["arguments"].flatMap {
+        let input: Any? = tool == "delete_notification" ? arguments : arguments["arguments"]
+        let nested = input.flatMap {
             try? DecodedJSONValue(exactJSONData: JSONSerialization.data(withJSONObject: $0))
         }
         return NativeChatMCPFact.make(tool: tool, option: option, arguments: nested, content: value)

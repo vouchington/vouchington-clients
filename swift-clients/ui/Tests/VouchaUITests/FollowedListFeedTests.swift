@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import ViewInspector
+@testable import VouchaAPI
 import VouchaDesignSystem
 @testable import VouchaFeatures
 import VouchaModels
@@ -40,7 +41,7 @@ final class FollowedListFeedTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertNil(opened)
         let card = try view.inspect().find(RssFeedItemCard.self)
         try card.find(ViewType.Button.self, relation: .parent).tap()
-        XCTAssertEqual(opened, row.entry.path)
+        XCTAssertEqual(opened, "/news?rss_item=item-1")
         XCTAssertNoThrow(try view.inspect().find(button: "Mark unread"))
         XCTAssertFalse(feed.pages.hasMore)
         guard case let .article(article) = row.content else { return XCTFail("Missing article") }
@@ -72,6 +73,31 @@ final class FollowedListFeedTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(card.myVote, .like)
     }
 
+    func testListDestinationsUseOnlyHydratedPostAndRootIdentifiers() throws {
+        let data = ApiFixtureLoader.data("native.comments.post-detail.default")
+        let envelope = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let post = try XCTUnwrap(envelope["post"] as? [String: Any])
+        func route(_ type: String, id: String = "p1", root: String? = nil, kind: String? = nil) throws -> String? {
+            var fields = post
+            fields["post_type"] = type
+            fields["id"] = id
+            fields["root_post_id"] = root ?? NSNull() as Any
+            fields["root_post_type"] = kind
+            let wire = try JSONSerialization.data(withJSONObject: fields)
+            return try FollowedFeedRow.postPath(APIClient.makeDecoder().decode(Post.self, from: wire))
+        }
+
+        XCTAssertEqual(try route("blog_post"), "/blog-post/p1")
+        XCTAssertNil(try route("topic_recommendation"))
+        XCTAssertNil(try route("story", id: "p1?next=evil"))
+        XCTAssertNil(try route("comment"))
+        XCTAssertNil(try route("comment", root: "r1"))
+        XCTAssertNil(try route("comment", root: "p1", kind: "review"))
+        XCTAssertNil(try route("comment", root: "r1/other", kind: "discussion"))
+        XCTAssertNil(try route("comment", root: "r1", kind: "comment"))
+        XCTAssertEqual(try route("comment", root: "r1", kind: "blog_post"), "/blog-post/r1/comment/p1")
+    }
+
     func testPostUsesMetricsElectionAndViewerVoteFromItsOwnSidecars() async throws {
         let feed = try makeFeed()
         let data = ApiFixtureLoader.data("native.followed-list-feed.default")
@@ -81,12 +107,14 @@ final class FollowedListFeedTests: NativeRouteSurfaceViewModelTestCase {
         entries[id]?["item_type"] = "post"
         entries[id]?["entity_id"] = "p1"
         page.removeValue(forKey: "bookmarks")
-        entries[id]?["path"] = "/discussion/root-1/comment/p1"
         page["list_items"] = entries
         let detail = ApiFixtureLoader.data("native.comments.post-detail.default")
         let envelope = try XCTUnwrap(JSONSerialization.jsonObject(with: detail) as? [String: Any])
         var post = try XCTUnwrap(envelope["post"] as? [String: Any])
         post["id"] = "p1"
+        post["post_type"] = "comment"
+        post["root_post_type"] = "discussion"
+        post["root_post_id"] = "root-1"
         page["posts"] = ["p1": post]
         page["posts_metrics"] = ["p1": [
             "count": ["descendants": 4, "children": 2],

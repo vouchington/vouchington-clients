@@ -26,7 +26,7 @@ final class ListDecodingTests: XCTestCase {
         XCTAssertEqual(response.listItems["list-item-1"]?.itemType, .rssFeedItem)
         XCTAssertEqual(response.listItems["list-item-1"]?.mediaType, "article")
         XCTAssertEqual(response.listItems["list-item-1"]?.entityLabel, "Saved article")
-        XCTAssertEqual(response.listItems["list-item-1"]?.path, "/news?rss_item=item-1")
+        XCTAssertEqual(response.listItems["list-item-1"]?.entityId, "item-1")
         XCTAssertEqual(response.listItems["list-item-1"]?.isRead, true)
         XCTAssertEqual(response.hydration.posts?["post-1"]?.title, "Comment thread fixture")
         XCTAssertEqual(response.hydration.rssFeedItems?["item-1"]?.id, "item-1")

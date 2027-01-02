@@ -33,6 +33,7 @@ public static class NativeLocalizationSelectors
       "native.mcpFacts.*",
       "native.membership.*",
       "native.moderation.*",
+      "native.personalEvals.*",
       "native.swift.*",
       "native.taxonomy.*",
   ];

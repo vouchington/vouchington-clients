@@ -14,14 +14,26 @@ public sealed class McpAccountFactReceiptTests
 
   public static TheoryData<string> Families =>
   [
+    "native.mcp.mark-notifications-read.all-empty",
+    "native.mcp.mark-notifications-read.all-complete",
+    "native.mcp.mark-notifications-read.all-queued",
+    "native.mcp.read-reference-data.platform-stats",
+    "native.mcp.read-community.list-item-counts",
     "native.mcp.read-reference-data.countries",
     "native.mcp.read-reference-data.currencies",
+    "native.mcp.read-my-notifications.unread-empty",
+    "native.mcp.read-my-notifications.unread-exact",
+    "native.mcp.read-my-notifications.unread-capped",
     "native.mcp.get-my-financial-profile.null",
     "native.mcp.get-my-financial-profile.populated",
+    "native.mcp.mark-notifications-read.one",
+    "native.mcp.delete-notification",
     "native.mcp.manage-bookmark.set",
     "native.mcp.manage-bookmark.remove",
     "native.mcp.search-copyright-notices-for-association.results",
     "native.mcp.list-repeat-infringer-accounts.accounts",
+    "native.mcp.get-domain-ratings.hostname",
+    "native.mcp.get-domain-ratings.url",
   ];
 
   [Theory]
@@ -40,6 +52,26 @@ public sealed class McpAccountFactReceiptTests
     foreach (var raw in new[] { "{", "}", "\"success\"", "structuredContent", "individual_id", "_id", "us_dmca" })
       Assert.DoesNotContain(raw, text, StringComparison.Ordinal);
     Assert.DoesNotMatch(new Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"), text);
+  }
+
+  [Fact]
+  public void CountsKeepZeroAndShowLocalizedNumbersInFieldOrder()
+  {
+    Assert.Equal(["1,234", "52", "4,567", "333", "208", "71"],
+        Lines("native.mcp.read-reference-data.platform-stats").Skip(1).Select(row => row.Split(": ")[1]));
+    Assert.Equal(["6", "4", "9", "0", "3"],
+        Lines("native.mcp.read-community.list-item-counts").Skip(1).Select(row => row.Split(": ")[1]));
+  }
+
+  [Theory]
+  [InlineData("-1")]
+  [InlineData("1.5")]
+  [InlineData("null")]
+  [InlineData("true")]
+  public void InvalidCountRejectsTheWholeReceipt(string count)
+  {
+    Assert.Null(Receipt("read_community", """{"option":"list_item_counts"}""",
+        $$"""{"success":true,"topic":1,"rss_feed":2,"post":3,"url_hostname":4,"url":{{count}}}"""));
   }
 
   [Fact]
@@ -65,6 +97,24 @@ public sealed class McpAccountFactReceiptTests
     Assert.Null(Read());
     Assert.Null(Read(first, wrongLength));
     Assert.Null(Read(first, wrongCase));
+  }
+
+  [Theory]
+  [InlineData("native.mcp.read-my-notifications.unread-empty", "0")]
+  [InlineData("native.mcp.read-my-notifications.unread-exact", "1")]
+  [InlineData("native.mcp.read-my-notifications.unread-capped", "99+")]
+  public void UnreadReceiptOmitsNotificationsAndActorMaps(string id, string count)
+  {
+    Assert.Equal([UiLocalization.English.Localize(UiMessageKey.NativeMcpFactsNotificationsUnread), count], Lines(id));
+  }
+
+  [Theory]
+  [InlineData("""{"success":true,"unread_count":-1,"unread_count_capped":false}""")]
+  [InlineData("""{"success":true,"unread_count":1}""")]
+  [InlineData("""{"success":true,"unread_count":"1","unread_count_capped":false}""")]
+  public void UnreadReceiptRequiresBothTheCountAndFlag(string content)
+  {
+    Assert.Null(Receipt("read_my_notifications", """{"option":"unread"}""", content));
   }
 
   [Fact]
@@ -345,6 +395,21 @@ public sealed class McpAccountFactReceiptTests
       "incident_id":"{{incident}}","is_operative":true,"open_review_id":null,"termination_in_effect":false}
       """;
 
+  [Theory]
+  [InlineData("native.mcp.mark-notifications-read.one", false)]
+  [InlineData("native.mcp.delete-notification", true)]
+  public void SingleNotificationReceiptsRequireValidatedArguments(string fixture, bool deletion)
+  {
+    var row = Case(fixture);
+    var receipt = Receipt(row.Tool, row.Arguments.GetRawText(), row.Structured.GetRawText());
+    Assert.Equal(new McpSingleNotification(deletion), receipt?.Fact);
+    var key = deletion ? UiMessageKey.NativeMcpFactsNotificationsDeletionQueued : UiMessageKey.NativeMcpFactsNotificationsRead;
+    Assert.Equal(UiLocalization.English.Localize(key), McpFactReceipt.Display([receipt!], UiLocalization.English));
+    Assert.Null(Receipt(row.Tool, "{}", row.Structured.GetRawText()));
+    Assert.Null(Receipt(row.Tool, row.Arguments.GetRawText(), """{"success":false}"""));
+    Assert.Null(Receipt(row.Tool, row.Arguments.GetRawText(), """{"success":true,"marked_read":1}"""));
+  }
+
   private static McpFactReceipt? Bookmark(string option, string predicate, string type, string status) => option == "set"
       ? Receipt("manage_bookmark", "{\"option\":\"set\",\"arguments\":{\"predicate\":\"" + predicate + "\"}}",
           "{\"success\":true,\"results\":[{\"entity_type\":\"" + type + "\",\"entity\":\"x\",\"status\":\"" +
@@ -359,6 +424,50 @@ public sealed class McpAccountFactReceiptTests
     using var args = JsonDocument.Parse(arguments);
     using var structured = JsonDocument.Parse(content);
     return McpFactReceipt.FromValidatedResult(tool, args.RootElement.Clone(), structured.RootElement.Clone(), "a", "c");
+  }
+
+  [Fact]
+  public void MarkAllReportsOnlyTheCountFromThisCallAndAnyQueuedContinuation()
+  {
+    const string label = "Notifications marked as read in this call: ";
+    Assert.Equal([label + "0"], Lines("native.mcp.mark-notifications-read.all-empty"));
+    Assert.Equal([label + "2"], Lines("native.mcp.mark-notifications-read.all-complete"));
+    Assert.Equal([label + "100", "More notifications are queued to be marked as read."],
+        Lines("native.mcp.mark-notifications-read.all-queued"));
+    const string content = """{"success":true,"marked_read":1,"has_more":false}""";
+    Assert.Null(Receipt("mark_notifications_read", """{"option":"one"}""", content));
+    foreach (var number in new[] { "-1", "1.25", "2147483648", "null" })
+      Assert.Null(Receipt("mark_notifications_read", """{"option":"all"}""",
+          content.Replace(":1,", ":" + number + ",", StringComparison.Ordinal)));
+  }
+
+  [Fact]
+  public void DomainTrustOmitsTheRequestedUrlAndHydratedMetadata()
+  {
+    Assert.Equal(["Domain trust", "Hostname: example.test", "Positive votes: 7", "Negative votes: 2", "Weighted score: 4.5"],
+        Lines("native.mcp.get-domain-ratings.hostname"));
+    Assert.Equal(["Domain trust", "Hostname: news.example.test", "Positive votes: 1", "Negative votes: 3", "Weighted score: -1.25"],
+        Lines("native.mcp.get-domain-ratings.url"));
+    var missing = Case("native.mcp.get-domain-ratings.missing");
+    Assert.Null(McpFactReceipt.FromValidatedResult(missing.Tool, missing.Arguments, missing.Structured, "a", "c"));
+  }
+
+  [Theory]
+  [InlineData("hostname", "bad..test")]
+  [InlineData("hostname", "example.test/path")]
+  [InlineData("hostname_id", "invalid")]
+  [InlineData("votes_count_down", "-1")]
+  [InlineData("votes_count_up", "2147483648")]
+  [InlineData("votes_count_up", "1.5")]
+  [InlineData("votes_score_net", "null")]
+  [InlineData("votes_score_net", "false")]
+  public void InvalidDomainDataSuppressesTheWholeReceipt(string field, string value)
+  {
+    var fixture = Case("native.mcp.get-domain-ratings.hostname");
+    var content = JsonNode.Parse(fixture.Structured.GetRawText())!;
+    if (field.StartsWith("votes_", StringComparison.Ordinal)) content["domain_trust"]![field] = JsonNode.Parse(value);
+    else content[field] = value;
+    Assert.Null(Receipt(fixture.Tool, fixture.Arguments.GetRawText(), content.ToJsonString()));
   }
 
   private static List<string> Lines(string id)
