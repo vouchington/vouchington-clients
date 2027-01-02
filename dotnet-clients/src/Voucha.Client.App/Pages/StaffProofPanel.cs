@@ -50,6 +50,7 @@ internal sealed class StaffProofPanel(
 
   internal void Render()
   {
+    if (model.Active && model.Busy) return;
     Children.Clear();
     if (!model.Active || !model.CanDownload) preview = null;
     if (!model.Active) return;

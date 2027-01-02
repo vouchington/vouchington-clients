@@ -18,6 +18,7 @@ internal sealed class StaffProofHandler : HttpMessageHandler
     return new(id, rating, 1, new Topic(id, id, id, "tag"), null, DateTimeOffset.UnixEpoch);
   }
 
+  internal Action? BeforeStatusRead { get; set; }
   internal string Status { get; set; } = ApiFixtureLoader.LoadResponse("native.posts.staff-proof.review");
   internal byte[] File { get; set; } = "%PDF-example"u8.ToArray();
   internal string? FileToken { get; set; } = Token;
@@ -34,7 +35,10 @@ internal sealed class StaffProofHandler : HttpMessageHandler
       return new HttpResponseMessage(HttpStatusCode.NoContent);
     }
     if (!path.EndsWith("/file", StringComparison.Ordinal))
+    {
+      BeforeStatusRead?.Invoke();
       return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Status) };
+    }
     var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(File) };
     response.Content.Headers.ContentType = new("application/octet-stream");
     if (FileToken != null) response.Headers.Add("X-Proof-Id", FileToken);

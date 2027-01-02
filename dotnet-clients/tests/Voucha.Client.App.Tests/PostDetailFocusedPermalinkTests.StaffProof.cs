@@ -64,6 +64,8 @@ public sealed partial class PostDetailFocusedPermalinkTests
     await panel.LoadAsync();
     Assert.DoesNotContain(panel.Children.OfType<Button>(), b => b.AutomationId == UiMessageKey.SharedProofDownload.Value);
     var button = Assert.Single(panel.Children.OfType<Button>(), b => b.AutomationId == UiMessageKey.NativeDotnetCsharpEditorPreview.Value);
+    // A post rerender during the status recheck must not drop the newly prepared preview.
+    handler.BeforeStatusRead = panel.Render;
     button.SendClicked();
     await PageTestWait.WaitUntilAsync(() => !model.Busy);
     Assert.Contains(image, panel.Children);
