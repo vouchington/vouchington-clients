@@ -24,7 +24,7 @@ struct StaffProofExperience {
         }
     }
 
-    static func rows(_ post: Post) -> [Self]? {
+    static func rows(_ post: Post, topicNames: [String: String]) -> [Self]? {
         if let key = post.experienceTemplateKey, ExperienceTemplateKey(rawValue: key) == nil { return nil }
         guard let details = post.structuredData else { return [] }
         var rows: [Self] = []
@@ -32,11 +32,10 @@ struct StaffProofExperience {
             if case .null = value { continue }
             if key == "topic_ids", case let .array(ids) = value {
                 for (index, id) in ids.enumerated() {
-                    guard case let .string(id) = id else { return nil }
-                    let slug = post.experienceReferralTopics?.first { $0.id == id }?.slug
+                    guard case let .string(id) = id, let name = topicNames[id] else { return nil }
                     let label: UiMessageKey = index == 0 ? .sharedExperienceTemplateFormPrimaryTopic :
                         .sharedExperienceTemplateFormAdditionalTopics
-                    rows.append(Self(label: label, value: .text(.protocolValue(slug ?? id))))
+                    rows.append(Self(label: label, value: .text(.userContent(name))))
                 }
             } else if key == "stated_income_range", case let .object(range) = value {
                 guard let bounds = income(range) else { return nil }

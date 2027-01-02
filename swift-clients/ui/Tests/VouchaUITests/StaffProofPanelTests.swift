@@ -85,19 +85,33 @@ final class StaffProofPanelTests: NativeRouteSurfaceViewModelTestCase {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         thread.rootPost?.structuredData = try decoder.decode(ExperienceDetails.self, from: Data("""
-        {"topic_ids":["card"], "currency":"usd", "bonus_requirements":"Pay <twice>",
+        {"topic_ids":["70000000-0000-7000-8000-000000005614"], "currency":"usd", "bonus_requirements":"Pay <twice>",
          "credit_limit":{"amount":500,"currency":"usd"}, "application_method":"online",
          "cards_opened_24m":2, "existing_relationship":true,
          "stated_income_range":{"minimum":{"amount":100,"currency":"usd"},"maximum":null}}
         """.utf8))
         let review = try model(thread)
+        let topicPath = "/api/v1/topics/70000000-0000-7000-8000-000000005614"
+        let fixture = String(decoding: ApiFixtureLoader.data("web.topics.show.default"), as: UTF8.self)
+        let topic = fixture.replacingOccurrences(of: "topic-1", with: "70000000-0000-7000-8000-000000005614")
+        CannedFeedURLProtocol.handlers[topicPath] = (Data(topic.utf8), 200)
         await review.load()
         let panel = StaffProofPanel(model: review)
         _ = try panel.inspect().find(text: "Pay <twice>")
         _ = try panel.inspect().find(text: "5 USD")
-        _ = try panel.inspect().find(text: "card")
+        _ = try panel.inspect().find(text: "Test Topic")
         XCTAssertEqual(review.experience?.count, 8)
         XCTAssertTrue(review.mayVerify)
+        for response in [fixture, topic.replacingOccurrences(of: "Test Topic", with: " ")] {
+            CannedFeedURLProtocol.handlers[topicPath] = (Data(response.utf8), 200)
+            await review.load()
+            XCTAssertNil(review.experience)
+            XCTAssertFalse(review.mayVerify)
+        }
+        CannedFeedURLProtocol.handlers[topicPath] = (Data(), 404)
+        await review.load()
+        XCTAssertNotNil(review.failure)
+        XCTAssertFalse(review.mayVerify)
         thread.rootPost?.structuredData = try decoder.decode(ExperienceDetails.self, from: Data("""
         {"unknown_claim":true}
         """.utf8))

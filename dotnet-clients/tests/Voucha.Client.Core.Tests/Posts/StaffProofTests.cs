@@ -45,7 +45,7 @@ public sealed class StaffProofTests
   public async Task ExperienceFactsIncludeNestedTemplateFields(int spend, bool needsRefresh)
   {
     const string detail = """
-        {"topic_ids":["card"],"currency":"usd","credit_limit":{"amount":500,"currency":"usd"},
+        {"topic_ids":["70000000-0000-7000-8000-000000005614"],"currency":"usd","credit_limit":{"amount":500,"currency":"usd"},
          "bonus_requirements":"Pay <twice>","result":null,"cards_opened_24m":2,"existing_relationship":true,
          "application_method":"phone","stated_income_range":{"minimum":{"amount":100,"currency":"usd"},"maximum":null}}
         """;
@@ -59,6 +59,9 @@ public sealed class StaffProofTests
     data["structured_data"]!["stated_income_range"]!["minimum"]!["amount"] = spend;
     var post = data.Deserialize<Post>(VouchaApiJson.Options)!;
     using var handler = new StaffProofHandler();
+    var original = ApiFixtureLoader.LoadResponse("web.topics.show.default");
+    var named = original.Replace("topic-1", "70000000-0000-7000-8000-000000005614", StringComparison.Ordinal);
+    handler.TopicResponse = named;
     var status = JsonNode.Parse(handler.Status)!;
     status["proofFacts"] = $"[{detail},[],\"credit_card\"]";
     handler.Status = status.ToJsonString();
@@ -70,7 +73,16 @@ public sealed class StaffProofTests
     var lines = model.Experience.Select(text => UiLocalization.English.Resolve(text)).ToArray();
     Assert.Contains(lines, line => line.Contains("5 USD", StringComparison.Ordinal));
     Assert.Contains(lines, line => line.Contains("Pay <twice>", StringComparison.Ordinal));
-    Assert.Contains(lines, line => line.Contains("card", StringComparison.Ordinal));
+    Assert.Contains(lines, line => line.Contains("Test Topic", StringComparison.Ordinal));
+    foreach (var response in new[] { original, named.Replace("Test Topic", " ", StringComparison.Ordinal), null })
+    {
+      handler.TopicResponse = response;
+      await model.LoadAsync();
+      Assert.Empty(model.Experience);
+      Assert.False(model.MayVerify);
+    }
+    Assert.Equal(UiMessageKey.SharedProofLoadFailed, model.Message);
+    handler.TopicResponse = named;
     model.Close();
     Assert.Empty(model.Experience);
     data["structured_data"]!["unknown_claim"] = true;
