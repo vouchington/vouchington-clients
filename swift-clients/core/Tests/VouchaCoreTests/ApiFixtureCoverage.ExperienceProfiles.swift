@@ -1,19 +1,12 @@
 import VouchaAPI
 import VouchaModels
 
-private struct PostingLimitFixture: Codable {
-    let code: String
-    let message: String
-    let retryAfterSeconds: Int
-    let canUpgrade: Bool?
-}
-
 let experienceProfileFixtureCoverage: [RegisteredFixture] = [
     RegisteredFixture(id: "native.posts.create.cooldown") {
-        try assertFixtureCoversDTO($0, as: PostingLimitFixture.self)
+        try assertFixtureCoversDTO($0, as: PostContributionLimit.self)
     },
     RegisteredFixture(id: "native.posts.create.quota") {
-        try assertFixtureCoversDTO($0, as: PostingLimitFixture.self)
+        try assertFixtureCoversDTO($0, as: PostContributionLimit.self)
     },
     RegisteredFixture(id: "native.my.experience-subjects") {
         try assertFixtureCoversDTO($0, as: Page<ExperienceSubjectOption>.self)

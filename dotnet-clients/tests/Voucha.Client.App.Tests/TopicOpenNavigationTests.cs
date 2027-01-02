@@ -26,7 +26,7 @@ public sealed partial class PublicTopicImageRenderingTests
   public async Task ClickingOpenUsesTheLoadedTopicOrItsNativeDestination(string section)
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
-    using var app = new TopicApplication();
+    using var app = new ShellTestApplication();
     var locale = InstallPageResources(app);
     foreach (var key in UiMessageKey.All)
       app.Resources[key.Value] = UiLocalization.English.Localize(key);
@@ -103,17 +103,6 @@ public sealed partial class PublicTopicImageRenderingTests
       EmailVerificationRecoveryCoordinator recovery) : PostsPage(model, session, null!, recovery)
   {
     public void Appear() => OnAppearing();
-  }
-
-  private sealed class TopicApplication : Application, IDisposable
-  {
-    public AppShell Root { get; } = new();
-    protected override Window CreateWindow(Microsoft.Maui.IActivationState? activationState) => new(Root);
-
-    public void Dispose()
-    {
-      foreach (var window in Windows) window.Page = null;
-    }
   }
 
   private sealed class TopicPostsHandler : HttpMessageHandler

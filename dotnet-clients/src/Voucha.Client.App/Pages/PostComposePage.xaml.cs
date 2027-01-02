@@ -10,6 +10,8 @@ namespace Voucha.Client.App.Pages;
 public partial class PostComposePage : ContentPage
 {
   private CancellationTokenSource? imageSelectionBatchCancellationSource;
+  private CancellationTokenSource? plansRequest;
+  private readonly VouchaApiClient plansClient;
   private bool isPublishingInProgress;
   private readonly ITurnstileTokenProvider turnstileTokenProvider;
   private readonly PostComposeViewModel viewModel;
@@ -26,6 +28,7 @@ public partial class PostComposePage : ContentPage
     this.turnstileTokenProvider = turnstileTokenProvider ?? throw new ArgumentNullException(nameof(turnstileTokenProvider));
     this.emailRecovery = emailRecovery ?? throw new ArgumentNullException(nameof(emailRecovery));
     MarkdownEditor.ApiClient = apiClient ?? throw new ArgumentNullException(nameof(apiClient));
+    plansClient = apiClient;
     BindingContext = viewModel;
     ExperienceHost.Content = new ExperienceEditorView(viewModel);
     ReviewExperiencesHost.Content = new ReviewExperiencePickerView(viewModel.ReviewExperiences);
@@ -40,6 +43,7 @@ public partial class PostComposePage : ContentPage
 
   protected override void OnDisappearing()
   {
+    plansRequest?.Cancel();
     imageSelectionBatchCancellationSource?.Cancel();
     viewModel.DetachFollowUpSession();
     viewModel.EndLocalImagePreviewSession();
@@ -53,6 +57,8 @@ public partial class PostComposePage : ContentPage
   private async void OnPublishClicked(object? sender, EventArgs e)
   {
     if (isPublishingInProgress) return;
+    PlansFailure.IsVisible = false;
+    plansRequest?.Cancel();
     isPublishingInProgress = true;
     try
     {
@@ -93,6 +99,8 @@ public partial class PostComposePage : ContentPage
   private void OnClearClicked(object? sender, EventArgs e)
   {
     imageSelectionBatchCancellationSource?.Cancel();
+    PlansFailure.IsVisible = false;
+    plansRequest?.Cancel();
     viewModel.ResetDraft();
   }
 
