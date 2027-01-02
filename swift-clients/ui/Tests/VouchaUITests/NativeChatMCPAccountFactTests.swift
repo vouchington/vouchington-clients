@@ -20,6 +20,9 @@ final class NativeChatMCPAccountFactTests: NativeRouteSurfaceViewModelTestCase {
         "native.mcp.mark-notifications-read.one", "native.mcp.delete-notification",
         "native.mcp.read-reference-data.platform-stats", "native.mcp.read-community.list-item-counts",
         "native.mcp.read-reference-data.countries", "native.mcp.read-reference-data.currencies",
+        "native.mcp.read-my-notifications.unread-empty",
+        "native.mcp.read-my-notifications.unread-exact",
+        "native.mcp.read-my-notifications.unread-capped",
         "native.mcp.get-my-financial-profile.null", "native.mcp.get-my-financial-profile.populated",
         "native.mcp.manage-bookmark.set", "native.mcp.manage-bookmark.remove",
         "native.mcp.search-copyright-notices-for-association.results",
@@ -120,6 +123,19 @@ final class NativeChatMCPAccountFactTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(accounts.map(\.terminationInEffect), [false])
         XCTAssertEqual(accounts.map(\.hasOpenReview), [true])
         XCTAssertEqual(accounts.map(\.incidentCount), [1])
+    }
+
+    func testUnreadNeedsBothCountAndCapFlag() throws {
+        let invalid: [[String: Any]] = [
+            ["success": true, "unread_count": -1, "unread_count_capped": false],
+            ["success": true, "unread_count": 1],
+            ["success": true, "unread_count": "1", "unread_count_capped": false]
+        ]
+        for result in invalid {
+            XCTAssertNil(try NativeChatMCPFact.make(
+                tool: "read_my_notifications", option: .string("unread"), content: value(result)
+            ))
+        }
     }
 
     func testBookmarkUnknownPredicateOrEntityTypeProducesNoFact() throws {
@@ -328,6 +344,15 @@ final class NativeChatMCPAccountFactTests: NativeRouteSurfaceViewModelTestCase {
             ],
             "native.mcp.read-reference-data.countries": ["Countries", "CA, JP"],
             "native.mcp.read-reference-data.currencies": ["Currencies", "AUD, CAD, EUR, GBP, JPY, USD"],
+            "native.mcp.read-my-notifications.unread-empty": [
+                UiMessages.string(.nativeMcpFactsNotificationsUnread, locale: english), "0"
+            ],
+            "native.mcp.read-my-notifications.unread-exact": [
+                UiMessages.string(.nativeMcpFactsNotificationsUnread, locale: english), "1"
+            ],
+            "native.mcp.read-my-notifications.unread-capped": [
+                UiMessages.string(.nativeMcpFactsNotificationsUnread, locale: english), "99+"
+            ],
             "native.mcp.get-my-financial-profile.null": [
                 UiMessages.string(.nativeMcpFactsFinancialProfileEmpty, locale: english)
             ],

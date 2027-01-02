@@ -21,6 +21,9 @@ public sealed class McpAccountFactReceiptTests
     "native.mcp.read-community.list-item-counts",
     "native.mcp.read-reference-data.countries",
     "native.mcp.read-reference-data.currencies",
+    "native.mcp.read-my-notifications.unread-empty",
+    "native.mcp.read-my-notifications.unread-exact",
+    "native.mcp.read-my-notifications.unread-capped",
     "native.mcp.get-my-financial-profile.null",
     "native.mcp.get-my-financial-profile.populated",
     "native.mcp.mark-notifications-read.one",
@@ -94,6 +97,24 @@ public sealed class McpAccountFactReceiptTests
     Assert.Null(Read());
     Assert.Null(Read(first, wrongLength));
     Assert.Null(Read(first, wrongCase));
+  }
+
+  [Theory]
+  [InlineData("native.mcp.read-my-notifications.unread-empty", "0")]
+  [InlineData("native.mcp.read-my-notifications.unread-exact", "1")]
+  [InlineData("native.mcp.read-my-notifications.unread-capped", "99+")]
+  public void UnreadReceiptOmitsNotificationsAndActorMaps(string id, string count)
+  {
+    Assert.Equal([UiLocalization.English.Localize(UiMessageKey.NativeMcpFactsNotificationsUnread), count], Lines(id));
+  }
+
+  [Theory]
+  [InlineData("""{"success":true,"unread_count":-1,"unread_count_capped":false}""")]
+  [InlineData("""{"success":true,"unread_count":1}""")]
+  [InlineData("""{"success":true,"unread_count":"1","unread_count_capped":false}""")]
+  public void UnreadReceiptRequiresBothTheCountAndFlag(string content)
+  {
+    Assert.Null(Receipt("read_my_notifications", """{"option":"unread"}""", content));
   }
 
   [Fact]

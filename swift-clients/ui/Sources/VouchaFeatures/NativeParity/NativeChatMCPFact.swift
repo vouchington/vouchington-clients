@@ -17,6 +17,7 @@ enum NativeChatMCPFact: Equatable {
     case counts(NativeChatCounts)
     case countries([String])
     case currencies([String])
+    case unreadNotifications(count: Int32, capped: Bool)
     case financialProfile(NativeChatFinancialProfileFact?)
     case notificationRead
     case notificationDeletionQueued

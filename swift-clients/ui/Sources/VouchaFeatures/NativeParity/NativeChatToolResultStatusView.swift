@@ -59,6 +59,9 @@ struct NativeChatToolResultStatusView: View {
                     case let .currencies(rows):
                         Text(UiMessages.string(.nativeMcpFactsReferenceCurrencies, locale: locale))
                         Text(verbatim: UiMessages.string(.protocolValue(rows.joined(separator: ", ")), locale: locale))
+                    case let .unreadNotifications(count, capped):
+                        Text(UiMessages.string(.nativeMcpFactsNotificationsUnread, locale: locale))
+                        Text(verbatim: UiMessages.cappedNumber(Double(count), capped: capped, locale: locale))
                     case let .financialProfile(profile):
                         NativeChatFinancialProfileFactView(profile: profile, locale: locale)
                     case .notificationRead:
