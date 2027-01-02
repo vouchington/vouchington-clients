@@ -105,6 +105,10 @@ public final class NativeCommentThreadViewModel {
     var descendantPagination = CursorPaginationState<Post>()
     var ancestorPagination = CursorPaginationState<Post>()
 
+    func endThreadActivation() {
+        viewedPostId = nil
+    }
+
     public init(
         client: APIClient?, rootPostId: String, currentUserId: String? = nil,
         collapseDefaults: UserDefaults = .standard,

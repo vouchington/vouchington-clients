@@ -66,9 +66,12 @@ final class EntityPageVisitTests: NativeRouteSurfaceViewModelTestCase {
             model.apply(detailResponse: response)
             model.apply(detailResponse: response)
             await model.pageEvents.productSignalTask?.value
-            XCTAssertEqual(try events(), signedIn ? [
-                ["type": "page_view", "page_kind": "post", "page_id": response.post.id]
-            ] : [])
+            let visit = ["type": "page_view", "page_kind": "post", "page_id": response.post.id]
+            XCTAssertEqual(try events(), signedIn ? [visit] : [])
+            model.endThreadActivation()
+            model.apply(detailResponse: response)
+            await model.pageEvents.productSignalTask?.value
+            XCTAssertEqual(try events(), signedIn ? [visit, visit] : [])
         }
     }
 }
