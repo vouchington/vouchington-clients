@@ -70,12 +70,13 @@ public sealed partial class ModerationReportsPage
   private static UiText ReportSummary(
       ModerationReportStatus status,
       int reportCount,
-      DateTimeOffset createdAt) =>
+      DateTimeOffset createdAt,
+      UiMessageKey countKey) =>
       UiText.Localized(
           UiMessageKey.NativeDotnetModerationRebasedReportCardSummary,
           ("status", StatusLabel(status)),
           ("reports", UiCopy.Format(
-              UiMessageKey.NativeSwiftModerationReportsReportCount,
+              countKey,
               ("count", reportCount))),
           ("date", UiCopy.FormatDateTime(createdAt)));
 

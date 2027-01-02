@@ -42,6 +42,7 @@ enum ApiFixtureCoverage {
     static let registry: [RegisteredFixture] =
         communityBanFixtureCoverage +
         entityProvenanceFixtureCoverage +
+        personalEvalCoverage +
         communityAutomodFixtureCoverage +
         communityLimitFixtureCoverage +
         webCommunityApiFixtureCoverage +

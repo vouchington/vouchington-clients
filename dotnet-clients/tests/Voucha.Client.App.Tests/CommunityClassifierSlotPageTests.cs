@@ -18,6 +18,34 @@ public sealed class CommunityClassifierSlotPageTests
   private static CancellationToken Token => TestContext.Current.CancellationToken;
 
   [Fact]
+  public async Task PersonalEvaluationsRequireServerPermissionEvenWithoutASponsoredSlot()
+  {
+    using var handler = new Handler();
+    using var client = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = Create(client, out var page);
+    await model.LoadSurfaceAsync("community-1", CommunityDetailSurfaceSection.AgentPrompts, Token);
+    Assert.Empty(Buttons(page, "evals"));
+    handler.Responses.Enqueue("""{"classifier_slot":null,"personal_evals_enabled":true}""");
+    Click(page, "open");
+    Assert.Equal("community-1", model.PersonalEvalCommunity);
+    var called = new List<string>();
+    var view = new CommunityClassifierSlotView(model, community =>
+    {
+      called.Add(community);
+      return Task.CompletedTask;
+    });
+    var evals = Find<Button>(view, "evals");
+    evals.SendClicked();
+    Assert.Equal(["community-1"], called);
+    handler.Responses.Enqueue(null);
+    Click(page, "open");
+    evals.SendClicked();
+    Assert.Single(called);
+    Assert.Null(model.PersonalEvalCommunity);
+    Assert.Empty(Buttons(view, "evals"));
+  }
+
+  [Fact]
   public async Task ModeratorOpensStatusClaimsAndConfirmsReleaseFromTheRenderedPanel()
   {
     using var handler = new Handler();
