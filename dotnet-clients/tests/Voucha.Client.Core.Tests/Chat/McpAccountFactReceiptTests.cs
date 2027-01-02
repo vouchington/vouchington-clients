@@ -14,6 +14,9 @@ public sealed class McpAccountFactReceiptTests
 
   public static TheoryData<string> Families =>
   [
+    "native.mcp.mark-notifications-read.all-empty",
+    "native.mcp.mark-notifications-read.all-complete",
+    "native.mcp.mark-notifications-read.all-queued",
     "native.mcp.read-reference-data.countries",
     "native.mcp.read-reference-data.currencies",
     "native.mcp.get-my-financial-profile.null",
@@ -359,6 +362,21 @@ public sealed class McpAccountFactReceiptTests
     using var args = JsonDocument.Parse(arguments);
     using var structured = JsonDocument.Parse(content);
     return McpFactReceipt.FromValidatedResult(tool, args.RootElement.Clone(), structured.RootElement.Clone(), "a", "c");
+  }
+
+  [Fact]
+  public void MarkAllReportsOnlyTheCountFromThisCallAndAnyQueuedContinuation()
+  {
+    const string label = "Notifications marked as read in this call: ";
+    Assert.Equal([label + "0"], Lines("native.mcp.mark-notifications-read.all-empty"));
+    Assert.Equal([label + "2"], Lines("native.mcp.mark-notifications-read.all-complete"));
+    Assert.Equal([label + "100", "More notifications are queued to be marked as read."],
+        Lines("native.mcp.mark-notifications-read.all-queued"));
+    const string content = """{"success":true,"marked_read":1,"has_more":false}""";
+    Assert.Null(Receipt("mark_notifications_read", """{"option":"one"}""", content));
+    foreach (var number in new[] { "-1", "1.25", "2147483648", "null" })
+      Assert.Null(Receipt("mark_notifications_read", """{"option":"all"}""",
+          content.Replace(":1,", ":" + number + ",", StringComparison.Ordinal)));
   }
 
   private static List<string> Lines(string id)

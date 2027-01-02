@@ -11,6 +11,9 @@ public sealed partial class MemberMcpSessionTests
 {
   public static TheoryData<string> AccountFactCases =>
   [
+    "native.mcp.mark-notifications-read.all-empty",
+    "native.mcp.mark-notifications-read.all-complete",
+    "native.mcp.mark-notifications-read.all-queued",
     "native.mcp.read-reference-data.countries",
     "native.mcp.read-reference-data.currencies",
     "native.mcp.get-my-financial-profile.null",
