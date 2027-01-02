@@ -21,6 +21,13 @@ struct StaffProofPanel: View {
             } else if model.token != nil {
                 Text(UiMessages.string(.sharedProofHeading, locale: locale)).font(Typography.headline)
                 Text(UiMessages.string(.sharedProofPrivacy, locale: locale))
+                ForEach(model.ratings, id: \.topicId) { rating in
+                    Text(verbatim: rating.topic.name).bold()
+                    Text(UiMessages.string(
+                        .nativeSwiftReviewDisputesRating,
+                        parameters: ["rating": UiMessages.number(rating.rating, locale: locale)], locale: locale
+                    ))
+                }
                 #if os(macOS)
                     Button(UiMessages.string(.nativeSwiftMarkdownEditorPreview, locale: locale)) {
                         Task { await model.openPreview() }

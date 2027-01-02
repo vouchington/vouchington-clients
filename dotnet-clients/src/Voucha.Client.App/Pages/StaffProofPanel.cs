@@ -61,6 +61,14 @@ internal sealed class StaffProofPanel(
     if (!model.CanDownload) return;
     Add(UiCopy.Bind(new Label { FontAttributes = FontAttributes.Bold }, Label.TextProperty, UiMessageKey.SharedProofHeading));
     Add(UiCopy.Bind(new Label(), Label.TextProperty, UiMessageKey.SharedProofPrivacy));
+    foreach (var rating in model.Ratings)
+    {
+      var text = UiText.Joined(" · ", [
+          UiText.UserContent(rating.Topic.Name),
+          UiText.Localized(UiMessageKey.NativeSwiftReviewDisputesRating, ("rating", rating.Rating)),
+      ]);
+      Add(new Label { Text = UiCopy.Resolve(text) });
+    }
     if (previewToken != model.Status?.ProofId) preview = null;
     if (preview is not null) Add(preview);
     Action(previewFactory is null ? UiMessageKey.SharedProofDownload : UiMessageKey.NativeDotnetCsharpEditorPreview,

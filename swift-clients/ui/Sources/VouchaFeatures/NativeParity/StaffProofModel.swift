@@ -57,6 +57,10 @@ final class StaffProofModel {
         return token
     }
 
+    var ratings: [ReviewRating] {
+        current ? thread.rootPost?.reviewTopicRatings ?? [] : []
+    }
+
     var mayVerify: Bool {
         token != nil && !target.own && status?.canVerify == true && status?.proofVerified == false
     }

@@ -28,6 +28,11 @@ public sealed partial class PostDetailFocusedPermalinkTests
     var page = new PostDetailPage();
     page.FindByName<ContentView>("StaffProofHost").Content = panel;
     await panel.LoadAsync();
+    if (matches)
+    {
+      Assert.Contains(panel.Children.OfType<Label>(), label => label.Text == post.ReviewTopicRatings![0].Topic.Name + " · Rating: 5");
+      Assert.Contains(panel.Children.OfType<Label>(), label => label.Text == post.ReviewTopicRatings![1].Topic.Name + " · Rating: 3");
+    }
     Button Action(UiMessageKey key) => Assert.Single(panel.Children.OfType<Button>(), b => b.AutomationId == key.Value);
     Assert.False(Action(UiMessageKey.SharedProofVerify).IsEnabled);
     Action(UiMessageKey.SharedProofDownload).SendClicked();

@@ -48,6 +48,7 @@ public sealed class StaffProofViewModel
     return array;
   }
 
+  public IReadOnlyList<ReviewRating> Ratings => Active ? post.ReviewTopicRatings ?? [] : [];
   public bool Active => !closed && owner == session.Current.MemberBinding && Administrator(session.Current);
   public bool Matches(Post? current) => Active && current is not null && current == post && JsonNode.DeepEquals(facts, RenderedFacts(current));
   public PostProofStatus? Status { get; private set; }

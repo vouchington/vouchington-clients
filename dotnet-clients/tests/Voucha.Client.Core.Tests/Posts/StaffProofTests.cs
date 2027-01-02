@@ -29,10 +29,12 @@ public sealed class StaffProofTests
       Assert.Null(StaffProofViewModel.ForPost(post, session, client));
     var current = Post;
     var model = StaffProofViewModel.ForPost(current, session, client)!;
+    Assert.Equal([5, 3], model.Ratings.Select(r => r.Rating));
     Assert.True(model.Matches(current));
     Assert.False(model.Matches(current with { ReviewTopicRatings = [] }));
     model.Close();
     Assert.False(model.Active);
+    Assert.Empty(model.Ratings);
   }
 
   [Fact]
