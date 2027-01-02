@@ -37,6 +37,8 @@ extension NativeRouteSurfaceViewModel {
     func recordLoadedEntityVisit() {
         if destination == .userProfile, userProfile.scope == .overview {
             recordEntityVisit(.user, id: userProfile.header?.user.id)
+        } else if destination == .sourceDetail {
+            recordEntityVisit(.topic, id: topicPostCollection == nil ? sourceVisitTopicId : topicDetailId)
         } else if destination == .topicDetail, routeMatch?.path.hasPrefix("/instance/") != true {
             recordEntityVisit(.topic, id: topicDetailId)
         }

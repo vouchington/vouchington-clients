@@ -23,6 +23,7 @@ public final class NativeRouteSurfaceViewModel {
     var articleReadBookmark: ArticleReadBookmark?
     public internal(set) var focusedRssFeedItemVote: ElectionVoteChoice?
     var topicPreviewRevision = 0
+    var sourceVisitTopicId: String?
     var sourcePreviewTopicId: String?
     var hackerNewsFilterRevision = 0
     var hackerNewsFilterTask: Task<Void, Never>?

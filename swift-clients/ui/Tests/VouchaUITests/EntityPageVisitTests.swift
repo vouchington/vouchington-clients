@@ -52,6 +52,25 @@ final class EntityPageVisitTests: NativeRouteSurfaceViewModelTestCase {
         }
     }
 
+    func testSourceReactivationUsesTheResolvedTopicInsteadOfTheSlug() async throws {
+        let data = ApiFixtureLoader.data("swift.rss-feeds.default")
+        let body = String(decoding: data, as: UTF8.self).replacingOccurrences(of: "topic-1", with: id)
+        CannedFeedURLProtocol.handlers["/api/v1/rss-feeds"] = (Data(body.utf8), 200)
+        let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: "/source/test-topic"))
+        let model = try NativeRouteSurfaceViewModel(
+            entry: route.entry, client: makeClient(), routeMatch: route.match, isSignedIn: true
+        )
+        for count in 1...2 {
+            model.beginProductSurfaceActivation()
+            await model.load()
+            await model.load()
+            await settleProductSignals(model)
+            let topics = try events().filter { $0["page_kind"] == "topic" }
+            XCTAssertEqual(topics.compactMap { $0["page_id"] }, Array(repeating: id, count: count))
+            model.endProductSurfaceActivation()
+        }
+    }
+
     func testThreadRefreshDoesNotCountAgainAndGuestDoesNotReport() async throws {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
