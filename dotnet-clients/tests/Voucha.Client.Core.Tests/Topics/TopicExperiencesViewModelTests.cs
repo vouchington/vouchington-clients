@@ -4,6 +4,7 @@ using Voucha.Client.Core.Posts;
 using Voucha.Client.Core.Tests.Api;
 using Voucha.Client.Core.Topics;
 using Xunit;
+using Voucha.Client.Core.Analytics;
 
 namespace Voucha.Client.Core.Tests.Topics;
 
@@ -26,6 +27,7 @@ public sealed class TopicExperiencesViewModelTests
     await model.ShowAsync(Topic, Token);
     await model.ShowAsync(Topic, Token);
 
+    Assert.Equal(new ReaderList("topic_posts", "id-fixture-rewards-card"), model.DisplayedList?.List);
     Assert.Equal(["Free-form", "Approved", "Denied"], model.Counts.Select(count => count.Label));
     Assert.Equal(["1", "1", "1"], model.Counts.Select(count => count.Count));
     Assert.Equal(

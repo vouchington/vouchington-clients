@@ -1,6 +1,7 @@
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Profiles;
 using Xunit;
+using Voucha.Client.Core.Analytics;
 
 namespace Voucha.Client.Core.Tests.Profiles;
 
@@ -27,10 +28,14 @@ public sealed partial class ProfileViewModelSafetyTests
     await model.LoadPublicScopeAsync("bob", new(NativeUserProfileSection.Posts,
         NativeUserProfileCollectionKind.Reviews), TestContext.Current.CancellationToken);
     await model.SelectTimeRangeAsync("1y", TestContext.Current.CancellationToken);
+    var year = Assert.IsType<ReaderContext>(model.DisplayedHistory);
+    Assert.Equal(new ReaderList("profile_posts", "user-2"), year.List);
     Assert.Equal(new[] { "year" }, model.HistoryItems.Select(row => row.Id));
     await model.LoadMoreAsync(TestContext.Current.CancellationToken);
+    Assert.Same(year, model.DisplayedHistory);
     Assert.Equal(new[] { "year", "more" }, model.HistoryItems.Select(row => row.Id));
     await model.SelectTimeRangeAsync("1m", TestContext.Current.CancellationToken);
+    Assert.False(year.Matches(model.DisplayedHistory));
     Assert.Equal(new[] { "default" }, model.HistoryItems.Select(row => row.Id));
     Assert.Equal(new string?[] { "1m", "1y", "1y", "1m" }, requests.Select(request => request.TimeRange));
     Assert.Equal(new string?[] { null, null, "opaque-cursor", null }, requests.Select(request => request.After));

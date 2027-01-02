@@ -71,6 +71,40 @@ public sealed class ReaderViewportTests
     await handler.Next(second, 1);
   }
 
+  [Fact]
+  public async Task ACardMustIntersectBothTheInnerListAndItsScrollContainer()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    _ = new Application();
+    using var handler = new Events();
+    using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
+    var session = new ConfirmationSessionStore();
+    var signals = new SessionProductSurfaceAnalytics(new VouchaApiClient(http), session);
+    var first = new Row("00000000-0000-7000-8000-000000000001");
+    var second = new Row("00000000-0000-7000-8000-000000000002");
+    var list = new VerticalStackLayout();
+    var outer = new ScrollView { Content = list };
+    var card = new Border { BindingContext = first };
+    list.Children.Add(card);
+    var clipped = true;
+    var tracker = new ReaderViewport(new ContentPage { Content = outer }, list,
+        () => new[] { first, second }, signals, () => new(new("topic_posts", first.Id), "order"),
+        item => ((Row)item).Id, (_, parent) => parent == list || !clipped, outer);
+    tracker.SetActive(true);
+    tracker.Track(card);
+    tracker.Measure();
+    list.IsVisible = false;
+    clipped = false;
+    tracker.Measure();
+    card.BindingContext = second;
+    list.IsVisible = true;
+    tracker.Measure();
+    await handler.Next(second, 1);
+    card.BindingContext = first;
+    tracker.Measure();
+    await handler.Next(first, 0);
+  }
+
   private sealed record Row(string Id);
 
   private sealed class Events : HttpMessageHandler

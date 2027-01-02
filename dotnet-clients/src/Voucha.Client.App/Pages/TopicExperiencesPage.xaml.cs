@@ -34,6 +34,7 @@ public partial class TopicExperiencesPage : ContentPage
     sessionChangedHandler = (_, _) => MainThread.BeginInvokeOnMainThread(() => _ = LoadAsync());
     BindingContext = viewModel;
     viewModel.PropertyChanged += OnViewModelPropertyChanged;
+    AttachExperienceViewport();
   }
 
   protected override void OnAppearing()
@@ -57,6 +58,7 @@ public partial class TopicExperiencesPage : ContentPage
 
   private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
   {
+    if (e.PropertyName == nameof(TopicExperiencesViewModel.Rows)) experienceViewport?.Rebind();
     if (e.PropertyName != nameof(TopicExperiencesViewModel.Dots)) return;
     TimelinePlot.Clear();
     foreach (var dot in viewModel.Dots)
