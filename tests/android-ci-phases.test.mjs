@@ -143,7 +143,7 @@ test('APK phase needs no Android test runner and never packages test libraries',
     const result = f.run(['--phase', 'app'])
     assert.equal(result.status, 0, result.stderr)
     assert.deepEqual(await f.lines(), [
-      'gradle --profile :app:assembleDebug :app:assembleDebugAndroidTest',
+      'gradle --profile :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest',
     ])
   } finally {
     await f.clean()
