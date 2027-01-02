@@ -12,33 +12,47 @@ struct AndroidProfileView: View {
     private var action: Action? = .load
     @Environment(\.locale)
     private var locale
+    @State
+    private var membership: AndroidMembershipModel
+    @State
+    private var membershipRefresh = 0
     private let config: AppConfig
 
-    init(client: APIClient, config: AppConfig, userID: String, epoch: UInt64) {
+    init(
+        client: APIClient, config: AppConfig, userID: String, epoch: UInt64,
+        currentUserID: @escaping @MainActor () -> String?
+    ) {
+        _membership = State(initialValue: AndroidMembershipModel(
+            client: client, userID: userID, epoch: epoch, currentUserID: currentUserID
+        ))
         self.config = config
         _model = State(initialValue: AndroidAvatarModel(client: client, userID: userID, epoch: epoch))
     }
 
     var body: some View {
         Form {
-            if let user = model.user {
-                if let username = user.username { Text(verbatim: username) }
-                avatar
-                if model.selection != nil {
-                    Button(message(.nativeSwiftCommonSave)) { action = .save }
-                    Button(message(.nativeSwiftCommonCancel)) { model.discard() }
+            Group {
+                if let user = model.user {
+                    if let username = user.username { Text(verbatim: username) }
+                    avatar
+                    if model.selection != nil {
+                        Button(message(.nativeSwiftCommonSave)) { action = .save }
+                        Button(message(.nativeSwiftCommonCancel)) { model.discard() }
+                    }
+                    Button(message(user.profileImageId == nil && model.selection == nil
+                            ? .nativeSwiftProfileUploadPhoto : .nativeSwiftProfileReplacePhoto)) {
+                        action = .choose
+                    }
+                } else if model.message != nil {
+                    Button(message(.nativeCommonRetry)) { action = .load }
                 }
-                Button(message(user.profileImageId == nil && model.selection == nil
-                        ? .nativeSwiftProfileUploadPhoto : .nativeSwiftProfileReplacePhoto)) {
-                    action = .choose
-                }
-            } else if model.message != nil {
-                Button(message(.nativeCommonRetry)) { action = .load }
+                if model.busy { ProgressView() }
+                if let key = model.message { Text(message(key)) }
             }
-            if model.busy { ProgressView() }
-            if let key = model.message { Text(message(key)) }
+            .disabled(action != nil || model.busy)
+            AndroidMembershipSection(model: membership) { membershipRefresh += 1 }
         }
-        .disabled(action != nil || model.busy)
+        .task(id: membershipRefresh) { await membership.load() }
         .task(id: action) {
             switch action {
             case .load: await model.load()
@@ -49,6 +63,7 @@ struct AndroidProfileView: View {
             if !Task.isCancelled { action = nil }
         }
         .onDisappear {
+            membership.reset()
             model.reset()
             action = .load
         }
