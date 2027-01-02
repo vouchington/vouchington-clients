@@ -108,8 +108,9 @@ public sealed partial class PostComposeViewModel
     var current = sessionStore?.Current.MemberBinding;
     var changed = current != experienceAccount;
     experienceAccount = current;
+    var wasExperience = IsExperienceType;
     if (changed) DraftAccountChanged?.Invoke(this, EventArgs.Empty);
-    if (IsFollowUp ? followUpAccount == current : !changed || !IsExperienceType) return;
+    if (IsFollowUp ? followUpAccount == current : !changed || !wasExperience) return;
     followUpGeneration++;
     followUpAccount = current;
     followUp = null;
