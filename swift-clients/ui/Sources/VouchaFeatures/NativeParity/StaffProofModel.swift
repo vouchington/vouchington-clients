@@ -61,8 +61,13 @@ final class StaffProofModel {
         current ? thread.rootPost?.reviewTopicRatings ?? [] : []
     }
 
+    var experience: [StaffProofExperience]? {
+        guard current, let post = thread.rootPost else { return nil }
+        return StaffProofExperience.rows(post)
+    }
+
     var mayVerify: Bool {
-        token != nil && !target.own && status?.canVerify == true && status?.proofVerified == false
+        token != nil && experience != nil && !target.own && status?.canVerify == true && status?.proofVerified == false
     }
 
     var needsRefresh: Bool {

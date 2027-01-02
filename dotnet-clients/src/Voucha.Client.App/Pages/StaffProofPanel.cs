@@ -62,6 +62,7 @@ internal sealed class StaffProofPanel(
     if (!model.CanDownload) return;
     Add(UiCopy.Bind(new Label { FontAttributes = FontAttributes.Bold }, Label.TextProperty, UiMessageKey.SharedProofHeading));
     Add(UiCopy.Bind(new Label(), Label.TextProperty, UiMessageKey.SharedProofPrivacy));
+    foreach (var row in model.Experience) Add(new Label { Text = UiCopy.Resolve(row) });
     foreach (var rating in model.Ratings)
     {
       var text = UiText.Joined(" · ", [

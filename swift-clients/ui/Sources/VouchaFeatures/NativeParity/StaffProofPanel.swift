@@ -36,6 +36,10 @@ struct StaffProofPanel: View {
                         parameters: ["rating": UiMessages.number(rating.rating, locale: locale)], locale: locale
                     ))
                 }
+                ForEach(Array((model.experience ?? []).enumerated()), id: \.offset) { _, row in
+                    Text(UiMessages.string(row.label, locale: locale)).bold()
+                    Text(verbatim: row.value.display(locale: locale))
+                }
                 if previewOnly {
                     Button(UiMessages.string(.nativeSwiftMarkdownEditorPreview, locale: locale)) {
                         Task { await model.openPreview() }

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.Maui.Controls;
 using Voucha.Client.App.Pages;
 using Voucha.Client.Core.Api;
@@ -10,6 +11,31 @@ namespace Voucha.Client.App.Tests;
 
 public sealed partial class PostDetailFocusedPermalinkTests
 {
+  [Fact]
+  public async Task StaffProofShowsTheCompleteExperienceClaimsInTheReviewPanel()
+  {
+    PrepareCollapseResources();
+    using var copy = UiCopy.PushLocalization(UiLocalization.English);
+    using var handler = new StaffProofHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var session = new SessionStore(new(new User("admin", "admin", Roles: ["administrator"])));
+    var data = JsonSerializer.SerializeToNode(StaffProofHandler.Post with { PostType = "experience" }, VouchaApiJson.Options)!;
+    data["structured_data"] = JsonSerializer.SerializeToNode(new
+    {
+      credit_limit = new { amount = 500, currency = "usd" },
+      bonus_requirements = "Pay <twice>",
+    });
+    var post = data.Deserialize<Post>(VouchaApiJson.Options)!;
+    var model = StaffProofViewModel.ForPost(post, session, new VouchaApiClient(http))!;
+    var panel = new StaffProofPanel(model, null, () => Task.CompletedTask);
+    await panel.LoadAsync();
+    var labels = panel.Children.OfType<Label>();
+    Assert.Contains(labels, label => label.Text?.EndsWith("5 USD", StringComparison.Ordinal) == true);
+    Assert.Contains(labels, label => label.Text?.EndsWith("Pay <twice>", StringComparison.Ordinal) == true);
+    panel.Close();
+    Assert.Empty(panel.Children);
+  }
+
   [Theory]
   [InlineData(true)]
   [InlineData(false)]

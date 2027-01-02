@@ -14,6 +14,7 @@ public sealed class StaffProofViewModel
   private readonly VouchaApiClient client;
   private readonly (string? AccountId, long Epoch) owner;
   private readonly JsonArray facts;
+  private readonly IReadOnlyList<UiText>? experience;
   private bool closed;
   private string? savedToken;
 
@@ -24,6 +25,7 @@ public sealed class StaffProofViewModel
     this.client = client;
     owner = session.Current.MemberBinding;
     facts = RenderedFacts(post);
+    experience = StaffProofExperience.Rows(post, facts[0]);
   }
 
   public static StaffProofViewModel? ForPost(Post? post, ISessionStore session, VouchaApiClient client)
@@ -51,6 +53,7 @@ public sealed class StaffProofViewModel
     return array;
   }
 
+  public IReadOnlyList<UiText> Experience => Active ? experience ?? [] : [];
   public IReadOnlyList<ReviewRating> Ratings => Active ? post.ReviewTopicRatings ?? [] : [];
   public bool Active => !closed && owner == session.Current.MemberBinding && Administrator(session.Current);
   public bool Matches(Post? current) => Active && current is not null && current == post && JsonNode.DeepEquals(facts, RenderedFacts(current));
@@ -58,7 +61,7 @@ public sealed class StaffProofViewModel
   public UiMessageKey? Message { get; private set; }
   public bool Busy { get; private set; }
   public bool CanDownload => Active && !Busy && Status is { HasProof: true } status && Guid.TryParseExact(status.ProofId, "D", out _);
-  public bool MayVerify => CanDownload && post.CreatedById != owner.AccountId && Status is { CanVerify: true, ProofVerified: false };
+  public bool MayVerify => CanDownload && experience is not null && post.CreatedById != owner.AccountId && Status is { CanVerify: true, ProofVerified: false };
   public bool NeedsRefresh => MayVerify && !FactsMatch(Status!);
   public bool CanVerify => MayVerify && !NeedsRefresh && savedToken == Status!.ProofId;
 

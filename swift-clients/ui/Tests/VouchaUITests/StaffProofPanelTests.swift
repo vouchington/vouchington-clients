@@ -80,6 +80,33 @@ final class StaffProofPanelTests: NativeRouteSurfaceViewModelTestCase {
         return bytes as Data
     }
 
+    func testExperienceShowsClaimsAndWithholdsVerificationForUnsupportedFields() async throws {
+        let thread = try thread()
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        thread.rootPost?.structuredData = try decoder.decode(ExperienceDetails.self, from: Data("""
+        {"topic_ids":["card"], "currency":"usd", "bonus_requirements":"Pay <twice>",
+         "credit_limit":{"amount":500,"currency":"usd"}, "application_method":"online",
+         "cards_opened_24m":2, "existing_relationship":true,
+         "stated_income_range":{"minimum":{"amount":100,"currency":"usd"},"maximum":null}}
+        """.utf8))
+        let review = try model(thread)
+        await review.load()
+        let panel = StaffProofPanel(model: review)
+        _ = try panel.inspect().find(text: "Pay <twice>")
+        _ = try panel.inspect().find(text: "5 USD")
+        _ = try panel.inspect().find(text: "card")
+        XCTAssertEqual(review.experience?.count, 8)
+        XCTAssertTrue(review.mayVerify)
+        thread.rootPost?.structuredData = try decoder.decode(ExperienceDetails.self, from: Data("""
+        {"unknown_claim":true}
+        """.utf8))
+        let unknown = try model(thread)
+        await unknown.load()
+        XCTAssertNil(unknown.experience)
+        XCTAssertFalse(unknown.mayVerify)
+    }
+
     func testLetterPDFContentFillsTheLongEdge() throws {
         let image = try StaffProofPreview(data: twoPages()).image
         XCTAssertEqual(image.height, 1_600)

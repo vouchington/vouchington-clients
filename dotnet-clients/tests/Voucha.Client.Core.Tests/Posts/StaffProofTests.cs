@@ -46,7 +46,8 @@ public sealed class StaffProofTests
   {
     const string detail = """
         {"topic_ids":["card"],"currency":"usd","credit_limit":{"amount":500,"currency":"usd"},
-         "bonus_requirements":[{"spend_amount":100,"days":90}],"result":null}
+         "bonus_requirements":"Pay <twice>","result":null,"cards_opened_24m":2,"existing_relationship":true,
+         "application_method":"phone","stated_income_range":{"minimum":{"amount":100,"currency":"usd"},"maximum":null}}
         """;
     var data = JsonSerializer.SerializeToNode(Post with
     {
@@ -55,7 +56,7 @@ public sealed class StaffProofTests
       ReviewTopicRatings = [],
     }, VouchaApiJson.Options)!;
     data["structured_data"] = JsonNode.Parse(detail);
-    data["structured_data"]!["bonus_requirements"]![0]!["spend_amount"] = spend;
+    data["structured_data"]!["stated_income_range"]!["minimum"]!["amount"] = spend;
     var post = data.Deserialize<Post>(VouchaApiJson.Options)!;
     using var handler = new StaffProofHandler();
     var status = JsonNode.Parse(handler.Status)!;
@@ -66,6 +67,16 @@ public sealed class StaffProofTests
     await model.LoadAsync();
     Assert.True(model.MayVerify);
     Assert.Equal(needsRefresh, model.NeedsRefresh);
+    var lines = model.Experience.Select(text => UiLocalization.English.Resolve(text)).ToArray();
+    Assert.Contains(lines, line => line.Contains("5 USD", StringComparison.Ordinal));
+    Assert.Contains(lines, line => line.Contains("Pay <twice>", StringComparison.Ordinal));
+    Assert.Contains(lines, line => line.Contains("card", StringComparison.Ordinal));
+    model.Close();
+    Assert.Empty(model.Experience);
+    data["structured_data"]!["unknown_claim"] = true;
+    var unsupported = StaffProofViewModel.ForPost(data.Deserialize<Post>(VouchaApiJson.Options)!, new StaffSession(), new VouchaApiClient(http))!;
+    await unsupported.LoadAsync();
+    Assert.False(unsupported.MayVerify);
   }
 
   [Fact]
