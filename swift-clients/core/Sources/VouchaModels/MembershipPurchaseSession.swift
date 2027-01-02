@@ -60,31 +60,6 @@ public struct MembershipPurchaseSession: Sendable {
         self.signals = signals
     }
 
-    /// Forward verified StoreKit updates and restores without starting another purchase.
-    /// Return after server acceptance so the caller can finish the transaction independently of polling.
-    public func submitAppleObservation(
-        transactionID: UInt64,
-        signedTransaction: String,
-        ownership: AppleTransactionOwnership
-    ) async throws -> MembershipVerificationSubmissionResult {
-        try transport.checkSession()
-        guard !signedTransaction.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw MembershipPurchaseError.unexpectedResponse
-        }
-        let intentID: String? = switch ownership {
-        case let .purchased(token): token.uuidString.lowercased()
-        case .familyShared: nil
-        }
-        let body = NativeMembershipVerificationSubmission(
-            evidence: .object(["signed_transaction_info": .string(signedTransaction)]),
-            idempotencyKey: keys.next(),
-            provider: "apple_app_store",
-            purchaseIntentId: intentID
-        )
-        let saved = try outbox.save(body, transaction: String(transactionID), scope: transport.evidenceScope)
-        return try await deliver(saved)
-    }
-
     public func purchase(
         productId: String,
         provider: String,
@@ -156,6 +131,13 @@ public struct MembershipPurchaseSession: Sendable {
         ) {
             return outcome(key: key, refusal: refusal)
         }
+        if intent.provider == "apple_app_store" {
+            guard case let .object(launch) = intent.launch,
+                  case let .string(token) = launch["app_account_token"],
+                  let account = UUID(uuidString: token), account == UUID(uuidString: intent.id) else {
+                throw MembershipPurchaseError.unexpectedResponse
+            }
+        }
         try Task.checkCancellation()
         try transport.checkSession()
         let purchased: MembershipStorePurchase
@@ -176,5 +158,32 @@ public struct MembershipPurchaseSession: Sendable {
         let accepted = try await deliver(saved)
         await purchased.finishAfterAcceptance()
         return try await resolve(accepted, body: saved, sheetRequested: true)
+    }
+}
+
+public extension MembershipPurchaseSession {
+    /// Forward signed StoreKit updates and restores without starting another purchase.
+    /// Return after server acceptance so the caller can finish the transaction independently of polling.
+    func submitAppleObservation(
+        transactionID: UInt64,
+        signedTransaction: String,
+        ownership: AppleTransactionOwnership
+    ) async throws -> MembershipVerificationSubmissionResult {
+        try transport.checkSession()
+        guard !signedTransaction.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw MembershipPurchaseError.unexpectedResponse
+        }
+        let intentID: String? = switch ownership {
+        case let .purchased(token): token.uuidString.lowercased()
+        case .familyShared: nil
+        }
+        let body = NativeMembershipVerificationSubmission(
+            evidence: .object(["signed_transaction_info": .string(signedTransaction)]),
+            idempotencyKey: keys.next(),
+            provider: "apple_app_store",
+            purchaseIntentId: intentID
+        )
+        let saved = try outbox.save(body, transaction: String(transactionID), scope: transport.evidenceScope)
+        return try await deliver(saved)
     }
 }

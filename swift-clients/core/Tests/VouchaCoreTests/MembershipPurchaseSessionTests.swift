@@ -103,6 +103,21 @@ final class MembershipPurchaseSessionTests: XCTestCase {
         XCTAssertFalse(outcome.managementDestination?.contains("http") ?? false)
     }
 
+    func testUnrelatedAppleAccountTokenCannotPresentAPayment() async throws {
+        let source = try purchase("native.memberships.purchase-intent.apple.default").purchaseIntent
+        let mismatch = NativeMembershipPurchaseIntent(
+            id: UUID().uuidString, launch: source.launch, productId: source.productId,
+            provider: source.provider, replayed: false
+        )
+        let harness = try Harness(intent: .created(NativeMembershipPurchaseIntentResponse(purchaseIntent: mismatch)))
+        do {
+            _ = try await harness.purchase(overview: harness.empty)
+            XCTFail("Expected the account token to match the admitted intent")
+        } catch MembershipPurchaseError.unexpectedResponse {}
+        XCTAssertTrue(harness.store.launches.isEmpty)
+        XCTAssertTrue(harness.transport.verificationBodies.isEmpty)
+    }
+
     func testInterruptedSubmissionLeavesTheTransactionUnfinished() async throws {
         let harness = try Harness(intent: .created(purchase("native.memberships.purchase-intent.apple.default")))
         harness.transport.submitError = CancellationError()
