@@ -28,6 +28,7 @@ extension NativeChatMCPFact {
         case ("read_rss_feed_item", .string("list")): makeRssItemList(content)
         case ("read_rss_feed_item", .string("details")): makeRssItemDetails(content)
         case ("mark_notifications_read", .string("all")): makeNotificationCount(content)
+        case ("get_domain_ratings", nil): makeDomain(content)
         case ("get_story", nil): makeStoryItems(content)
         default: makeAccount(tool: name, option: option, arguments: arguments, content: content)
         }

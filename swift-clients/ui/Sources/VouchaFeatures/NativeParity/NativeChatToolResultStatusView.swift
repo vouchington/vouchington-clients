@@ -40,6 +40,8 @@ struct NativeChatToolResultStatusView: View {
                         if queued {
                             Text(UiMessages.string(.nativeMcpFactsNotificationsContinuationQueued, locale: locale))
                         }
+                    case let .domain(domain):
+                        NativeChatDomainFactView(domain: domain, locale: locale)
                     case let .countries(rows):
                         Text(UiMessages.string(.nativeMcpFactsReferenceCountries, locale: locale))
                         Text(verbatim: UiMessages.string(.protocolValue(rows.joined(separator: ", ")), locale: locale))

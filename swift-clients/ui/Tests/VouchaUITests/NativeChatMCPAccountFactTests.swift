@@ -16,6 +16,7 @@ final class NativeChatMCPAccountFactTests: NativeRouteSurfaceViewModelTestCase {
     static let ids = [
         "native.mcp.mark-notifications-read.all-empty", "native.mcp.mark-notifications-read.all-complete",
         "native.mcp.mark-notifications-read.all-queued",
+        "native.mcp.get-domain-ratings.hostname", "native.mcp.get-domain-ratings.url",
         "native.mcp.read-reference-data.countries", "native.mcp.read-reference-data.currencies",
         "native.mcp.get-my-financial-profile.null", "native.mcp.get-my-financial-profile.populated",
         "native.mcp.manage-bookmark.set", "native.mcp.manage-bookmark.remove",
@@ -218,6 +219,41 @@ final class NativeChatMCPAccountFactTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertTrue(singular.contains(UiMessages.string(.nativeMcpFactsRepeatInfringersIncident, locale: english)))
     }
 
+    func testDomainRejectsMalformedOrUnsuccessfulResults() throws {
+        XCTAssertNil(try NativeChatMCPHTTPFixture("native.mcp.get-domain-ratings.missing").builtInFact)
+        func read(
+            _ host: String = "Site-1.example", id: String = "0198ffff-0000-7000-8000-000000000031",
+            up: Any = 7, down: Any = 2, score: Any = -4.5
+        ) throws -> NativeChatMCPFact? {
+            try NativeChatMCPFact.make(tool: "get_domain_ratings", option: nil, content: value([
+                "success": true, "hostname": host, "hostname_id": id,
+                "domain_trust": ["votes_count_up": up, "votes_count_down": down, "votes_score_net": score]
+            ]))
+        }
+
+        guard case let .domain(domain)? = try read() else { return XCTFail("Missing domain trust") }
+        let view = try NativeChatDomainFactView(domain: domain, locale: Locale(identifier: "fr")).inspect()
+        _ = try view.find(text: "-4,5")
+        let long = String(repeating: "a", count: 63)
+        for host in [
+            "",
+            "a..b",
+            "-a",
+            "a-",
+            "é",
+            "test/b",
+            long + "b",
+            Array(repeating: long, count: 4).joined(separator: ".")
+        ] {
+            XCTAssertNil(try read(host), host)
+        }
+        XCTAssertNil(try read(id: "invalid"))
+        XCTAssertNil(try read(up: -1))
+        XCTAssertNil(try read(down: 0.5))
+        XCTAssertNil(try read(up: 2_147_483_648))
+        XCTAssertNil(try read(score: "5"))
+    }
+
     func testMalformedReferenceDataNeverRendersAPartialList() throws {
         for (option, first, second, wrongLength, wrongCase, heading, codes) in [
             ("countries", "CA", "JP", "JPN", "jp", "Countries", "CA, JP"),
@@ -241,6 +277,11 @@ final class NativeChatMCPAccountFactTests: NativeRouteSurfaceViewModelTestCase {
 
     func testHTTPResultsRenderLocalizedFactsWithoutRawJSONOrIdentifiers() async throws {
         let expected: [String: [String]] = [
+            "native.mcp.get-domain-ratings.hostname": [
+                "Domain trust", "Hostname", "example.test", "Positive votes", "7", "Negative votes", "2",
+                "Weighted score", "4.5"
+            ],
+            "native.mcp.get-domain-ratings.url": ["news.example.test", "1", "3", "-1.25"],
             "native.mcp.read-reference-data.countries": ["Countries", "CA, JP"],
             "native.mcp.read-reference-data.currencies": ["Currencies", "AUD, CAD, EUR, GBP, JPY, USD"],
             "native.mcp.get-my-financial-profile.null": [
@@ -290,7 +331,8 @@ final class NativeChatMCPAccountFactTests: NativeRouteSurfaceViewModelTestCase {
             for text in texts {
                 for forbidden in [
                     "{", "}", "structuredContent", "\"success\"", "individual_id", "0198ffff", "7500000",
-                    "10000000", "subject_id", "created_by", "account_user_id", "incident_id", "usd", "us_dmca"
+                    "10000000", "subject_id", "created_by", "account_user_id", "incident_id", "usd", "us_dmca",
+                    "Example source", "Example feed", "example-news", "external-content", "feed.xml"
                 ] {
                     XCTAssertFalse(text.contains(forbidden), "\(id) rendered \(forbidden): \(text)")
                 }
