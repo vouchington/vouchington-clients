@@ -8,7 +8,9 @@ public interface INotificationsService
       FetchNotificationsRequest request,
       CancellationToken cancellationToken = default);
 
-  Task MarkReadAsync(
+  Task<NotificationCount> FetchUnreadAsync(CancellationToken cancellationToken = default);
+
+  Task<NotificationCount?> MarkReadAsync(
       string notificationId,
       CancellationToken cancellationToken = default);
 
@@ -16,5 +18,5 @@ public interface INotificationsService
       string notificationId,
       CancellationToken cancellationToken = default);
 
-  Task MarkAllReadAsync(CancellationToken cancellationToken = default);
+  Task<NotificationCount?> MarkAllReadAsync(CancellationToken cancellationToken = default);
 }

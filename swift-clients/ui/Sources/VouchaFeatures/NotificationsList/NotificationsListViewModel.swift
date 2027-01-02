@@ -44,6 +44,7 @@ public final class NotificationsListViewModel {
     private(set) var hydrationByNotificationId: [String: NotificationHydration] = [:]
 
     var decision: ClaimDecision?
+    let unread = NotificationBadge()
     let client: APIClient
     var noteReports: DeliveryNoteReports
 
@@ -115,7 +116,7 @@ public final class NotificationsListViewModel {
     public func markRead(notificationId: String) async {
         locallyReadIds.insert(notificationId)
         do {
-            let _: EmptyResponse = try await client.send(.markNotificationRead(notificationId: notificationId))
+            try await unread.receive(.markNotificationRead(notificationId: notificationId), client: client)
         } catch {
             locallyReadIds.remove(notificationId)
         }
@@ -181,7 +182,7 @@ public final class NotificationsListViewModel {
         let newlyRead = Set(items.map(\.id)).subtracting(locallyReadIds)
         locallyReadIds.formUnion(newlyRead)
         do {
-            let _: EmptyResponse = try await client.send(.markAllNotificationsRead)
+            try await unread.receive(.markAllNotificationsRead, client: client)
         } catch {
             locallyReadIds.subtract(newlyRead)
         }

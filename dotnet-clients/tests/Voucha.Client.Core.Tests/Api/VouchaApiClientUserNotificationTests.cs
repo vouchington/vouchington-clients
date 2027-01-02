@@ -8,6 +8,26 @@ namespace Voucha.Client.Core.Tests.Api;
 public sealed partial class VouchaApiClientTests
 {
   [Fact]
+  public async Task UnreadCountUsesMicrosecondsAndToleratesAnEmptyMutationReceipt()
+  {
+    const string body = """
+        {"unread_count":99,"unread_count_capped":true,"unread_count_observed_at_us":1800000000000001,
+         "poll_interval_seconds":35}
+        """;
+    var handler = new RecordingHandler(body);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var service = new Voucha.Client.Core.Notifications.ApiNotificationsService(new VouchaApiClient(http));
+    var token = TestContext.Current.CancellationToken;
+    var expected = new NotificationCount(99, true, 1800000000000001, 35);
+    Assert.Equal(expected, await service.FetchUnreadAsync(token));
+    AssertRequest(handler, HttpMethod.Get, "/api/v1/my/notifications/unread");
+    Assert.Equal(expected, await service.MarkReadAsync("n", token));
+    Assert.Equal(expected, await service.MarkAllReadAsync(token));
+    using var empty = new HttpClient(new RecordingHandler("")) { BaseAddress = http.BaseAddress };
+    Assert.Null(await new VouchaApiClient(empty).MarkAllNotificationsReadAsync(token));
+  }
+
+  [Fact]
   public async Task FetchNotificationsAsyncUsesSharedFixture()
   {
     var (client, handler) = CreateClient("swift.notifications.default");

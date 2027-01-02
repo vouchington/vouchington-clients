@@ -10,6 +10,7 @@ public struct NotificationsListView: View {
     public let onNavigateToTargetPath: (String) -> Void
     @State
     private var isNavigating = false
+    var inspectionDidAppear: ((Self) -> Void)?
 
     public init(
         viewModel: NotificationsListViewModel,
@@ -29,7 +30,20 @@ public struct NotificationsListView: View {
             }
         }
         .navigationTitle(UiMessages.string(.nativeSwiftNotificationsListNotifications, locale: nativeUiLocale))
+        .onAppear { inspectionDidAppear?(self) }
         .task { await viewModel.load() }
+        .task { await viewModel.unread.poll(client: viewModel.client) }
+        .safeAreaInset(edge: .top) {
+            if let count = viewModel.unread.count {
+                Label {
+                    Text(verbatim: UiMessages.cappedNumber(
+                        Double(count.value), capped: count.capped, locale: nativeUiLocale
+                    ))
+                } icon: {
+                    Image(systemName: "bell.badge")
+                }
+            }
+        }
         .refreshable { await viewModel.reload() }
         .sheet(item: $model.decision) { target in
             ClaimDecisionView(target: target, client: viewModel.client)
