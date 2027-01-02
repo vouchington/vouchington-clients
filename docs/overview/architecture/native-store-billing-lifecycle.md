@@ -5,11 +5,11 @@
 Same-provider changes follow the store. Cross-provider purchase attempts stop at `409` and do not
 open a second store.
 
-| Store     | Upgrade and downgrade                                                                                         | Cancel                                                                   |
-| --------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Apple     | Purchase the new product id. Apple applies subscription-group timing.                                         | iOS and iPadOS: `showManageSubscriptions(in:)`. macOS: open decision.    |
-| Play      | Product replacement params plus `setOldPurchaseToken` when a mode is supplied. The new token is the evidence. | Play subscriptions deep link.                                            |
-| Microsoft | No in-place change. A new intent purchases another SKU when the server returns `201`.                         | Open decision. The client does not call the publisher billing-state API. |
+| Store     | Upgrade and downgrade                                                                                         | Cancel                                                                                                 |
+| --------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Apple     | Purchase the new product id. Apple applies subscription-group timing.                                         | iOS and iPadOS: `showManageSubscriptions(in:)`. macOS opens Apple subscriptions in the system browser. |
+| Play      | Product replacement params plus `setOldPurchaseToken` when a mode is supplied. The new token is the evidence. | Play subscriptions deep link.                                                                          |
+| Microsoft | No in-place change. A new intent purchases another SKU when the server returns `201`.                         | Windows opens Microsoft services in the system browser.                                                |
 
 A pending switch on `memberships/me` (`pending.switches[]` with `eligible_at`) stays visible until
 that source becomes effective. The client does not promote `is_effective: false` to the current plan.

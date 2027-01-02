@@ -116,7 +116,7 @@ crossgrade depends on duration. The client purchases the product id from the new
 compute the tier change. iOS and iPadOS cancellation and subscription management use
 `AppStore.showManageSubscriptions(in: UIWindowScene)`, which does not need a subscription-group id.
 Apple documents that this sheet is not available on macOS, including Mac Catalyst and iOS apps
-running on a Mac. The macOS management action is an open decision below.
+running on a Mac. On macOS, open the Apple subscriptions page in the system browser.
 
 ## Google Play Billing Library 9.1.0
 
@@ -168,8 +168,9 @@ The client keeps that token only for the launch. It is not a verification field.
 `setSubscriptionProductReplacementParams`, that older mode setter has no effect, and its integer
 constants differ from `SubscriptionProductReplacementParams.ReplacementMode`. Those product-level
 values are `WITH_TIME_PRORATION` 1, `CHARGE_PRORATED_PRICE` 2, `WITHOUT_PRORATION` 3,
-`CHARGE_FULL_PRICE` 4, `DEFERRED` 5, and `KEEP_EXISTING` 6. Which mode to send is an open decision
-below. Without a mode, a purchase that would replace an owned subscription does not call
+`CHARGE_FULL_PRICE` 4, `DEFERRED` 5, and `KEEP_EXISTING` 6. The server selects
+`with_time_proration` for upgrades and `deferred` for downgrades. The client maps these to the
+product-level constants and rejects unknown values. Without a mode, a purchase that would replace an owned subscription does not call
 `launchBillingFlow`.
 
 Restore and RTDN recovery use the same query. The client does not subscribe to Pub/Sub. Vouchington
@@ -234,13 +235,10 @@ refresh keeps the last server snapshot and retries.
 Vouchington plan #10630 has no Microsoft in-place SKU migration in v1. The client does not send a
 replacement or change-billing request. A different SKU is a new purchase intent. `409` shows
 `eligible_at`. There is no `StoreContext` method that cancels a subscription. Customer cancellation
-is documented by Microsoft on the account services page. Whether the Windows app may open that page
-is an open decision below.
+is documented by Microsoft on the account services page. Open that page in the system browser.
 
-Which launch field is the argument to `RequestPurchaseAsync` is also open. The sample Microsoft
-product id `9NBLGGH4V0Q1` has the shape of a Store ID. The sample `sku_id` is `0010`. Both values are
-submitted to Vouchington with the Store ID keys once the evidence fixture exists. The purchase UI needs
-one Store ID.
+Pass `launch.product_id` to `RequestPurchaseAsync`. Each product has one purchasable SKU.
+Preserve `sku_id` unchanged alongside the product ID in the verification evidence.
 
 ## Upgrade, downgrade, and cancel
 
@@ -264,8 +262,8 @@ See [evidence required for #89](native-store-billing-evidence.md#evidence-requir
 
 ## Implementation tasks for #89
 
-These are ordered. A later task can start only after the tasks it names are merged. Open decisions
-gate the tasks that name them. Tasks 1 and 2 are not gated.
+Start with the read model and purchase session. Test each provider adapter against its published
+contract before enabling purchases.
 
 1. **Shared read model.** Decode the plans, both `memberships/me` fixtures, and the four verification
    status fixtures in Swift core and .NET core. Render the lifecycle states in the existing native
@@ -274,135 +272,38 @@ gate the tasks that name them. Tasks 1 and 2 are not gated.
    secure outbox behind an adapter interface. Test with the published fixture bodies. The adapter is
    a fake in this task.
 3. **Apple adapter, iOS and iPadOS.** StoreKit 2 purchase, restore, updates, family-shared
-   submission, and `showManageSubscriptions(in:)`. Gated on open decision 1.
-4. **Apple adapter, macOS.** Same StoreKit purchase and restore behavior. Gated on open decisions 1
-   and 3. Management UI is gated on open decision 4.
+   submission, and `showManageSubscriptions(in:)`.
+4. **Apple adapter, macOS.** Use separate macOS products. Enable purchase and restore only after
+   the server selects the correct application for the catalog and purchase intent.
 5. **Play adapter.** Billing Library 9.1.0 in the Android app: products, purchase, unexpected
    pending without `enablePrepaidPlans()`, acknowledgement visibility, query-based restore, and the
    subscriptions deep link. The Play submission uses target API 36 unless a granted extension is in
-   force. Fixture-backed catalog-to-launch selection is gated on open decision 7. Until it is resolved,
-   the adapter fails closed and tests do not treat the two Play fixtures as a paired flow. Replacement
-   launch is gated on open decisions 2, 5, and 7.
+   force. Match the Plus catalog row to the launch payload. Replacement also needs the server mode.
 6. **Microsoft adapter.** Windows target only: service tickets, both Store ID keys, purchase,
-   collection restore, and credential refresh. Gated on open decisions 2 and 6. The management
-   control is gated on open decision 4.
+   collection restore, and credential refresh. Manage subscriptions in the system browser.
 7. **Accessibility pass.** Apply the lifecycle labels and announcements to every shell that the
    preceding tasks enabled.
 8. **Provider sandbox.** Record the sandbox rows above as separate evidence. This task does not
    block the design, and unit tests do not close it.
 
-#89 stays open while any open decision below remains. Tasks 1 and 2 can proceed.
+## Store decisions and remaining dependencies
 
-## Open decisions for the user
+[Vouchington #11772](https://github.com/vouchington/vouchington/pull/11772) publishes the verification
+examples. Apple sends the StoreKit JWS in `signed_transaction_info`. Play sends `purchase_token`.
+Microsoft sends both Store ID keys, publisher user ID, product ID and SKU ID.
 
-### 1. Apple evidence field name
+- Apple keeps separate product catalogs for `ai.voucha.ios` and `ai.voucha.macos`. Never submit a
+  macOS purchase under the iOS application ID. A missing application row disables purchase.
+- Management opens [Apple subscriptions](https://apps.apple.com/account/subscriptions) on macOS
+  and [Microsoft services](https://account.microsoft.com/services) on Windows in the system browser.
+  These links manage existing subscriptions. Purchases still use the native store.
+- Pair the Play Plus example with `ai.voucha.android`, `voucha.plus.monthly` and base plan
+  `monthly`. Verify all three and the canonical product before launch. A Pro row cannot substitute
+  for Plus. For replacements, wait for an explicit server mode and the owned purchase token.
+- Microsoft uses one purchasable SKU per product. Buy by product ID and retain the SKU for verification.
 
-The published verification request uses `evidence.signed_transaction`. The Apple verifier in the same
-Vouchington commit accepts only `evidence.signed_transaction_info`
-(`backend/services/memberships/apple/types.mts`). StoreKit's signed value is
-`VerificationResult.jwsRepresentation`.
-
-- Option A: change the fixture to `signed_transaction_info` and have the client send that.
-- Option B: change the verifier to accept `signed_transaction`.
-- Option C: accept both keys on the server.
-
-Recommendation: option A. One key, matching the verifier that already exists, with the fixture updated
-in Vouchington before #89 submits Apple evidence.
-
-### 2. Play and Microsoft verification request fixtures
-
-Play evidence in the server parser is `purchase_token`. Microsoft evidence is
-`collections_store_id_key`, `purchase_store_id_key`, `publisher_user_id`, `product_id`, and `sku_id`,
-with optional recovery ids. No native fixture publishes those request bodies. The OpenAPI evidence
-schema is an open object.
-
-- Option A: Vouchington publishes those request fixtures, matching the parsers, before the adapters
-  submit evidence.
-- Option B: #89 treats the server parsers as the contract without new fixtures.
-
-Recommendation: option A. The native contract is the fixture set, not an untyped object.
-
-### 3. macOS App Store application id
-
-The macOS bundle id is `ai.voucha.macos`. The plans fixture has an `apple_app_store` row only for
-`ai.voucha.ios`.
-
-- Option A: add an `ai.voucha.macos` provider row, with its own product ids, before macOS can purchase.
-- Option B: put macOS and iOS on one bundle id and one row.
-- Option C: leave macOS as status and plan presentation until a later release.
-
-Recommendation: option A. The repository already ships two bundle ids. macOS must not submit
-transactions under the iOS application id.
-
-### 4. macOS and Windows subscription management
-
-iOS can present `AppStore.showManageSubscriptions(in:)`. Play can open the documented subscriptions
-deep link. Apple documents no macOS management sheet. Microsoft documents customer cancellation at
-`https://account.microsoft.com/services` and does not provide a `StoreContext` cancel method. The web
-client uses `https://apps.apple.com/account/subscriptions` and `https://account.microsoft.com/services`.
-
-- Option A: the OS opens those two HTTPS pages in the system handler. The app does not embed them.
-- Option B: macOS and Windows show status and `eligible_at` only, with no external page.
-- Option C: embed the pages in a WebView.
-
-Recommendation: option A. These are the provider account pages, not checkout. Option C conflicts with
-the no-WebView invariant.
-
-### 5. Play replacement mode
-
-Vouchington asks for prorated Play upgrades and deferred downgrades. The purchase-intent launch payload
-has no replacement mode. Library 9 expresses the choice on `SubscriptionProductReplacementParams`, and
-its constants differ from the deprecated `SubscriptionUpdateParams` values.
-
-- Option A: Vouchington adds an explicit mode to the Play launch payload. The client sets
-  `setReplacementMode` only from that field, `setOldProductId` from the owned Play product, and
-  `setOldPurchaseToken` from that purchase's token returned by `queryPurchasesAsync`.
-- Option B: the client ranks Plus and Pro itself and chooses `WITH_TIME_PRORATION` or `DEFERRED`.
-- Option C: v1 Play purchases never replace an owned subscription.
-
-Recommendation: option A, with `with_time_proration` for an upgrade and `deferred` for a downgrade.
-The server already decides eligibility. The client should not rank plans.
-
-### 6. Microsoft purchase Store ID
-
-`RequestPurchaseAsync(string)` takes a Store ID. The sample launch `product_id` looks like a Store
-ID and `sku_id` looks like a Partner Center SKU id. Both must be available to the server evidence
-submission.
-
-- Option A: purchase `launch.product_id` with `RequestPurchaseAsync`, and pass `sku_id` through to
-  evidence unchanged. One catalog row per purchasable SKU.
-- Option B: load the product, find a `StoreSku` whose id equals `sku_id`, and call
-  `StoreSku.RequestPurchaseAsync()`.
-
-Recommendation: option A, unless Vouchington states that `sku_id` is itself a Store ID. The client does
-not guess a SKU match that the fixture does not define.
-
-### 7. Play catalog row and launch payload mismatch
-
-The published Play samples do not form one flow. In `native.memberships.plans.default.json`, canonical
-Plus (`00000000-0000-7000-8000-000000000701`) has only the `apple_app_store` row and a Stripe row. The
-only `google_play` row belongs to canonical Pro (`00000000-0000-7000-8000-000000000702`): application
-id `ai.voucha.android`, product id `voucha.pro.monthly`, base plan `monthly`. In
-`native.memberships.purchase-intent.google.default.json`, canonical product `...0701` returns a Play
-launch with product id `voucha.plus.monthly` and base plan `monthly`. No Play catalog row exists for
-`...0701`, so nothing in the catalog matches that launch SKU.
-
-Until this is resolved the pair is unverified. The client does not select a different SKU, map the Pro
-row to the Plus intent, or infer a row from the plan name. A Play launch whose canonical product has no
-matching `google_play` row for `ai.voucha.android`, or whose `product_id` and `base_plan_id` differ from
-that row, does not open billing. The product is shown as unavailable.
-
-- Option A: Vouchington corrects the plans fixture so canonical `...0701` has a Play row with
-  `voucha.plus.monthly` and base plan `monthly`, matching the launch fixture.
-- Option B: Vouchington corrects the launch fixture so it returns the Play row's `voucha.pro.monthly`
-  for the canonical product that owns it.
-- Option C: Vouchington states that the launch payload may legitimately differ from the catalog row, and
-  defines which one wins.
-
-Recommendation: option A or B, chosen by Vouchington, so the two fixtures pair on canonical product id,
-store product id, and base plan id. The client then checks that the launch matches the selected row
-before it queries Play and fails closed on any difference. The fixture-backed Play adapter test in task
-5 waits for this.
+#89 tracks implementation and provider sandbox checks. A synthetic catalog example does not
+establish that the corresponding product is available for purchase.
 
 ## Sources
 
