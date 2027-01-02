@@ -99,7 +99,7 @@ final class PostingLimitNoticeTests: NativeRouteSurfaceViewModelTestCase {
     func testOversizedBodyWaitFallsBackToTheHeaderWithoutOverflowing() throws {
         let body = #"{"code":"POSTING_COOLDOWN","retry_after_seconds":2147483648}"#
         let received = Date(timeIntervalSince1970: 10_000)
-        for (header, wait) in [(4.1, 5.0), (0.0, nil), (2147483648.0, nil)] as [(Double, Double?)] {
+        for (header, wait) in [(4.1, 5.0), (0.0, nil), (2_147_483_648.0, nil)] as [(Double, Double?)] {
             let failure = ContributionAdmissionFailure(
                 statusCode: 429, code: "POSTING_COOLDOWN", responseBody: Data(body.utf8), retryAfter: header
             )
@@ -116,16 +116,20 @@ final class PostingLimitNoticeTests: NativeRouteSurfaceViewModelTestCase {
             client: makeClient(), routeMatch: nil, currentUserId: "viewer",
             isSignedIn: true, composer: draft, showSignIn: {}
         )
-        let start = Date()
-        await surface.submitComposer(draft)
-        let notice = try XCTUnwrap(surface.viewModel.replyLimit?.notice)
-        XCTAssertGreaterThanOrEqual(try XCTUnwrap(notice.retryAt), start.addingTimeInterval(420))
-        let message = notice.message(locale: surface.nativeUiLocale)
-        let sheet = surface.composerSheet(for: draft)
-        XCTAssertNoThrow(try sheet.inspect().find(text: message))
-        XCTAssertEqual(try sheet.inspect().find(ViewType.TextEditor.self).input(), "Reply draft")
-        let next = surface.composerSheet(for: .init(kind: .reply(parentId: "a"), markdown: "Different draft"))
-        XCTAssertThrowsError(try next.inspect().find(text: message))
-        XCTAssertEqual(CannedFeedURLProtocol.capturedRequests.count, 1)
+        try await ViewHosting.host(surface) {
+            let sheet = try surface.inspect().scrollView().sheet().find(NativeCommentThreadComposerSheet.self)
+            let start = Date()
+            try await sheet.actualView().onSubmit(draft)
+            let notice = try XCTUnwrap(sheet.actualView().viewModel?.replyLimit?.notice)
+            XCTAssertGreaterThanOrEqual(try XCTUnwrap(notice.retryAt), start.addingTimeInterval(420))
+            let message = notice.message(locale: surface.nativeUiLocale)
+            let retained = try surface.inspect().scrollView().sheet()
+            XCTAssertNoThrow(try retained.find(text: message))
+            XCTAssertEqual(try retained.find(ViewType.TextEditor.self).input(), "Reply draft")
+            let next = surface.composerSheet(for: .init(kind: .reply(parentId: "a"), markdown: "Different draft"))
+            XCTAssertThrowsError(try next.inspect().find(text: message))
+            let requests = CannedFeedURLProtocol.capturedRequests.filter { $0.url.path == path && $0.method == "POST" }
+            XCTAssertEqual(requests.count, 1)
+        }
     }
 }
