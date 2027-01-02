@@ -55,11 +55,15 @@ public sealed class RssFeedItemHackerNewsRenderedTests
     await navigation.PushAsync(page);
     await events.Open.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
     Lifecycle(page, "OnDisappearing");
-    Assert.False(events.Close.Task.IsCompleted);
+    var analytics = services.GetRequiredService<IProductSurfaceAnalytics>();
+    await events.WaitForFeedViewAsync(analytics);
+    Assert.Equal(0, events.CloseCount);
     Lifecycle(page, "OnAppearing");
     var close = Assert.Single(page.GetVisualTreeDescendants().OfType<Button>(), b => b.AutomationId == "rss-item-close");
     close.SendClicked();
     var activity = await events.Close.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+    await events.WaitForFeedViewAsync(analytics);
+    Assert.Equal(1, events.CloseCount);
     Assert.Single(navigation.Navigation.NavigationStack);
     Assert.Equal(4, activity.EnumerateObject().Count());
     Assert.Equal("button", activity.GetProperty("method").GetString());
@@ -238,15 +242,24 @@ public sealed class RssFeedItemHackerNewsRenderedTests
 
   private sealed class EventsHandler : HttpMessageHandler
   {
-    private readonly TaskCompletionSource feedView = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private TaskCompletionSource? feedView;
+    private int closeCount;
+    public int CloseCount => Volatile.Read(ref closeCount);
     private int playCount;
     public int PlayCount => Volatile.Read(ref playCount);
 
     public async Task CheckNoPlayAsync(IProductSurfaceAnalytics analytics)
     {
-      analytics.RecordRssFeedView("00000000-0000-7000-8000-000000000002");
-      await feedView.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+      await WaitForFeedViewAsync(analytics);
       Assert.Equal(0, PlayCount);
+    }
+
+    public async Task WaitForFeedViewAsync(IProductSurfaceAnalytics analytics)
+    {
+      var next = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+      Volatile.Write(ref feedView, next);
+      analytics.RecordRssFeedView("00000000-0000-7000-8000-000000000002");
+      await next.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
     }
 
     public TaskCompletionSource<JsonElement> Close { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -260,7 +273,11 @@ public sealed class RssFeedItemHackerNewsRenderedTests
       {
         using var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken));
         foreach (var entry in body.RootElement.GetProperty("events").EnumerateArray())
-          if (entry.GetProperty("type").GetString() == "close") Close.TrySetResult(entry.Clone());
+        {
+          if (entry.GetProperty("type").GetString() != "close") continue;
+          Interlocked.Increment(ref closeCount);
+          Close.TrySetResult(entry.Clone());
+        }
         var opens = body.RootElement.GetProperty("events").EnumerateArray()
             .Where(e => e.GetProperty("type").GetString() == "open").ToArray();
         if (opens.Length > 0) Open.TrySetResult(opens.Single().Clone());
@@ -269,7 +286,7 @@ public sealed class RssFeedItemHackerNewsRenderedTests
         Interlocked.Add(ref playCount, plays.Length);
         if (body.RootElement.GetProperty("events").EnumerateArray()
             .Any(e => e.TryGetProperty("page_kind", out var kind) && kind.GetString() == "rss_feed"))
-          feedView.TrySetResult();
+          Volatile.Read(ref feedView)?.TrySetResult();
         if (plays.Length > 0) Play.TrySetResult(plays.Single().Clone());
         var clicks = body.RootElement.GetProperty("events").EnumerateArray()
             .Where(e => e.GetProperty("type").GetString() == "click").ToArray();
