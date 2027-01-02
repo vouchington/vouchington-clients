@@ -22,7 +22,8 @@ public sealed class CommunityBrowsePage : ContentPage
   private bool lastSearchWasStaff;
   private string? viewerId;
 
-  public CommunityBrowsePage(CommunityBrowseViewModel viewModel, ISessionStore sessionStore, AppConfig? config = null)
+  public CommunityBrowsePage(CommunityBrowseViewModel viewModel, ISessionStore sessionStore, AppConfig? config = null,
+      Core.Analytics.IProductSurfaceAnalytics? signals = null)
   {
     this.viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
     this.sessionStore = sessionStore ?? throw new ArgumentNullException(nameof(sessionStore));
@@ -35,6 +36,8 @@ public sealed class CommunityBrowsePage : ContentPage
     viewModel.PropertyChanged += OnPropertyChanged;
     searchButton.Clicked += async (_, _) => await RunSearchAsync().ConfigureAwait(true);
 
+    ReaderViewport? viewport = signals is Core.Analytics.IReaderImpressionAnalytics sink
+        ? new(this, resultsView, sink, () => viewModel.DisplayedList, item => (item as CommunityBrowseRow)?.Id) : null;
     resultsView.ItemTemplate = new DataTemplate(() =>
     {
       var avatar = new Image
@@ -65,7 +68,7 @@ public sealed class CommunityBrowsePage : ContentPage
       counts.SetBinding(Label.TextProperty, new Binding(nameof(CommunityBrowseRow.MemberCount), stringFormat: "{0} members"));
       var postCount = new Label();
       postCount.SetBinding(Label.TextProperty, new Binding(nameof(CommunityBrowseRow.PostCount), stringFormat: "{0} posts"));
-      return new VerticalStackLayout
+      var card = new VerticalStackLayout
       {
         Spacing = 4,
         Padding = 0,
@@ -79,6 +82,8 @@ public sealed class CommunityBrowsePage : ContentPage
           personalBans,
         },
       };
+      if (viewport is not null) card.Loaded += (_, _) => viewport.Track(card);
+      return card;
     });
 
     Content = new VerticalStackLayout

@@ -63,6 +63,7 @@ public sealed class CommunityBrowseViewModelTests
     await viewModel.SearchAsync(TestContext.Current.CancellationToken);
 
     Assert.Equal(LoadState.Loaded, viewModel.State);
+    Assert.Equal("communities", viewModel.DisplayedList?.List.Kind);
     Assert.False(viewModel.HasError);
     Assert.Single(viewModel.Results);
     Assert.Equal("community-1", viewModel.Results[0].Id);

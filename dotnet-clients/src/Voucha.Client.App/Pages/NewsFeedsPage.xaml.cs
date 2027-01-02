@@ -24,6 +24,7 @@ public partial class NewsFeedsPage : ContentPage
     this.viewModel = viewModel;
     this.sessionStore = sessionStore;
     this.serviceProvider = serviceProvider;
+    AttachReaderViewport();
     this.emailRecovery = emailRecovery;
     AttachFeedPicker();
 #if WINDOWS

@@ -97,7 +97,7 @@ public sealed partial class TopicsViewModel : ObservableObject, IDisposable, IUi
                       : null)
                   .Where(topic => topic is not null)
                   .Select(topic => topic!)
-                  .ToArray());
+                  .ToArray(), query);
         },
         () => CompleteCanceled(currentRequest),
         message => CompleteError(currentRequest, message)).ConfigureAwait(true);
@@ -130,9 +130,12 @@ public sealed partial class TopicsViewModel : ObservableObject, IDisposable, IUi
     return currentRequest;
   }
 
-  private void CompleteLoad(int currentRequest, IReadOnlyList<TopicRow> rows)
+  public Analytics.ReaderContext? DisplayedList { get; private set; }
+
+  private void CompleteLoad(int currentRequest, IReadOnlyList<TopicRow> rows, string? query = null)
   {
     if (currentRequest != Volatile.Read(ref requestId)) return;
+    DisplayedList = query is null ? null : new(new("topics"), query.Trim());
     Items = rows;
     State = LoadState.Loaded;
   }

@@ -26,6 +26,14 @@ public sealed class TopicsViewModelTests
     await viewModel.SearchAsync("reward", TestContext.Current.CancellationToken);
 
     Assert.Equal("reward", service.LastQuery);
+    var displayed = viewModel.DisplayedList;
+    Assert.Equal("topics", displayed?.List.Kind);
+    viewModel.SearchQuery = "unfinished";
+    Assert.Same(displayed, viewModel.DisplayedList);
+    await viewModel.SearchAsync("reward", TestContext.Current.CancellationToken);
+    Assert.True(viewModel.DisplayedList!.Matches(displayed));
+    await viewModel.SearchAsync("cards", TestContext.Current.CancellationToken);
+    Assert.False(viewModel.DisplayedList!.Matches(displayed));
     Assert.Equal(LoadState.Loaded, viewModel.State);
     Assert.Collection(viewModel.Items, item =>
     {

@@ -25,7 +25,7 @@ public interface IProductSurfaceAnalytics
   void RecordReaderClick(ReaderClick click, Uri destination);
 }
 
-public sealed class SessionProductSurfaceAnalytics : IProductSurfaceAnalytics
+public sealed partial class SessionProductSurfaceAnalytics : IProductSurfaceAnalytics, IReaderImpressionAnalytics
 {
   private readonly VouchaApiClient client;
   private readonly ISessionStore sessionStore;
