@@ -1,3 +1,4 @@
+using System.Net;
 using System.Reflection;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Dispatching;
@@ -11,6 +12,7 @@ using Voucha.Client.Core.Images;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Posts;
 using Voucha.Client.Core.Settings;
+using Voucha.Client.Core.Tests.Api;
 using Xunit;
 
 namespace Voucha.Client.App.Tests;
@@ -123,20 +125,97 @@ public sealed class PostComposeLocalPreviewPageTests
         image.IsVisible && image.Source is StreamImageSource);
   }
 
+  [Theory]
+  [InlineData("native.posts.create.cooldown", false)]
+  [InlineData("native.posts.create.quota", true)]
+  public async Task PublishedLimitShowsRetryAndOnlyOffersPlansForAnUpgradeableQuota(string fixture, bool upgrade)
+  {
+    using var handler = new RecordingHandler(ApiFixtureLoader.LoadResponse(fixture), HttpStatusCode.TooManyRequests);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    using var catalog = new RecordingHandler([
+      new RecordedResponse("{}", HttpStatusCode.BadRequest),
+      new RecordedResponse(ApiFixtureLoader.LoadResponse("native.memberships.plans.default")),
+    ]);
+    using var catalogHttp = new HttpClient(catalog) { BaseAddress = new Uri("https://api.test") };
+    var (page, model, locale) = CreatePage(posts: new ApiPostsService(new VouchaApiClient(http)), client: new VouchaApiClient(catalogHttp));
+    var navigation = new NavigationPage(page);
+    using var controller = locale;
+    using var composer = model;
+    var error = page.FindByName<Label>("ComposeError");
+    var plans = page.FindByName<Button>("ViewPlansButton");
+    Assert.False(plans.IsVisible);
+    model.Title = "Travel plans";
+    model.Markdown = "Where should we go? #travel";
+    model.TurnstileToken = "test-token";
+    page.FindByName<Button>("PublishButton").SendClicked();
+
+    var request = Assert.Single(handler.Requests);
+    Assert.Equal(HttpMethod.Post, request.Method);
+    Assert.Equal("/api/v1/posts", request.PathAndQuery);
+    Assert.Contains("Travel plans", request.Body);
+    Assert.False(string.IsNullOrWhiteSpace(handler.IdempotencyKey));
+    Assert.True(error.IsVisible);
+    Assert.StartsWith("You have reached the posting limit. You can try again ", error.Text);
+    Assert.Equal(upgrade, plans.IsVisible);
+    plans.SendClicked();
+    if (upgrade)
+    {
+      Assert.Equal("/api/v1/memberships/plans", Assert.Single(catalog.Requests).PathAndQuery);
+      Assert.Same(page, navigation.CurrentPage);
+      var failure = page.FindByName<Label>("PlansFailure");
+      Assert.True(failure.IsVisible);
+      Assert.Equal("Unable to load membership plans.", failure.Text);
+      Assert.True(plans.IsEnabled);
+      plans.SendClicked();
+      Assert.False(failure.IsVisible);
+      Assert.Equal(2, catalog.Requests.Count);
+      Assert.All(catalog.Requests, request =>
+      {
+        Assert.Equal(HttpMethod.Get, request.Method);
+        Assert.Equal("/api/v1/memberships/plans", request.PathAndQuery);
+      });
+      var destination = navigation.CurrentPage;
+      Assert.NotSame(page, destination);
+      var labels = destination.GetVisualTreeDescendants().OfType<Label>().Select(label => label.Text).ToList();
+      Assert.Contains("Free", labels);
+      Assert.Contains("Plus", labels);
+      Assert.Contains("Pro", labels);
+      Assert.Contains("Contribution capacity: More", labels);
+      await navigation.PopAsync();
+    }
+    else
+    {
+      Assert.Empty(catalog.Requests);
+    }
+    Assert.Same(page, navigation.CurrentPage);
+    Assert.Single(handler.Requests);
+    Assert.Equal("Travel plans", model.Title);
+    Assert.True(error.IsVisible);
+    Assert.Equal("Where should we go? #travel", model.Markdown);
+    Assert.Empty(model.TurnstileToken);
+
+    model.ResetDraft();
+    Assert.False(error.IsVisible);
+    Assert.False(plans.IsVisible);
+  }
+
   private static (PostComposePage Page, PostComposeViewModel ViewModel, UiLocaleController Locale) CreatePage(
-      IImageUploadService? uploads = null, IPostsService? posts = null)
+      IImageUploadService? uploads = null, IPostsService? posts = null, VouchaApiClient? client = null)
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
-    _ = new Application
+    var app = new Application();
+    app.Resources = new ResourceDictionary
     {
-      Resources =
-      {
-        ["UiLocaleVersion"] = new UiLocaleVersion(locale),
-        ["UiLocalizedValue"] = new UiLocalizedValueConverter(UiLocalization.English),
-        ["Body"] = new Style(typeof(Label)),
-        ["Metadata"] = new Style(typeof(Label)),
-      },
+      ["UiLocaleVersion"] = new UiLocaleVersion(locale),
+      ["UiLocalizedValue"] = new UiLocalizedValueConverter(UiLocalization.English),
+      ["native.swift.membership.plansLoadFailure"] = "Unable to load membership plans.",
+      ["native.dotnet.settings.planFree"] = "Free",
+      ["native.dotnet.settings.planPlus"] = "Plus",
+      ["native.dotnet.settings.planPro"] = "Pro",
+      ["Body"] = new Style(typeof(Label)),
+      ["Metadata"] = new Style(typeof(Label)),
     };
     var viewModel = new PostComposeViewModel(
         posts ?? DispatchProxy.Create<IPostsService, UnusedService>(),
@@ -145,7 +224,7 @@ public sealed class PostComposeLocalPreviewPageTests
     var page = new PostComposePage(
         viewModel,
         DispatchProxy.Create<ITurnstileTokenProvider, UnusedService>(),
-        new VouchaApiClient(new HttpClient { BaseAddress = new Uri("https://api.test") }),
+        client ?? new VouchaApiClient(new HttpClient { BaseAddress = new Uri("https://api.test") }),
         new EmailVerificationRecoveryCoordinator(
             DispatchProxy.Create<IEmailAddressService, UnusedService>(),
             UiLocalization.English,

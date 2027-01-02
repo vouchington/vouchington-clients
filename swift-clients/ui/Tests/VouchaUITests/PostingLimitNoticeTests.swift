@@ -1,0 +1,98 @@
+import Foundation
+import ViewInspector
+@testable import VouchaAPI
+@testable import VouchaFeatures
+import VouchaLocalization
+import XCTest
+
+@MainActor
+final class PostingLimitNoticeTests: NativeRouteSurfaceViewModelTestCase {
+    func testComposerOnlyOffersPlansForEligibleQuotaAndKeepsTheDraft() async throws {
+        let client = try makeClient()
+        let model = NativePostComposeViewModel(client: client)
+        model.title = "Travel plans"
+        model.bodyText = "Where should we go? #travel"
+        let surface = NativePostComposeSurface(client: client)
+        for kind in ["quota", "nested", "cooldown"] {
+            let fixture = ApiFixtureLoader.data("native.posts.create." + (kind == "nested" ? "quota" : kind))
+            CannedFeedURLProtocol.handlers["/api/v1/posts"] = (
+                kind == "nested" ? Data(#"{"error":"#.utf8) + fixture + Data("}".utf8) : fixture,
+                429
+            )
+            model.turnstileToken = "test-token"
+            let started = Date()
+            await model.publish()
+            XCTAssertEqual(model.title, "Travel plans")
+            XCTAssertEqual(model.bodyText, "Where should we go? #travel")
+            XCTAssertNil(model.turnstileToken)
+            let status = try surface.composeStatus(viewModel: model).inspect()
+            let limit = try XCTUnwrap(model.postingLimit)
+            let deadline = try XCTUnwrap(limit.retryAt)
+            XCTAssertGreaterThanOrEqual(deadline, started.addingTimeInterval(420))
+            XCTAssertLessThanOrEqual(deadline, Date().addingTimeInterval(420))
+            let text = limit.message(locale: Locale(identifier: "en-US"))
+            XCTAssertTrue(text.hasPrefix("You have reached the posting limit. You can try again "))
+            XCTAssertTrue(try status.findAll(ViewType.Text.self).map { try $0.string() }.contains(
+                limit.message(locale: surface.nativeUiLocale)
+            ))
+            let plans = uiEnglish(.nativeSwiftTagManagementViewPlans)
+            if kind != "cooldown" {
+                try status.find(button: plans).tap()
+                XCTAssertTrue(model.showingPlans)
+                XCTAssertEqual(surface.plansDestination.entry.destinationIdentifier, .plans)
+                model.showingPlans = false
+                XCTAssertEqual(model.title, "Travel plans")
+                XCTAssertEqual(model.bodyText, "Where should we go? #travel")
+            } else {
+                XCTAssertThrowsError(try status.find(button: plans))
+            }
+        }
+    }
+
+    func testMalformedDelayUsesHeaderAndRendersTheOriginalDeadline() throws {
+        let body = #"{"code":"CONTRIBUTION_QUOTA_EXCEEDED","retry_after_seconds":"bad","can_upgrade":true}"#
+        let failure = ContributionAdmissionFailure(
+            statusCode: 429, code: "CONTRIBUTION_QUOTA_EXCEEDED", responseBody: Data(body.utf8), retryAfter: 45
+        )
+        let received = Date(timeIntervalSince1970: 1_000)
+        let notice = try XCTUnwrap(PostingLimitNotice(failure, receivedAt: received))
+        XCTAssertTrue(notice.canUpgrade)
+        let expected = Date(timeIntervalSince1970: 1_045)
+        XCTAssertEqual(notice.retryAt, expected)
+        let locale = Locale(identifier: "en-US")
+        let deadline = expected.formatted(Date.FormatStyle(date: .abbreviated, time: .standard).locale(locale))
+        XCTAssertTrue(notice.message(locale: locale).contains(deadline))
+    }
+
+    func testMissingWaitAndUpgradeHintOnCooldown() async throws {
+        let client = try makeClient()
+        let model = NativePostComposeViewModel(client: client)
+        model.title = "Title"
+        model.bodyText = "Body"
+        model.turnstileToken = "test-token"
+        let response = #"{"message":"Wait","code":"POSTING_COOLDOWN","can_upgrade":true}"#
+        CannedFeedURLProtocol.handlers["/api/v1/posts"] = (Data(response.utf8), 429)
+        await model.publish()
+        let notice = try XCTUnwrap(model.postingLimit)
+        XCTAssertFalse(notice.canUpgrade)
+        CannedFeedURLProtocol.setResponseHeaders(["Retry-After": "45"], path: "/api/v1/posts")
+        let started = Date()
+        model.turnstileToken = "replacement-token"
+        await model.publish()
+        let headerDeadline = try XCTUnwrap(model.postingLimit?.retryAt)
+        XCTAssertGreaterThanOrEqual(headerDeadline, started.addingTimeInterval(45))
+        XCTAssertLessThanOrEqual(headerDeadline, Date().addingTimeInterval(45))
+        let body = #"{"code":"POSTING_COOLDOWN","retry_after_seconds":61}"#
+        CannedFeedURLProtocol.handlers["/api/v1/posts"] = (Data(body.utf8), 429)
+        model.turnstileToken = "next-token"
+        await model.publish()
+        let wait = try XCTUnwrap(model.postingLimit)
+        let bodyDeadline = try XCTUnwrap(wait.retryAt)
+        XCTAssertGreaterThanOrEqual(bodyDeadline, started.addingTimeInterval(61))
+        XCTAssertLessThanOrEqual(bodyDeadline, Date().addingTimeInterval(61))
+        XCTAssertEqual(
+            notice.message(locale: Locale(identifier: "en-US")),
+            "You have reached the posting limit. Please try again later."
+        )
+    }
+}

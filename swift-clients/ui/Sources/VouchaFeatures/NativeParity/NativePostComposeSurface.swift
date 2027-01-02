@@ -42,6 +42,10 @@ struct NativePostComposeSurface: View {
         )
     }
 
+    var plansDestination: NativeRouteDestinationView {
+        NativeRouteDestinationView(entry: NativeParityCatalog.entry(for: .plans), client: client)
+    }
+
     func turnstileChallenge(viewModel: NativePostComposeViewModel) -> NativeTurnstileChallengeView {
         NativeTurnstileChallengeView(
             siteKey: turnstileSiteKey ?? AppConfig.shared.requiredTurnstileSiteKey,
@@ -63,7 +67,7 @@ struct NativePostComposeSurface: View {
                 UiMessages.string(.nativeSwiftPresentationType, locale: nativeUiLocale),
                 selection: $viewModel.postType
             ) {
-                ForEach(postTypes, id: \.self) { type in
+                ForEach(viewModel.availablePostTypes, id: \.self) { type in
                     Text(UiMessages.string(type.titleKey, locale: nativeUiLocale))
                         .tag(type)
                 }
@@ -99,6 +103,18 @@ struct NativePostComposeSurface: View {
         .sheet(isPresented: $showingTurnstile) {
             turnstileChallenge(viewModel: viewModel)
         }
+        .sheet(isPresented: $viewModel.showingPlans) {
+            NavigationStack {
+                plansDestination
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button(UiMessages.string(.nativeSwiftCommonDone, locale: nativeUiLocale)) {
+                                viewModel.showingPlans = false
+                            }
+                        }
+                    }
+            }
+        }
         .fileImporter(
             isPresented: $showingImageImporter,
             allowedContentTypes: [.image],
@@ -131,6 +147,9 @@ struct NativePostComposeSurface: View {
         .buttonStyle(.bordered)
     }
 
+}
+
+extension NativePostComposeSurface {
     @ViewBuilder
     func composeStatus(viewModel: NativePostComposeViewModel) -> some View {
         if let warning = viewModel.markdownWarning {
@@ -143,8 +162,15 @@ struct NativePostComposeSurface: View {
                 .foregroundStyle(Colors.negativeVote)
         }
 
-        if case let .error(.api(_, code)) = viewModel.state,
-           let key = NativeContributionAdmissionPresentation.messageKey(code) {
+        if case .error = viewModel.state, let limit = viewModel.postingLimit {
+            Text(limit.message(locale: nativeUiLocale))
+            if limit.canUpgrade {
+                Button(UiMessages.string(.nativeSwiftTagManagementViewPlans, locale: nativeUiLocale)) {
+                    viewModel.showingPlans = true
+                }
+            }
+        } else if case let .error(.api(_, code)) = viewModel.state,
+                  let key = NativeContributionAdmissionPresentation.messageKey(code) {
             Text(UiMessages.string(key, locale: nativeUiLocale))
                 .font(Typography.subheadline)
                 .foregroundStyle(Colors.secondaryLabel)
@@ -169,11 +195,5 @@ struct NativePostComposeSurface: View {
             .font(Typography.subheadline)
             .foregroundStyle(Colors.secondaryLabel)
         }
-    }
-}
-
-extension NativePostComposeSurface {
-    private var postTypes: [PostType] {
-        composeViewModel.availablePostTypes
     }
 }

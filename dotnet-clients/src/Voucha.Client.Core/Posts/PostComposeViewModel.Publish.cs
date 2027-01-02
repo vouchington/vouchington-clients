@@ -90,7 +90,10 @@ public sealed partial class PostComposeViewModel
         contributionIdentity.Abandon("post", canonicalIntent);
       }
       TurnstileToken = "";
-      CompleteError(ContributionErrorMessage(ex));
+      if (ex.ErrorCode is "POSTING_COOLDOWN" or "CONTRIBUTION_QUOTA_EXCEEDED")
+        ShowPostingLimit(ex);
+      else
+        CompleteError(ContributionErrorMessage(ex));
       return false;
     }
     catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException)
@@ -172,8 +175,6 @@ public sealed partial class PostComposeViewModel
       {
         "CONTRIBUTION_ADMISSION_IN_PROGRESS" => localization.Localize(
             UiMessageKey.NativeTaxonomyContributionAdmissionInProgress),
-        "CONTRIBUTION_QUOTA_EXCEEDED" => localization.Localize(
-            UiMessageKey.NativeTaxonomyContributionAdmissionCapacityUnavailable),
         "IDEMPOTENCY_KEY_REUSED" => localization.Localize(
             UiMessageKey.NativeTaxonomyContributionAdmissionIdempotencyMismatch),
         "STRUCTURED_DATA_FIELD_REQUIRED" or "STRUCTURED_DATA_INVALID" => ExperienceFieldMessage(exception),
