@@ -1,7 +1,6 @@
 import Foundation
 import VouchaCore
 
-// periphery:ignore - AndroidPlayRestore submits and observes purchases outside the macOS index.
 public extension MembershipPurchaseSession {
     func finishPlayObservation(
         _ submitted: MembershipVerificationSubmissionResult
