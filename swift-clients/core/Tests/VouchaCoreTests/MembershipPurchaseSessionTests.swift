@@ -103,10 +103,24 @@ final class MembershipPurchaseSessionTests: XCTestCase {
         XCTAssertFalse(outcome.managementDestination?.contains("http") ?? false)
     }
 
+    func testInterruptedSubmissionLeavesTheTransactionUnfinished() async throws {
+        let harness = try Harness(intent: .created(purchase("native.memberships.purchase-intent.apple.default")))
+        harness.transport.submitError = CancellationError()
+        do {
+            _ = try await harness.purchase(overview: harness.empty)
+            XCTFail("Expected interrupted submission")
+        } catch is CancellationError {}
+        XCTAssertTrue(harness.store.finished.isEmpty)
+        XCTAssertEqual(try harness.outbox.pending(scope: harness.transport.evidenceScope).count, 1)
+    }
+
     func testAdmittedApplePurchasePostsFixtureEvidenceAndRemovesTheOutbox() async throws {
         let harness = try Harness(intent: .created(purchase("native.memberships.purchase-intent.apple.default")))
         harness.transport.submissions = try [.created(verification("native.memberships.verification.pending.default"))]
         harness.transport.statuses = try [verification("native.memberships.verification-status.verified.default")]
+        harness.transport.onVerification = {
+            XCTAssertEqual(harness.store.finished, ["transaction-1"])
+        }
         let outcome = try await harness.purchase(overview: harness.empty)
         XCTAssertTrue(outcome.sheetRequested)
         XCTAssertEqual(outcome.verificationStatus, "verified")
@@ -151,6 +165,7 @@ final class MembershipPurchaseSessionTests: XCTestCase {
             .submissions = try [.replayed(verification("native.memberships.verification-status.verified.default"))]
         let replayed = try await replay.purchase(overview: replay.empty)
         XCTAssertTrue(replayed.replayed)
+        XCTAssertEqual(replay.store.finished, ["transaction-1"])
         XCTAssertEqual(replayed.verificationStatus, "verified")
         let replayStored = try replay.outbox.pending(scope: replay.transport.evidenceScope)
             .contains { $0.idempotencyKey == "idem-1" }
@@ -335,6 +350,7 @@ private final class ScriptedTransport: MembershipPurchaseTransport, @unchecked S
 final class MembershipRecordingStore: MembershipStoreAdapter, @unchecked Sendable {
     private(set) var launches: [DecodedJSONValue] = []
     var onLaunch: () throws -> Void = {}
+    private(set) var finished: [String] = []
 
     func purchase(launch: DecodedJSONValue) async throws -> MembershipStorePurchase {
         launches.append(launch)
@@ -343,7 +359,10 @@ final class MembershipRecordingStore: MembershipStoreAdapter, @unchecked Sendabl
             DecodedJSONValue.self,
             from: Data(#"{"signed_transaction_info":"fixture-signed-transaction"}"#.utf8)
         )
-        return MembershipStorePurchase(transactionIdentity: "transaction-\(launches.count)", evidence: evidence)
+        let id = "transaction-\(launches.count)"
+        return MembershipStorePurchase(transactionIdentity: id, evidence: evidence) {
+            self.finished.append(id)
+        }
     }
 }
 

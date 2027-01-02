@@ -174,6 +174,7 @@ public struct MembershipPurchaseSession: Sendable {
         )
         let saved = try outbox.save(body, transaction: purchased.transactionIdentity, scope: transport.evidenceScope)
         let accepted = try await deliver(saved)
+        await purchased.finishAfterAcceptance()
         return try await resolve(accepted, body: saved, sheetRequested: true)
     }
 }
