@@ -75,18 +75,10 @@ final class FollowedListFeed {
                 guard pages.isCurrent(request) else { return }
                 guard session.isCurrent else { throw VouchaError.sessionExpired }
                 try Task.checkCancellation()
-                var seen = Set(pages.items.map(\.id))
-                let rows = page.results.compactMap { ref -> FollowedFeedRow? in
-                    guard seen.insert(ref.id).inserted,
-                          var row = FollowedFeedRow(ref.id, page: page, baseURL: session.client.baseURL)
-                    else { return nil }
-                    if unread.contains(row.entry.entityId) { row.read = false }
-                    return row
-                }
                 let cursor = page.pageInfo.endCursor
                 pages.complete(
                     request,
-                    items: rows,
+                    items: rows(page),
                     endCursor: cursor,
                     hasNextPage: page.pageInfo.hasNextPage && cursor?.isEmpty == false && cursor != request
                         .cursor
@@ -102,6 +94,17 @@ final class FollowedListFeed {
             } else {
                 pages.fail(request, error: error as? VouchaError ?? .api(statusCode: 0, preconditionCode: nil))
             }
+        }
+    }
+
+    private func rows(_ page: FollowedListFeedResponse) -> [FollowedFeedRow] {
+        var seen = Set(pages.items.map(\.id))
+        return page.results.compactMap { ref -> FollowedFeedRow? in
+            guard seen.insert(ref.id).inserted,
+                  var row = FollowedFeedRow(ref.id, page: page, baseURL: session.client.baseURL)
+            else { return nil }
+            if unread.contains(row.entry.entityId) { row.read = false }
+            return row
         }
     }
 
