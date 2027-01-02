@@ -52,6 +52,22 @@ let nativeContentFixtureCoverage: [RegisteredFixture] = experienceProfileFixture
     threadPage("native.comments.descendants.empty-continuation", posts: ["33", "35"].map { threadPrefix + $0 }),
     threadPage("native.comments.descendants.after-filtered-head", posts: ["36", "37"].map { threadPrefix + $0 }),
     threadPage("native.comments.descendants.expand-preview-child", posts: ["37", "38"].map { threadPrefix + $0 }),
+    RegisteredFixture(id: "native.posts.staff-proof.review") {
+        let status = try makeVouchaDecoder().decode(StaffProofStatus.self, from: ApiFixtureLoader.data($0))
+        XCTAssertTrue(status.hasProof)
+        XCTAssertTrue(status.canVerify)
+        XCTAssertFalse(status.legalHold)
+        XCTAssertFalse(status.proofVerified)
+        XCTAssertNil(status.proofRequestedUntil)
+        XCTAssertNotNil(status.proofFacts)
+        XCTAssertEqual(status.proofId, "70000000-0000-7000-8000-000000005544")
+    },
+    RegisteredFixture(id: "native.posts.staff-proof.verify") {
+        XCTAssertTrue(try JSONSerialization.jsonObject(
+            with: ApiFixtureLoader.data($0),
+            options: .fragmentsAllowed
+        ) is NSNull)
+    },
     RegisteredFixture(id: "native.posts.author-proof.requested") {
         let status = try makeVouchaDecoder().decode(AuthorProofStatus.self, from: ApiFixtureLoader.data($0))
         XCTAssertFalse(status.hasProof)

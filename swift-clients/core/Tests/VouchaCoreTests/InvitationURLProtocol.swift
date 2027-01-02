@@ -16,6 +16,12 @@ final class InvitationURLProtocol: URLProtocol, @unchecked Sendable {
 
     private nonisolated(unsafe) static var responseURL: URL?
 
+    private nonisolated(unsafe) static var customHeaders: [String: String]?
+
+    static func setResponseHeaders(_ values: [String: String]) {
+        locked { customHeaders = values }
+    }
+
     static var finalResponseURL: URL? {
         get { locked { responseURL } }
         set { locked { responseURL = newValue } }
@@ -45,6 +51,7 @@ final class InvitationURLProtocol: URLProtocol, @unchecked Sendable {
             requests = []
             headers = []
             responseURL = nil
+            customHeaders = nil
         }
     }
 
@@ -68,7 +75,7 @@ final class InvitationURLProtocol: URLProtocol, @unchecked Sendable {
         }
         let response = HTTPURLResponse(
             url: finalURL, statusCode: status, httpVersion: "HTTP/1.1",
-            headerFields: ["Content-Type": "application/json"]
+            headerFields: Self.locked { Self.customHeaders } ?? ["Content-Type": "application/json"]
         )!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: data)

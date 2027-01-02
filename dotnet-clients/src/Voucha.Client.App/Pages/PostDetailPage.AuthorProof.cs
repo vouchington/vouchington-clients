@@ -11,6 +11,7 @@ public partial class PostDetailPage
   {
     if (!sessionChangedSubscription.IsAttached) return;
     var post = binding.ViewModel.IsRootReadOnly ? null : binding.RootRow?.Post;
+    ShowStaffProof(post);
     if (AuthorProofHost.Content is AuthorProofPanel panel && panel.Matches(post))
     {
       panel.Render();

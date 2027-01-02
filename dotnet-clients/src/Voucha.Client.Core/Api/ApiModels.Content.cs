@@ -87,6 +87,7 @@ public sealed record Post(
   public string? ExperienceTemplateKey { get; init; }
 
   [JsonPropertyName("structured_data")]
+  [JsonConverter(typeof(ExperienceDetailsConverter))]
   public ExperienceDetails? StructuredData { get; init; }
 
   [JsonPropertyName("images")]
