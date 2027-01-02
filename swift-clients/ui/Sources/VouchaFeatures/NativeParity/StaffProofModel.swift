@@ -73,25 +73,21 @@ final class StaffProofModel {
         !busy && mayVerify && !needsRefresh && saved == token
     }
 
-    #if os(macOS)
-        private(set) var preview: StaffProofPreview?
+    private(set) var preview: StaffProofPreview?
 
-        func openPreview() async {
-            await download { preview = try StaffProofPreview(data: $0) }
-        }
+    func openPreview() async {
+        await download { preview = try StaffProofPreview(data: $0) }
+    }
 
-        func selectPage(_ page: Int) {
-            guard current, preview?.show(page) != true else { return }
-            clearReview()
-            failure = .sharedProofLoadFailed
-        }
-    #endif
+    func selectPage(_ page: Int) {
+        guard current, preview?.show(page) != true else { return }
+        clearReview()
+        failure = .sharedProofLoadFailed
+    }
 
     private func clearReview() {
         saved = nil
-        #if os(macOS)
-            preview = nil
-        #endif
+        preview = nil
     }
 
     func close() {

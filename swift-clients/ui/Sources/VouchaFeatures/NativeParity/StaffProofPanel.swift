@@ -11,6 +11,14 @@ struct StaffProofPanel: View {
     @State
     private var choosingFolder = false
 
+    private var previewOnly: Bool {
+        #if os(iOS) && !targetEnvironment(macCatalyst)
+            ProcessInfo.processInfo.isiOSAppOnMac
+        #else
+            true
+        #endif
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             if let failure = model.failure {
@@ -28,7 +36,7 @@ struct StaffProofPanel: View {
                         parameters: ["rating": UiMessages.number(rating.rating, locale: locale)], locale: locale
                     ))
                 }
-                #if os(macOS)
+                if previewOnly {
                     Button(UiMessages.string(.nativeSwiftMarkdownEditorPreview, locale: locale)) {
                         Task { await model.openPreview() }
                     }
@@ -45,9 +53,9 @@ struct StaffProofPanel: View {
                             }
                         }
                     }
-                #else
+                } else {
                     Button(UiMessages.string(.sharedProofDownload, locale: locale)) { choosingFolder = true }
-                #endif
+                }
                 if model.mayVerify {
                     Button(UiMessages.string(.sharedProofVerify, locale: locale)) {
                         Task { await model.verify() }
@@ -65,9 +73,9 @@ struct StaffProofPanel: View {
         .disabled(model.busy || choosingFolder)
         .task { await model.load() }
         .onDisappear { model.close() }
-        #if !os(macOS)
+        #if os(iOS) && !targetEnvironment(macCatalyst)
             .fileImporter(isPresented: $choosingFolder, allowedContentTypes: [.folder]) { result in
-                guard case let .success(folder) = result else { return }
+                guard !previewOnly, case let .success(folder) = result else { return }
                 Task {
                     await model.download { bytes in
                         guard folder.startAccessingSecurityScopedResource()
@@ -80,7 +88,7 @@ struct StaffProofPanel: View {
         #endif
     }
 
-    #if !os(macOS)
+    #if os(iOS) && !targetEnvironment(macCatalyst)
         static func save(_ data: Data, to directory: URL) throws {
             let type: UTType = if data.starts(with: "%PDF-".utf8) {
                 .pdf
