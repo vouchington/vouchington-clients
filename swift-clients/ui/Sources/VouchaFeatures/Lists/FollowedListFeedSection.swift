@@ -23,8 +23,6 @@ struct FollowedListFeedSection: View {
     @State
     private var expanded = false
     @State
-    private var inline = false
-    @State
     private var showing: FollowedListEntry?
     @State
     private var feed: FollowedListFeed
@@ -38,7 +36,8 @@ struct FollowedListFeedSection: View {
     var body: some View {
         DisclosureGroup(isExpanded: $expanded) {
             if expanded, feed.session.isCurrent {
-                content.task(id: lists.feedVersion) { await feed.reload() }
+                FollowedListFeedRows(feed: feed, showList: { showing = $0 }, navigate: navigate)
+                    .task(id: lists.feedVersion) { await feed.reload() }
             }
         } label: {
             Label(
@@ -59,12 +58,23 @@ struct FollowedListFeedSection: View {
         }
     }
 
-    private var content: some View {
+}
+
+struct FollowedListFeedRows: View {
+    @Environment(\.locale)
+    private var locale
+    @State
+    private var inline = false
+    let feed: FollowedListFeed
+    let showList: (FollowedListEntry) -> Void
+    let navigate: (String) -> Void
+
+    var body: some View {
         let pages = feed.pages
         return LazyVStack(alignment: .leading, spacing: Spacing.sm) {
             Toggle(UiMessages.string(.sharedNewsReadingViewInline, locale: locale), isOn: $inline)
             ForEach(pages.items) { row in
-                Button { showing = row.entry } label: { Text(verbatim: row.entry.listName) }
+                Button { showList(row.entry) } label: { Text(verbatim: row.entry.listName) }
                 Button { navigate(row.entry.path) } label: { card(row) }
                     .buttonStyle(.plain)
                 if inline, case let .article(item) = row.content {

@@ -36,7 +36,12 @@ struct FollowedFeedRow: Identifiable {
         case .post:
             guard NativeRouteCatalogPatterns.postTypes.contains(where: { entry.path == "/\($0)/\(key)" }),
                   let post = page.posts[key], post.id == key else { return nil }
-            content = .post(post)
+            content = .post(post.hydrated(
+                renderedHtml: nil,
+                metrics: page.postsMetrics[key],
+                election: page.postElections[key] ?? post.election,
+                voteChoice: page.electionVotes[key]?.choice
+            ))
         }
     }
 }

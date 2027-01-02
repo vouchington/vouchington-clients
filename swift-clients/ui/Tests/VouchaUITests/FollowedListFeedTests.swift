@@ -1,4 +1,7 @@
 import Foundation
+import SwiftUI
+import ViewInspector
+import VouchaDesignSystem
 @testable import VouchaFeatures
 import VouchaModels
 import XCTest
@@ -29,6 +32,16 @@ final class FollowedListFeedTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(feed.pages.items.count, 1)
         XCTAssertEqual(row.entry.listName, "Reading")
         XCTAssertTrue(row.read)
+        var listId: String?
+        var opened: String?
+        let view = FollowedListFeedRows(feed: feed, showList: { listId = $0.listId }, navigate: { opened = $0 })
+        try view.inspect().find(button: "Reading").tap()
+        XCTAssertEqual(listId, row.entry.listId)
+        XCTAssertNil(opened)
+        let card = try view.inspect().find(RssFeedItemCard.self)
+        try card.find(ViewType.Button.self, relation: .parent).tap()
+        XCTAssertEqual(opened, row.entry.path)
+        XCTAssertNoThrow(try view.inspect().find(button: "Mark unread"))
         XCTAssertFalse(feed.pages.hasMore)
         guard case let .article(article) = row.content else { return XCTFail("Missing article") }
         XCTAssertEqual(article.data?.title, "Saved article")
@@ -42,6 +55,36 @@ final class FollowedListFeedTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.last?.path, unread)
         XCTAssertTrue(feed.failures.isEmpty)
         XCTAssertEqual(feed.pages.items.first?.read, false)
+        XCTAssertThrowsError(try view.inspect().find(button: "Mark unread"))
+    }
+
+    func testPostUsesMetricsElectionAndViewerVoteFromItsOwnSidecars() async throws {
+        let feed = try makeFeed()
+        let data = ApiFixtureLoader.data("native.followed-list-feed.default")
+        var page = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        var entries = try XCTUnwrap(page["list_items"] as? [String: [String: Any]])
+        let id = try XCTUnwrap(entries.keys.first)
+        entries[id]?["item_type"] = "post"
+        entries[id]?["entity_id"] = "p1"
+        entries[id]?["path"] = "/discussion/p1"
+        page["list_items"] = entries
+        let detail = ApiFixtureLoader.data("native.comments.post-detail.default")
+        let envelope = try XCTUnwrap(JSONSerialization.jsonObject(with: detail) as? [String: Any])
+        var post = try XCTUnwrap(envelope["post"] as? [String: Any])
+        post["id"] = "p1"
+        page["posts"] = ["p1": post]
+        page["posts_metrics"] = ["p1": ["count": ["descendants": 4, "children": 2]]]
+        page["post_elections"] = ["p1": ["votes_score_net": 3, "votes_count_up": 4, "votes_count_down": 1]]
+        page["election_votes"] = ["p1": ["__entity_type": "election_vote", "choice": "like"]]
+        CannedFeedURLProtocol.handlers[path] = try (JSONSerialization.data(withJSONObject: page), 200)
+        await feed.reload()
+        guard case let .post(post) = feed.pages.items.first?.content else { return XCTFail("Missing post") }
+        let view = FollowedListFeedRows(feed: feed, showList: { _ in }, navigate: { _ in })
+        let card = try view.inspect().find(PostCard.self).actualView()
+        XCTAssertEqual(card.post.id, post.id)
+        XCTAssertEqual(post.metrics?.count.descendants, 4)
+        XCTAssertEqual(post.election?.votesCountUp, 4)
+        XCTAssertEqual(post.election?.myVote, .like)
     }
 
     func testUnreadRequiresSameViewerAndReloadRecoversFromFailure() async throws {
