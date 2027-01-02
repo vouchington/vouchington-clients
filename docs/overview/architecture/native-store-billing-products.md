@@ -31,7 +31,7 @@ Play's target API policy, updated 16 October 2026, requires new apps and app upd
 Android 16 (API 36) from 31 August 2026. A granted extension runs only to 1 November 2026. This app
 sets `targetSdk` from the Skip compile SDK. #89 stops if that SDK is below 35, and it does not submit
 a Play build while the compile and target SDK are below 36 unless a granted extension is in force.
-The Android billing dependency is `com.android.billingclient:billing-ktx:9.1.0`, added only in the
+The Android billing dependency is `com.android.billingclient:billing:9.1.0`, added only in the
 Android app module. The app does not call the Billing Choice or external-payment APIs added in 9.1.0.
 
 ## Product and SKU presentation
