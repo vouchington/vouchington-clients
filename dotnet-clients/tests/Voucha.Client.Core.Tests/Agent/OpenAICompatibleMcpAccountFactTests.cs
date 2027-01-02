@@ -13,6 +13,9 @@ public sealed partial class MemberMcpSessionTests
   [
     "native.mcp.read-reference-data.countries",
     "native.mcp.read-reference-data.currencies",
+    "native.mcp.read-my-notifications.unread-empty",
+    "native.mcp.read-my-notifications.unread-exact",
+    "native.mcp.read-my-notifications.unread-capped",
     "native.mcp.get-my-financial-profile.null",
     "native.mcp.get-my-financial-profile.populated",
     "native.mcp.manage-bookmark.set",

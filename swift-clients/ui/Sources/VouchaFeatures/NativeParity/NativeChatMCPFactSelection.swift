@@ -23,6 +23,7 @@ extension NativeChatMCPFact {
         tool name: String, option: DecodedJSONValue?, arguments: DecodedJSONValue?, content: DecodedJSONValue
     ) -> Self? {
         switch (name, option) {
+        case ("read_my_notifications", .string("unread")): unread(content)
         case ("read_posts", .string("search")): makePostSearch(content)
         case ("read_posts", .string("details")): makePostDetails(content)
         case ("read_rss_feed_item", .string("list")): makeRssItemList(content)

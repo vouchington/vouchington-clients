@@ -29,6 +29,7 @@ public sealed record McpFactReceipt(string AccountId, string CallId, McpResultFa
       ("read_my_profile", "links") => McpProfileFacts.Links(structuredContent),
       ("read_reference_data", "countries") => McpReferenceFact.Read(structuredContent, countries: true),
       ("read_reference_data", "currencies") => McpReferenceFact.Read(structuredContent, countries: false),
+      ("read_my_notifications", "unread") => McpUnreadFact.Read(structuredContent),
       ("read_posts", "search") => McpContentFacts.PostSearch(structuredContent),
       ("read_posts", "details") => McpContentFacts.PostDetails(structuredContent),
       ("read_rss_feed_item", "list") => McpContentFacts.RssList(structuredContent),
