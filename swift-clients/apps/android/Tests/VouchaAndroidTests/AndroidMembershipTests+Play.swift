@@ -38,12 +38,12 @@ extension AndroidMembershipTests {
                 XCTAssertTrue(model.restoring)
                 XCTAssertEqual(model.plan, .nativeSwiftPresentationValuesPlus)
                 signal.finish()
-            }) { result in
+            }, verify: { result in
                 if result.verification.id == "pending" {
                     for await _ in gate {}
                 }
                 return true
-            }
+            })
             XCTAssertTrue(success)
             return .nativeMembershipRestoreSubmitted
         }
