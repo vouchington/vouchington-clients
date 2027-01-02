@@ -17,6 +17,7 @@ public sealed partial class ListsViewModelTests
   public async Task FeedOffersStaffConfirmationAndKeepsTheOriginalReadRetryTime()
   {
     using var handler = new RecordingHandler([
+      new("{}"),
       new("""{"code":"STAFF_MFA_REQUIRED"}""", HttpStatusCode.Forbidden),
       new(SavedFeed),
       new("""{"retry_after_seconds":120}""", HttpStatusCode.TooManyRequests),
@@ -55,7 +56,7 @@ public sealed partial class ListsViewModelTests
         "posts":{"p":{"id":"p","post_type":"comment","root_post_id":"r","markdown":"Text"}},
         "rss_feed_items":{},"page_info":{"has_next_page":false}}
         """;
-    using var handler = new RecordingHandler(page);
+    using var handler = new RecordingHandler([new("{}"), new(page)]);
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
     using var model = new ListsViewModel(new VouchaApiClient(http));
     var session = new ListSession();
@@ -71,9 +72,10 @@ public sealed partial class ListsViewModelTests
   [Fact]
   public async Task FeedBoundsEmptyContinuationRetriesAndHonorsBookmarkOverEntry()
   {
-    using var handler = new RecordingHandler(Enumerable.Range(1, 5)
+    using var handler = new RecordingHandler(Enumerable.Range(1, 2)
         .Select(i => new RecordedResponse(Empty.Replace("opaque/+", "p/" + i, StringComparison.Ordinal)
             .Replace("\"lists\":{}", "\"list_items\":{},\"posts\":{},\"rss_feed_items\":{},\"bookmarks\":{}", StringComparison.Ordinal)))
+        .Prepend(new("""{"reader":{"empty_page_limit":2,"compact_page_size":19,"inline_page_size":8}}"""))
         .Append(new("", HttpStatusCode.ServiceUnavailable))
         .Append(new(SavedFeed.Replace("\"read\": true", "\"read\": false", StringComparison.Ordinal))));
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
@@ -81,21 +83,23 @@ public sealed partial class ListsViewModelTests
     var session = new ListSession();
     var feed = model.CreateFollows(session, session.Current)!.OpenFeed()!;
     await feed.LoadAsync();
-    Assert.Equal(5, handler.Requests.Count);
+    Assert.Equal(3, handler.Requests.Count);
+    Assert.Equal("/api/v1/content-limits", handler.Requests[0].PathAndQuery);
+    Assert.Equal("/api/v1/lists/feed?limit=19", handler.Requests[1].PathAndQuery);
     Assert.Empty(feed.Rows);
     Assert.True(feed.HasMore);
-    await feed.LoadAsync();
+    await feed.LoadAsync(inline: true);
     Assert.NotNull(feed.LoadError);
-    await feed.LoadAsync();
+    await feed.LoadAsync(inline: true);
     Assert.Null(feed.LoadError);
     Assert.False(feed.HasMore);
-    Assert.Equal("/api/v1/lists/feed?after=p%2F5", handler.Requests[^1].PathAndQuery);
+    Assert.Equal("/api/v1/lists/feed?after=p%2F2&limit=8", handler.Requests[^1].PathAndQuery);
     Assert.Equal(handler.Requests[^2].PathAndQuery, handler.Requests[^1].PathAndQuery);
     var row = Assert.Single(feed.Rows);
     Assert.False(feed.IsRead(row));
     Assert.Equal("voucha://news/?rss_item=item-1", row.Target.AbsoluteUri);
     await feed.MarkUnreadAsync(row);
-    Assert.Equal(7, handler.Requests.Count);
+    Assert.Equal(5, handler.Requests.Count);
   }
 
   [Fact]
@@ -113,7 +117,7 @@ public sealed partial class ListsViewModelTests
         "election_votes":{"p":{"entity_id":"p","user_id":"reader","choice":"like"}},
         "page_info":{"has_next_page":false}}
         """;
-    using var handler = new RecordingHandler([new(page), new("", HttpStatusCode.TooManyRequests), new("", HttpStatusCode.NoContent)]);
+    using var handler = new RecordingHandler([new("{}"), new(page), new("", HttpStatusCode.TooManyRequests), new("", HttpStatusCode.NoContent)]);
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
     using var model = new ListsViewModel(new VouchaApiClient(http));
     var session = new ListSession();
@@ -153,7 +157,7 @@ public sealed partial class ListsViewModelTests
         "bookmarks":{"q":{"hide":true}},"page_info":{"has_next_page":false}}
         """;
     using var handler = new RecordingHandler([
-        new(SavedFeed.Replace("\"end_cursor\": null", "\"end_cursor\": \"more\"", StringComparison.Ordinal)
+        new("{}"), new(SavedFeed.Replace("\"end_cursor\": null", "\"end_cursor\": \"more\"", StringComparison.Ordinal)
             .Replace("\"has_next_page\": false", "\"has_next_page\": true", StringComparison.Ordinal)), new(page)]);
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
     using var model = new ListsViewModel(new VouchaApiClient(http));
@@ -195,6 +199,8 @@ public sealed partial class ListsViewModelTests
     public List<string> Deletes { get; } = [];
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
+      if (request.RequestUri!.AbsolutePath == "/api/v1/content-limits")
+        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{}") });
       Assert.Equal("reader", Assert.Single(request.Headers.GetValues("X-Expected-Viewer-Id")));
       var path = request.RequestUri!.AbsolutePath;
       if (request.Method == HttpMethod.Get)
