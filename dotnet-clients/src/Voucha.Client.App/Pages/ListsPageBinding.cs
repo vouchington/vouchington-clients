@@ -67,6 +67,7 @@ public sealed class ListsPageBinding : BindableObject
 
       OnPropertyChanged(nameof(HasMoreLists));
       OnPropertyChanged(nameof(HasMoreItems));
+      OnPropertyChanged(nameof(ShowEmptyItems));
       OnPropertyChanged(nameof(IsLoadingListPage));
       OnPropertyChanged(nameof(IsLoadingItemPage));
       OnPropertyChanged(nameof(HasListPaginationError));
@@ -182,6 +183,7 @@ public sealed class ListsPageBinding : BindableObject
 
   public bool HasMoreLists => viewModel.HasMoreLists;
   public bool HasMoreItems => viewModel.HasMoreItems;
+  public bool ShowEmptyItems => HasSelectedList && Items.Count == 0 && !HasMoreItems && !IsLoadingItemPage && !HasItemPaginationError;
   public bool IsLoadingListPage => viewModel.IsLoadingListPage;
   public bool IsLoadingItemPage => viewModel.IsLoadingItemPage;
   public bool HasListPaginationError => viewModel.HasListPaginationError;

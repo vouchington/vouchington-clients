@@ -22,6 +22,35 @@ final class SavedLabelsPresentationTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertFalse(response.pageInfo.hasNextPage)
     }
 
+    func testRejectedAuthorCardPreservesReasonAndLanguagesAndOmitsDeletedBody() throws {
+        var page = try XCTUnwrap(JSONSerialization.jsonObject(
+            with: ApiFixtureLoader.data("native.list-items.default")
+        ) as? [String: Any])
+        var posts = try XCTUnwrap(page["posts"] as? [String: [String: Any]])
+        posts["post-1"]?["clearance_status"] = "rejected"
+        posts["post-1"]?["clearance_reason"] = "Review reason"
+        posts["post-1"]?["declared_language"] = "fr"
+        posts["post-1"]?["lingua_rs_detected_language"] = "it"
+        func source() throws -> ReadingCard? {
+            page["posts"] = posts
+            let response = try decoder().decode(
+                ListItemsResponse.self, from: JSONSerialization.data(withJSONObject: page)
+            )
+            return response.listItems["list-item-2"]?.card
+        }
+        let row = try ReadingCardView(
+            card: XCTUnwrap(source()), mode: .inline, client: makeClient(), viewerId: "user-1",
+            hideDownCount: true, isStaffViewer: false
+        )
+        let post = try row.inspect().find(PostCard.self).actualView().post
+        XCTAssertEqual(post.contentPresentation(viewerId: "user-1"), .removedForAuthor)
+        XCTAssertEqual(post.clearanceReason, "Review reason")
+        XCTAssertEqual(post.declaredLanguage, "fr")
+        XCTAssertEqual(post.linguaRsDetectedLanguage, "it")
+        posts["post-1"]?["deleted_at"] = "2026-05-12T10:00:00Z"
+        XCTAssertNil(try source())
+    }
+
     func testListReaderRendersCardsAndOnlyShowsTheFullArticleInline() throws {
         let client = try makeClient()
         let response = try decoder().decode(

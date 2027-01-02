@@ -145,7 +145,15 @@
                 RemainingItemsThreshold="2"
                 RemainingItemsThresholdReached="OnItemsThresholdReached">
                 <CollectionView.EmptyView>
-                    <Label Text="{DynamicResource native.dotnet.lists.emptyItems}" Style="{StaticResource Body}" />
+                    <VerticalStackLayout x:Name="EmptyItems" Spacing="8">
+                        <Label IsVisible="{Binding ShowEmptyItems}" Text="{DynamicResource native.dotnet.lists.emptyItems}" Style="{StaticResource Body}" />
+                        <controls:HybridPaginationControl
+                            PaginationId="list-items-empty"
+                            HasMore="{Binding HasMoreItems}"
+                            IsLoading="{Binding IsLoadingItemPage}"
+                            HasError="{Binding HasItemPaginationError}"
+                            LoadNextPageRequested="OnLoadMoreItemsRequested" />
+                    </VerticalStackLayout>
                 </CollectionView.EmptyView>
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="lists:ListItemRow">

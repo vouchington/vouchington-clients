@@ -33,7 +33,7 @@ public enum ReadingCard: Sendable {
         let vote = page.electionVotes?[id]?.choice
         switch type {
         case .post:
-            guard let post = page.posts?[id], post.id == id else { return nil }
+            guard let post = page.posts?[id], post.id == id, post.deletedAt == nil else { return nil }
             self = .post(post, page.postsMetrics?[id], page.postElections?[id], vote)
         case .rssFeedItem:
             guard let item = page.rssFeedItems?[id], item.id == id else { return nil }

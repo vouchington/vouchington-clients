@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.Json.Nodes;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Dispatching;
+using Voucha.Client.App.Controls;
 using Voucha.Client.App.Pages;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core;
@@ -224,6 +225,34 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     InvokeLifecycle(page, "OnAppearing");
     Assert.True(Assert.Single(Assert.IsAssignableFrom<IReadOnlyList<CommunityBrowseRow>>(
         collection.ItemsSource), row => row.Id == "community-1-mcp").HasStaffChannel);
+  }
+
+  [Fact]
+  public async Task ListEmptyViewContinuesPastHiddenItemsUntilTerminalPage()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    InstallPageStyles();
+    var items = JsonNode.Parse(Fixture("native.list-items.default"))!;
+    items["bookmarks"] = JsonNode.Parse("""{"post-1":{"hide":true},"item-1":{"hide":true}}""");
+    var last = items.ToJsonString();
+    items["page_info"] = JsonNode.Parse("""{"end_cursor":"more","has_next_page":true}""");
+    using var model = new ListsViewModel(Client(Fixture("native.lists.default"), items.ToJsonString(), last));
+    var page = new ListsPage(model, new MutableStaffSessionStore());
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+    var collection = Assert.Single(VisualTreeElements.Descendants<CollectionView>(page), view =>
+        view.ItemsSource is IReadOnlyList<ListItemRow>);
+    var empty = Assert.IsType<VerticalStackLayout>(collection.EmptyView);
+    var label = Assert.IsType<Label>(empty.Children[0]);
+    var control = Assert.IsType<HybridPaginationControl>(empty.Children[1]);
+    Assert.Empty(model.Items);
+    Assert.False(label.IsVisible);
+    Assert.True(control.HasMore);
+
+    Assert.Single(VisualTreeElements.Descendants<Button>(control)).SendClicked();
+
+    await PageTestWait.WaitUntilAsync(() => label.IsVisible);
+    Assert.False(control.HasMore);
+    Assert.Empty(model.Items);
   }
 
   [Fact]
