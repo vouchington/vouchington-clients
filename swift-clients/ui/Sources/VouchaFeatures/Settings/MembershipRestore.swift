@@ -14,6 +14,7 @@ public struct MembershipRestore: Sendable {
 
     let run: Run
 
+    // periphery:ignore - AppleMembershipRestore constructs this in the iOS app outside the macOS index.
     public init(run: @escaping Run) {
         self.run = run
     }
