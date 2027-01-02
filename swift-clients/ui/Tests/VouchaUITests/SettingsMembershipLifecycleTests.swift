@@ -27,19 +27,20 @@ final class SettingsMembershipLifecycleTests: NativeRouteSurfaceViewModelTestCas
         XCTAssertTrue(lines.contains("competing_direct_source"))
         XCTAssertTrue(lines.contains("wrong_account"))
         XCTAssertTrue(lines.contains("2027-01-01T00:00:00.000Z"))
+        XCTAssertTrue(viewModel.canManageAppleSubscriptions)
+        XCTAssertFalse(lines.contains("apple_subscriptions"))
+        let section = SettingsSurface(viewModel: viewModel).membershipSection
         #if os(macOS)
-            XCTAssertFalse(lines.contains("apple_subscriptions"))
-            let section = SettingsSurface(viewModel: viewModel).membershipSection
             let link = try section.inspect().find(ViewType.Link.self)
             XCTAssertEqual(try link.url().absoluteString, "https://apps.apple.com/account/subscriptions")
         #else
-            XCTAssertTrue(lines.contains("apple_subscriptions"))
+            XCTAssertNoThrow(try section.inspect().find(button: "Manage"))
         #endif
         XCTAssertFalse(lines.contains("http"))
         XCTAssertFalse(lines.contains("500"))
 
         viewModel.noteMembershipOverviewStale()
-        XCTAssertNil(viewModel.appleSubscriptionManagementURL)
+        XCTAssertFalse(viewModel.canManageAppleSubscriptions)
         XCTAssertEqual(
             viewModel.membershipLifecycleLineTexts.first,
             "Native purchase and billing management are not available yet."
@@ -81,7 +82,7 @@ final class SettingsMembershipLifecycleTests: NativeRouteSurfaceViewModelTestCas
             let model = try SettingsViewModel(client: makeClient())
             await model.load()
             XCTAssertEqual(model.membershipOverview?.management?.provider, provider)
-            XCTAssertNil(model.appleSubscriptionManagementURL)
+            XCTAssertFalse(model.canManageAppleSubscriptions)
         }
     }
 
