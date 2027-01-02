@@ -194,6 +194,11 @@ let nativeListMessageCoverage: [RegisteredFixture] = [
     RegisteredFixture(id: "native.comments.ancestors.permalink") {
         try assertFixtureCoversDTO($0, as: DecodedJSONValue.self)
     },
+    RegisteredFixture(id: "native.followed-list-feed.default") {
+        try assertFixtureCoversDTO(
+            $0, as: FollowedListFeedResponse.self
+        )
+    },
     RegisteredFixture(id: "native.lists.default") {
         try assertFixtureCoversDTO(
             $0,

@@ -178,7 +178,8 @@ public sealed partial class ApiFixtureEndpointCoverageTests
             ApiFixtureLoader.RouteParameterValue("native.moderation.appeals.update.default", "id"),
             publicResponse: "We reviewed your appeal and reduced the action."),
         ["native.moderation.appeals.approval.default"] = VouchaApiEndpoints.AppealApproval(
-            ApiFixtureLoader.RouteParameterValue("native.moderation.appeals.approval.default", "id")),
+            ApiFixtureLoader.RouteParameterValue("native.moderation.appeals.approval.default", "id"),
+            "We reviewed your appeal and reduced the action."),
         ["native.moderation.appeals.delivery.default"] = VouchaApiEndpoints.AppealDelivery(
             ApiFixtureLoader.RouteParameterValue("native.moderation.appeals.delivery.default", "id")),
         ["native.moderation.appeals.resolution.accept"] = VouchaApiEndpoints.AppealResolution(
@@ -286,6 +287,7 @@ public sealed partial class ApiFixtureEndpointCoverageTests
             VouchaApiEndpoints.UserCommunities("user-abc", "proxy-following"),
         ["native.lists-containing.default"] = VouchaApiEndpoints.ListsContaining("rss_feed_item", "item-1"),
         ["native.list-import.default"] = VouchaApiEndpoints.ImportCommunityList("list-1", ImportCommunityListFixtureBody()),
+        ["native.followed-list-feed.default"] = VouchaApiEndpoints.FollowedListFeed(),
         ["native.lists.default"] = VouchaApiEndpoints.Lists(),
         ["native.list-items.default"] = VouchaApiEndpoints.ListItems("list-1"),
         ["native.landing-pages.default"] = VouchaApiEndpoints.MyLandingPages(),

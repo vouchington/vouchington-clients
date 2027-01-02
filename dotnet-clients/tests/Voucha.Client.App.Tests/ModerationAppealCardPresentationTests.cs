@@ -389,7 +389,7 @@ public sealed class ModerationAppealCardPresentationTests
         throw new NotSupportedException();
 
     public Task<ModerationAppealResponse> ApproveAsync(
-        string id, CancellationToken cancellationToken = default) =>
+        string id, string publicResponse, CancellationToken cancellationToken = default) =>
         throw new NotSupportedException();
 
     public Task<ModerationAppealResponse> DeliverAsync(

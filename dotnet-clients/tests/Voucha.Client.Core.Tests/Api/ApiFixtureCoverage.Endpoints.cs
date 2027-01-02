@@ -167,7 +167,8 @@ internal static partial class ApiFixtureCoverage
             ApiFixtureLoader.RouteParameterValue("native.moderation.appeals.update.default", "id"),
             publicResponse: "We reviewed your appeal and reduced the action."),
         ["native.moderation.appeals.approval.default"] = VouchaApiEndpoints.AppealApproval(
-            ApiFixtureLoader.RouteParameterValue("native.moderation.appeals.approval.default", "id")),
+            ApiFixtureLoader.RouteParameterValue("native.moderation.appeals.approval.default", "id"),
+            "We reviewed your appeal and reduced the action."),
         ["native.moderation.appeals.delivery.default"] = VouchaApiEndpoints.AppealDelivery(
             ApiFixtureLoader.RouteParameterValue("native.moderation.appeals.delivery.default", "id")),
         ["native.moderation.appeals.resolution.accept"] = VouchaApiEndpoints.AppealResolution(
@@ -348,6 +349,7 @@ internal static partial class ApiFixtureCoverage
         ["swift.integration.rss-feed-items.audio"] = VouchaApiEndpoints.RssFeedItems(mediaType: "audio"),
         ["swift.podcast-playback-position.default"] = VouchaApiEndpoints.PodcastPlaybackPosition("episode-1"),
         ["swift.podcast-episode-chapters.default"] = VouchaApiEndpoints.PodcastEpisodeChapters("episode-1"),
+        ["native.followed-list-feed.default"] = VouchaApiEndpoints.FollowedListFeed(),
         ["native.lists.default"] = VouchaApiEndpoints.Lists(),
         ["native.list-items.default"] = VouchaApiEndpoints.ListItems("list-1"),
         ["native.lists-containing.default"] = VouchaApiEndpoints.ListsContaining("rss_feed_item", "item-1"),

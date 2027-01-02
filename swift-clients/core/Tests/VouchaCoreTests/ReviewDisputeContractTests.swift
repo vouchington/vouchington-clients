@@ -56,9 +56,10 @@ final class ReviewDisputeContractTests: XCTestCase {
             ]
         )
         assertEndpoint(
-            Endpoint.disputeApproval(id: id),
+            Endpoint.disputeApproval(id: id, publicResponse: "  Exact response  "),
             method: .POST,
-            path: "/api/v1/disputes/dispute-1/approval"
+            path: "/api/v1/disputes/dispute-1/approval",
+            body: ["public_response": "  Exact response  "]
         )
         assertEndpoint(
             Endpoint.disputeDelivery(id: id),

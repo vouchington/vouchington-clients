@@ -114,8 +114,8 @@ public sealed class ApiModerationService(VouchaApiClient client)
   public Task<ModerationAppealResponse> UpdatePublicResponseAsync(string id, string publicResponse, CancellationToken cancellationToken = default) =>
       client.UpdateAppealPublicResponseAsync(id, publicResponse, cancellationToken);
 
-  public Task<ModerationAppealResponse> ApproveAsync(string id, CancellationToken cancellationToken = default) =>
-      client.ApproveAppealAsync(id, cancellationToken);
+  public Task<ModerationAppealResponse> ApproveAsync(string id, string publicResponse, CancellationToken cancellationToken = default) =>
+      client.ApproveAppealAsync(id, publicResponse, cancellationToken);
 
   public Task<ModerationAppealResponse> DeliverAsync(string id, CancellationToken cancellationToken = default) =>
       client.DeliverAppealAsync(id, cancellationToken);
@@ -146,8 +146,9 @@ public sealed class ApiModerationService(VouchaApiClient client)
 
   Task<ModerationDisputeResponse> IModerationDisputesService.ApproveAsync(
       string id,
+      string publicResponse,
       CancellationToken cancellationToken) =>
-      client.ApproveDisputeAsync(id, cancellationToken);
+      client.ApproveDisputeAsync(id, publicResponse, cancellationToken);
 
   Task<ModerationDisputeResponse> IModerationDisputesService.DeliverAsync(
       string id,

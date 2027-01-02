@@ -24,7 +24,7 @@ public sealed partial class VouchaApiClientTests
 
     await client.FetchDisputeAsync("dispute-1", token);
     await client.UpdateDisputeAsync("dispute-1", "Public response", "Internal notes", token);
-    await client.ApproveDisputeAsync("dispute-1", token);
+    await client.ApproveDisputeAsync("dispute-1", "  Exact response  ", token);
     await client.DeliverDisputeAsync("dispute-1", token);
     await client.ResolveDisputeAsync(
         "dispute-1",
@@ -43,6 +43,7 @@ public sealed partial class VouchaApiClientTests
         """{"public_response":"Public response","internal_notes":"Internal notes"}""",
         handler.Requests[1].Body);
     Assert.Equal("/api/v1/disputes/dispute-1/approval", handler.Requests[2].PathAndQuery);
+    Assert.Equal("""{"public_response":"  Exact response  "}""", handler.Requests[2].Body);
     Assert.Equal("/api/v1/disputes/dispute-1/delivery", handler.Requests[3].PathAndQuery);
     Assert.Equal(
         """{"action":"annotate"}""",

@@ -19,7 +19,7 @@ public interface IModerationAppealsService
 
   Task<ModerationAppealResponse> UpdatePublicResponseAsync(string id, string publicResponse, CancellationToken cancellationToken = default);
 
-  Task<ModerationAppealResponse> ApproveAsync(string id, CancellationToken cancellationToken = default);
+  Task<ModerationAppealResponse> ApproveAsync(string id, string publicResponse, CancellationToken cancellationToken = default);
 
   Task<ModerationAppealResponse> DeliverAsync(string id, CancellationToken cancellationToken = default);
 

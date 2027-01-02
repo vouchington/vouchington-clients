@@ -23,8 +23,11 @@ public static partial class VouchaApiEndpoints
     };
   }
 
-  public static ApiRequest DisputeApproval(string id) =>
-      new(HttpMethod.Post, $"/api/v1/disputes/{Path(id)}/approval");
+  public static ApiRequest DisputeApproval(string id, string publicResponse) =>
+      new(HttpMethod.Post, $"/api/v1/disputes/{Path(id)}/approval")
+      {
+        Body = new UpdateDisputeBody(publicResponse, null),
+      };
 
   public static ApiRequest DisputeDelivery(string id) =>
       new(HttpMethod.Post, $"/api/v1/disputes/{Path(id)}/delivery");

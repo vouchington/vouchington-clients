@@ -104,8 +104,12 @@ public extension Endpoint {
         )
     }
 
-    static func appealApproval(id: String) -> Endpoint {
-        Endpoint(.POST, path: "/api/v1/appeals/\(pathSegment(id))/approval")
+    static func appealApproval(id: String, publicResponse: String) -> Endpoint {
+        Endpoint(
+            .POST,
+            path: "/api/v1/appeals/\(pathSegment(id))/approval",
+            body: UpdateModerationAppealDraftBody(publicResponse: publicResponse, internalNotes: nil)
+        )
     }
 
     static func appealDelivery(id: String) -> Endpoint {

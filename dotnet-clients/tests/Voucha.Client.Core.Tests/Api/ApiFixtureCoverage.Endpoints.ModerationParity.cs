@@ -39,7 +39,8 @@ internal static partial class ApiFixtureCoverage
         "We reviewed your dispute.",
         "Reviewed against the content policy.");
     registry["native.moderation.disputes.approval.default"] = VouchaApiEndpoints.DisputeApproval(
-        Id("native.moderation.disputes.approval.default"));
+        Id("native.moderation.disputes.approval.default"),
+        "We reviewed your dispute.");
     registry["native.moderation.disputes.delivery.default"] = VouchaApiEndpoints.DisputeDelivery(
         Id("native.moderation.disputes.delivery.default"));
     registry["native.moderation.disputes.resolution.remove"] = VouchaApiEndpoints.DisputeResolution(

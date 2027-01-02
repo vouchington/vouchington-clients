@@ -30,7 +30,9 @@ extension ModerationAppealsViewModel {
                 )
                 replace(with: saved.appeal)
             }
-            let approved: ModerationAppealEnvelope = try await client.send(.appealApproval(id: appeal.id))
+            let approved: ModerationAppealEnvelope = try await client.send(
+                .appealApproval(id: appeal.id, publicResponse: draft)
+            )
             replace(with: approved.appeal)
         }
     }

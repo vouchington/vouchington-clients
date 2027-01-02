@@ -53,6 +53,21 @@ public sealed class ApiModerationExposureServiceTests
     Assert.Null(request.Body);
   }
 
+  [Fact]
+  public async Task ForwardsReviewedDisputeTextWithoutNormalizingIt()
+  {
+    var (service, handler) = Create("native.moderation.disputes.approval.default");
+    IModerationDisputesService disputes = service;
+    var result = await disputes.ApproveAsync(
+        "dispute-1", "  Reviewed response  ", TestContext.Current.CancellationToken);
+
+    var request = Assert.Single(handler.Requests);
+    Assert.Equal(HttpMethod.Post, request.Method);
+    Assert.Equal("/api/v1/disputes/dispute-1/approval", request.PathAndQuery);
+    Assert.Equal("""{"public_response":"  Reviewed response  "}""", request.Body);
+    Assert.NotNull(result.Dispute.ApprovedAt);
+  }
+
   [Theory]
   [InlineData(ModerationDisputeStatus.Pending, "pending")]
   [InlineData(ModerationDisputeStatus.Resolved, "resolved")]

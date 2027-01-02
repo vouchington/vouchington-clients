@@ -21,6 +21,7 @@ public interface IModerationDisputesService
 
   Task<ModerationDisputeResponse> ApproveAsync(
       string id,
+      string publicResponse,
       CancellationToken cancellationToken = default);
 
   Task<ModerationDisputeResponse> DeliverAsync(

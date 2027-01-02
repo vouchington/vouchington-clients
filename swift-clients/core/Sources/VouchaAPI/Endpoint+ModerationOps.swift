@@ -128,8 +128,12 @@ public extension Endpoint {
         )
     }
 
-    static func disputeApproval(id: String) -> Endpoint {
-        Endpoint(.POST, path: "/api/v1/disputes/\(pathSegment(id))/approval")
+    static func disputeApproval(id: String, publicResponse: String) -> Endpoint {
+        Endpoint(
+            .POST,
+            path: "/api/v1/disputes/\(pathSegment(id))/approval",
+            body: ReviewDisputeDraftBody(publicResponse: publicResponse, internalNotes: nil)
+        )
     }
 
     static func disputeDelivery(id: String) -> Endpoint {

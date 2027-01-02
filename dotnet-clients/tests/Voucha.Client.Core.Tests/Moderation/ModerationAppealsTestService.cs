@@ -109,7 +109,7 @@ internal sealed class ModerationAppealsTestService : IModerationAppealsService
     return Task.FromResult(new ModerationAppealResponse(Current));
   }
 
-  public Task<ModerationAppealResponse> ApproveAsync(string id, CancellationToken cancellationToken = default)
+  public Task<ModerationAppealResponse> ApproveAsync(string id, string publicResponse, CancellationToken cancellationToken = default)
   {
     Calls.Add($"approve:{id}");
     ThrowIfNeeded();

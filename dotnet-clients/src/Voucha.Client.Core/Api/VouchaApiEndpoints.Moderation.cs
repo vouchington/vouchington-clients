@@ -41,8 +41,11 @@ public static partial class VouchaApiEndpoints
     };
   }
 
-  public static ApiRequest AppealApproval(string id) =>
-      new(HttpMethod.Post, $"/api/v1/appeals/{Path(id)}/approval");
+  public static ApiRequest AppealApproval(string id, string publicResponse) =>
+      new(HttpMethod.Post, $"/api/v1/appeals/{Path(id)}/approval")
+      {
+        Body = new UpdateAppealBody(publicResponse, null),
+      };
 
   public static ApiRequest AppealDelivery(string id) =>
       new(HttpMethod.Post, $"/api/v1/appeals/{Path(id)}/delivery");

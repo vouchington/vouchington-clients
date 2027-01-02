@@ -25,7 +25,7 @@ public sealed partial class VouchaApiClientTests
 
     await client.FetchAppealAsync("appeal-1", token);
     await client.UpdateAppealPublicResponseAsync("appeal-1", "Reviewed", token);
-    await client.ApproveAppealAsync("appeal-1", token);
+    await client.ApproveAppealAsync("appeal-1", "  Exact response  ", token);
     await client.DeliverAppealAsync("appeal-1", token);
     await client.ResolveAppealAsync("appeal-1", ModerationAppealAction.Reduce, token);
     var queued = await client.RerunAppealResolutionDraftAsync("appeal-1", token);
@@ -33,6 +33,7 @@ public sealed partial class VouchaApiClientTests
     Assert.Equal("/api/v1/appeals/appeal-1", handler.Requests[0].PathAndQuery);
     Assert.Equal("""{"public_response":"Reviewed"}""", handler.Requests[1].Body);
     Assert.Equal("/api/v1/appeals/appeal-1/approval", handler.Requests[2].PathAndQuery);
+    Assert.Equal("""{"public_response":"  Exact response  "}""", handler.Requests[2].Body);
     Assert.Equal("/api/v1/appeals/appeal-1/delivery", handler.Requests[3].PathAndQuery);
     Assert.Equal("""{"action":"reduce"}""", handler.Requests[4].Body);
     Assert.Equal("/api/v1/appeals/appeal-1/resolution-drafts", handler.Requests[5].PathAndQuery);

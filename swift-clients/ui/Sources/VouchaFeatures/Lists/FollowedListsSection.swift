@@ -16,6 +16,7 @@ struct FollowedListsSection: View {
            showing != nil || !pages.items.isEmpty || pages.hasMore || pages.lastError != nil {
             Text(UiMessages.string(.extractedListsMyListsListsYouFollow, locale: locale))
                 .font(.headline)
+            FollowedListFeedSection(lists: model)
             LazyVStack(alignment: .leading, spacing: Spacing.sm) {
                 ForEach(pages.items) { row in
                     if let list = row.list {

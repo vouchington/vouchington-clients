@@ -435,9 +435,10 @@ final class UserFacingEndpointCoverageTests: XCTestCase {
             body: ["public_response": "done", "internal_notes": "note"]
         )
         assertEndpoint(
-            Endpoint.appealApproval(id: "appeal-1"),
+            Endpoint.appealApproval(id: "appeal-1", publicResponse: "  Exact response  "),
             method: .POST,
-            path: "/api/v1/appeals/appeal-1/approval"
+            path: "/api/v1/appeals/appeal-1/approval",
+            body: ["public_response": "  Exact response  "]
         )
         assertEndpoint(
             Endpoint.appealDelivery(id: "appeal-1"),
