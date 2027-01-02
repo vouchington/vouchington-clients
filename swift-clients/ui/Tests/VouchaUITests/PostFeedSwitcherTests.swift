@@ -82,7 +82,10 @@ final class PostFeedSwitcherTests: XCTestCase {
     func testSwitcherIsNamedShowsTheSelectionAndSwitches() async throws {
         let model = PostsListViewModel(client: makeClient())
         await model.reload()
-        let picker = try PostsListView(viewModel: model).inspect().find(ViewType.Picker.self)
+        let view = PostsListView(viewModel: model)
+        let picker = try view.inspect().find(ViewType.Picker.self)
+        try picker.select(value: PostFeedScope.following)
+        XCTAssertNil(view.filterQueue?.productSignalTask)
 
         XCTAssertEqual(try picker.accessibilityLabel().string(), "Feed filters")
         XCTAssertEqual(try picker.selectedValue(PostFeedScope.self), .following)
@@ -97,6 +100,14 @@ final class PostFeedSwitcherTests: XCTestCase {
         CannedFeedURLProtocol.releaseResponse(path: topics)
 
         XCTAssertEqual(model.scope, .topics)
+        await view.filterQueue?.productSignalTask?.value
+        let batches = CannedFeedURLProtocol.capturedRequests.filter { $0.method == "POST" }
+        XCTAssertEqual(batches.count, 1)
+        let body = try XCTUnwrap(batches.first?.body)
+        let events = try JSONDecoder().decode([String: [[String: String]]].self, from: Data(body.utf8))
+        XCTAssertEqual(events["events"], [
+            ["type": "filter", "search_kind": "posts", "filter_name": "feed_type", "filter_value": "follow_topics"]
+        ])
     }
 
     func testSiteWidePostsListHasNoSwitcher() throws {

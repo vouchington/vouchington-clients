@@ -32,7 +32,8 @@ public struct ProductEvent: Encodable, Sendable {
     public enum Filter: String, Encodable, Sendable {
         case hackerNews = "hacker_news"
         case timeRange = "time_range"
-        case tab, provider, mapping
+        case feedType = "feed_type"
+        case provider, mapping
     }
 
     public init?(feed: Feed, filter: Filter, value: String) {
