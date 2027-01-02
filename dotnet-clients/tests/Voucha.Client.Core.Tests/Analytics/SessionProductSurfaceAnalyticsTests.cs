@@ -3,6 +3,7 @@ using System.Text.Json;
 using Voucha.Client.Core.Analytics;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
+using Voucha.Client.Core.Communities;
 using Voucha.Client.Core.Content;
 using Voucha.Client.Core.NewsFeeds;
 using Voucha.Client.Core.Search;
@@ -24,6 +25,9 @@ public sealed class SessionProductSurfaceAnalyticsTests
     analytics.RecordFilter(ReaderFilter.Feed(NewsFeedKind.Podcasts, NewsItemFeed.Topics));
     analytics.RecordFilter(ReaderFilter.HackerNews(true, NewsFeedKind.News));
     analytics.RecordFilter(ReaderFilter.HackerNews(false));
+    analytics.RecordFilter(ReaderFilter.CommunitySort(CommunityBrowseSort.Members));
+    analytics.RecordFilter(ReaderFilter.CommunitySort(CommunityBrowseSort.Name));
+    analytics.RecordFilter(ReaderFilter.CommunitySort(CommunityBrowseSort.Discovery));
     analytics.RecordFilter(ReaderFilter.PostSort(true));
     analytics.RecordFilter(ReaderFilter.Mapping(TopHashtagMapping.Linked));
     analytics.RecordFilter(ReaderFilter.Provider(FediverseProvider.Mastodon));
@@ -44,7 +48,8 @@ public sealed class SessionProductSurfaceAnalyticsTests
           item.GetProperty("filter_value").GetString());
     });
     Assert.Equal([("podcast-episodes", "feed_type", "follow_topics"), ("news", "hacker_news", "1"),
-        ("posts", "hacker_news", "0"), ("posts", "sort", "hot"), ("top-hashtags", "mapping", "linked"),
+        ("posts", "hacker_news", "0"), ("communities", "sort", "members"), ("communities", "sort", "name"),
+        ("communities", "sort", "discovery"), ("posts", "sort", "hot"), ("top-hashtags", "mapping", "linked"),
         ("fediverse", "provider", "mastodon"), ("sources", "feed_type", "video"),
         ("command", "tab", "all"), ("command", "tab", "people"), ("command", "tab", "sources"),
         ("command", "tab", "lists"), ("command", "tab", "domains"),

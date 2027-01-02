@@ -12,6 +12,7 @@ struct NativeTopicExperiencesSurface: View {
     var viewModel: NativeTopicExperiencesViewModel
     let topic: String
     let onNavigateToTargetPath: (String) -> Void
+    var filterQueue: ProductEventQueue?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
@@ -22,7 +23,7 @@ struct NativeTopicExperiencesSurface: View {
             }
             filters
             PostTimeRangePicker(range: viewModel.timeRange, defaultRange: .allTime) { range in
-                Task { await viewModel.select(timeRange: range) }
+                Task { await viewModel.select(timeRange: range, queue: filterQueue) }
             }
             list
         }
@@ -44,7 +45,7 @@ struct NativeTopicExperiencesSurface: View {
         Picker(
             UiMessages.string(.extractedSharedListFiltersSortList8d6c012f, locale: locale),
             selection: Binding(get: { viewModel.hot }, set: { hot in
-                Task { await viewModel.applyFilters(hot: hot) }
+                Task { await viewModel.applyFilters(hot: hot, queue: filterQueue) }
             })
         ) {
             Text(UiMessages.string(.extractedPostsPostFiltersNew18fdd549, locale: locale)).tag(false)

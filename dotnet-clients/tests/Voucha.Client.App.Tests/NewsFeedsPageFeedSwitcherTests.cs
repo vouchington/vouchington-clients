@@ -54,7 +54,7 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     Assert.False(picker.IsVisible);
   }
 
-  private sealed class CapturedFilters : IProductSurfaceAnalytics
+  internal sealed class CapturedFilters : IProductSurfaceAnalytics
   {
     public List<ReaderFilter> Filters { get; } = [];
     public void RecordFilter(ReaderFilter filter) => Filters.Add(filter);

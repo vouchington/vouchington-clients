@@ -51,17 +51,21 @@ final class NativeTopicExperiencesViewModel {
         _ = await (summaryLoad, listLoad)
     }
 
-    func applyFilters(hot: Bool) async {
+    func applyFilters(hot: Bool, queue: ProductEventQueue? = nil) async {
         let text = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard text != search || hot != self.hot else { return }
         search = text
+        if hot != self.hot {
+            queue?.enqueue(ProductEvent(feed: .posts, filter: .sort, value: hot ? "hot" : "new"))
+        }
         self.hot = hot
         resetList()
         await loadMore()
     }
 
-    func select(timeRange: PostTimeRange) async {
+    func select(timeRange: PostTimeRange, queue: ProductEventQueue? = nil) async {
         guard timeRange != self.timeRange else { return }
+        queue?.enqueue(ProductEvent(feed: .posts, filter: .timeRange, value: timeRange.rawValue))
         self.timeRange = timeRange
         resetList()
         await loadMore()

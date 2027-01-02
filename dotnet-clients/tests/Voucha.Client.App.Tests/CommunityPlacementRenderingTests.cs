@@ -24,19 +24,24 @@ public sealed class CommunityPlacementRenderingTests
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     _ = new Application();
     using var controller = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    var signals = new PublicEntityProvenanceRenderingTests.CapturedFilters();
     var model = new CommunityBrowseViewModel(new ApiCommunitiesService(Client(Fixture("web.communities.search.default"))),
-        new UiLocalization(controller), controller);
+        new UiLocalization(controller), controller, signals);
     var page = new CommunityBrowsePage(model, new AnonymousSessionStore(), Config());
     var picker = Assert.Single(VisualTreeElements.Descendants<Picker>(page));
 
     Assert.Equal("Discovery", picker.SelectedItem);
     Assert.Equal(new[] { "Discovery", "Most Members", "Name A-Z" }, picker.Items);
+    Assert.Empty(signals.Filters);
     picker.SelectedIndex = 1;
+    picker.SelectedIndex = 1;
+    Assert.Single(signals.Filters);
     Assert.Equal(CommunityBrowseSort.Members, model.Sort);
 
     controller.ApplySavedLocale("es");
     Assert.Equal(new[] { "Descubrimiento", "Más miembros", "Nombre A-Z" }, picker.Items);
     Assert.Equal("Más miembros", picker.SelectedItem);
+    Assert.Single(signals.Filters);
     Assert.Equal(CommunityBrowseSort.Members, model.Sort);
   }
 

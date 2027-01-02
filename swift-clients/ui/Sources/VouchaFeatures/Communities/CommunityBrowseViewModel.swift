@@ -38,7 +38,10 @@ final class CommunityBrowseViewModel {
         )
     }
 
-    init(client: APIClient?) {
+    let filterQueue: ProductEventQueue
+
+    init(client: APIClient?, isSignedIn: Bool = false) {
+        filterQueue = ProductEventQueue(client: isSignedIn ? client : nil)
         self.client = client
     }
 
@@ -49,6 +52,7 @@ final class CommunityBrowseViewModel {
     func changeSort(to value: CommunityBrowseSort) async {
         guard sort != value else { return }
         sort = value
+        filterQueue.enqueue(ProductEvent(feed: .communities, filter: .sort, value: value.rawValue))
         await search(query: query)
     }
 

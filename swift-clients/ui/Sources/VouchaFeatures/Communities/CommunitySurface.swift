@@ -43,7 +43,7 @@ struct CommunitySurface: View {
         switch mode {
         case .browse:
             CommunityBrowseSurface(
-                viewModel: CommunityBrowseViewModel(client: client),
+                viewModel: CommunityBrowseViewModel(client: client, isSignedIn: isSignedIn),
                 isStaffViewer: isAdministrator || isSiteModerator,
                 isSignedIn: isSignedIn,
                 onNavigate: onNavigate
