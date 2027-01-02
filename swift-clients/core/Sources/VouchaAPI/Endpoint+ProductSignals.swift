@@ -30,7 +30,7 @@ public struct ProductEvent: Encodable, Sendable {
     private var filterValue: String?
 
     public enum Feed: String, Encodable, Sendable {
-        case news, posts, videos, fediverse
+        case news, posts, videos, fediverse, command
         case topHashtags = "top-hashtags"
         case episodes = "podcast-episodes"
     }
@@ -39,7 +39,7 @@ public struct ProductEvent: Encodable, Sendable {
         case hackerNews = "hacker_news"
         case timeRange = "time_range"
         case feedType = "feed_type"
-        case provider, mapping
+        case provider, mapping, tab
     }
 
     public init?(impression list: ReadingList, itemId: String, position: Int) {

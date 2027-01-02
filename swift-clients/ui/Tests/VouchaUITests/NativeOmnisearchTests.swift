@@ -169,6 +169,27 @@ final class NativeOmnisearchTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.map(\.query), ["q=typed&limit=10&group=sources"])
     }
 
+    func testGroupChangesOnlySendCommandTabNames() async throws {
+        let model = try NativeRouteSurfaceViewModel(
+            entry: entry(for: .webSearch),
+            client: makeClient(),
+            isSignedIn: true
+        )
+        let view = NativeSearchSurface(viewModel: model)
+        await model.search(query: "private")
+        for title in ["People", "People", "Sources", "Lists", "All"] {
+            try view.inspect().find(button: title).tap()
+            await settleProductSignals(model)
+        }
+        let events = try CannedFeedURLProtocol.capturedRequests.filter { $0.url.path == "/api/v1/events" }.flatMap {
+            let data = try Data(XCTUnwrap($0.body).utf8)
+            return try JSONDecoder().decode([String: [[String: String]]].self, from: data)["events"] ?? []
+        }
+        XCTAssertEqual(events, ["people", "sources", "lists", "all"].map {
+            ["type": "filter", "search_kind": "command", "filter_name": "tab", "filter_value": $0]
+        })
+    }
+
     func testSignedOutSearchOmitsPeopleEvenWhenReturned() async throws {
         let model = try NativeRouteSurfaceViewModel(entry: entry(for: .webSearch), client: makeClient())
         await model.search(query: "typed")
