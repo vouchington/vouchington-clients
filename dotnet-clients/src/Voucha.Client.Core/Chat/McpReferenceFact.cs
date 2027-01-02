@@ -7,7 +7,7 @@ internal sealed record McpReferenceFact(bool Countries, IReadOnlyList<string> Co
 {
   internal override IReadOnlyList<string> Lines(IUiLocalization localization) =>
       [localization.Localize(Countries ? UiMessageKey.NativeMcpFactsReferenceCountries :
-          UiMessageKey.NativeMcpFactsReferenceCurrencies), string.Join(", ", Codes)];
+          UiMessageKey.NativeMcpFactsReferenceCurrencies), localization.Resolve(UiText.ProtocolValue(string.Join(", ", Codes)))];
 
   internal static McpReferenceFact? Read(JsonElement content, bool countries)
   {
