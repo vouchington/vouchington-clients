@@ -5,7 +5,7 @@ namespace Voucha.Client.Core.Api;
 public sealed record ProfileSharesResponse(
     [property: JsonPropertyName("shares_visibility")] string SharesVisibility,
     [property: JsonPropertyName("results")] IReadOnlyList<ProfileShare> Results,
-    [property: JsonPropertyName("page_info")] PageInfo PageInfo);
+    [property: JsonPropertyName("page_info")] PageInfo PageInfo) : ReadingCardEntities;
 
 public sealed record ProfileShare(
     [property: JsonPropertyName("id")] Guid Id,

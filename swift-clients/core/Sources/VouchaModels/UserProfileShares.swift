@@ -4,6 +4,19 @@ public struct UserProfileShares: Decodable, Sendable {
     public let sharesVisibility: UserPrivacyAudience
     public let results: [UserProfileShare]
     public let pageInfo: Page<UserProfileShare>.PageInfo
+    public let hydration: ReadingCardEntities
+
+    private enum CodingKeys: String, CodingKey {
+        case sharesVisibility, results, pageInfo
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        sharesVisibility = try fields.decode(UserPrivacyAudience.self, forKey: .sharesVisibility)
+        results = try fields.decode([UserProfileShare].self, forKey: .results)
+        pageInfo = try fields.decode(Page<UserProfileShare>.PageInfo.self, forKey: .pageInfo)
+        hydration = try ReadingCardEntities(from: decoder)
+    }
 }
 
 public struct UserProfileShare: Decodable, Identifiable, Sendable {
