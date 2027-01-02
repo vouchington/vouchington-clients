@@ -48,8 +48,8 @@ public sealed class FollowedListFeed
         var page = await client.SendAsync<FollowedListFeedResponse>(
             library.Scoped(VouchaApiEndpoints.FollowedListFeed(request.Cursor))).ConfigureAwait(true);
         if (!Active) return;
-        if (page is not { PageInfo: { } info, Results: not null, ListItems: not null, Bookmarks: not null,
-              RssFeedItems: not null, Posts: not null }) throw new InvalidDataException();
+        if (page?.PageInfo is not { } info || page.Results is null || page.ListItems is null || page.Bookmarks is null
+            || page.RssFeedItems is null || page.Posts is null) throw new InvalidDataException();
         if (info.HasMorePages && (string.IsNullOrWhiteSpace(info.EndCursor) || !visited.Add(info.EndCursor)))
           throw new InvalidDataException();
         pages.Complete(request, Project(page), info.EndCursor, info.HasMorePages);
