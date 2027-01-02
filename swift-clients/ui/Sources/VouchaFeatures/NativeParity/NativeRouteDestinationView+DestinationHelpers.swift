@@ -62,6 +62,7 @@ extension NativeRouteDestinationSurface {
                 hideDownCount: hideDownCount,
                 turnstileSiteKey: resolvedTurnstileSiteKey,
                 isStaffViewer: isAdministrator || isSiteModerator,
+                isAdministrator: isAdministrator,
                 onNavigate: onNavigateToTargetPath,
                 showSignIn: showSignIn
             )

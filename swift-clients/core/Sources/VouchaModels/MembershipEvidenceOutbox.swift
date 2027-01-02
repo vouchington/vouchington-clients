@@ -32,13 +32,17 @@ public struct MembershipEvidenceOutbox: Sendable {
         try Self.lock.withLock {
             let submission = try replayIfAccepted(candidate, transaction: transaction, scope: scope)
             var queue = try records(scope)
-            if let match = queue.first(where: {
-                $0.submission.provider == submission.provider && $0.transaction == transaction
-            }) {
-                guard try canonical(match.submission.evidence) == canonical(submission.evidence)
-                else { throw MembershipPurchaseError.conflictingEvidence }
-                // A duplicate store observation reuses the entire original request.
-                return match.submission
+            for record in queue where record.transaction == transaction &&
+                record.submission.provider == submission.provider {
+                let prior = record.submission
+                if try canonical(prior.evidence) == canonical(submission.evidence) {
+                    return prior
+                }
+                // A renewal-state change can re-sign the same StoreKit transaction before delivery.
+                guard submission.provider == "apple_app_store",
+                      prior.purchaseIntentId == submission.purchaseIntentId else {
+                    throw MembershipPurchaseError.conflictingEvidence
+                }
             }
             guard !transaction.isEmpty, !submission.idempotencyKey.isEmpty,
                   !queue.contains(where: { $0.submission.idempotencyKey == submission.idempotencyKey })
@@ -49,7 +53,9 @@ public struct MembershipEvidenceOutbox: Sendable {
         }
     }
 
-    func remove(_ submission: NativeMembershipVerificationSubmission, scope: String) throws {
+    func remove(
+        _ submission: NativeMembershipVerificationSubmission, scope: String, accepted: Bool = true
+    ) throws {
         try Self.lock.withLock {
             var queue = try records(scope)
             guard let index = queue.firstIndex(where: { $0.submission.idempotencyKey == submission.idempotencyKey })
@@ -58,7 +64,7 @@ public struct MembershipEvidenceOutbox: Sendable {
             guard current.provider == submission.provider, current.purchaseIntentId == submission.purchaseIntentId,
                   try canonical(current.evidence) == canonical(submission.evidence)
             else { throw MembershipPurchaseError.conflictingEvidence }
-            if current.provider == "apple_app_store" {
+            if accepted, current.provider == "apple_app_store" {
                 let digest = try fingerprint(current, transaction: queue[index].transaction)
                 var accepted = try replays(scope)
                 accepted.removeAll { $0.digest == digest }

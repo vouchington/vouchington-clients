@@ -66,7 +66,21 @@ extension MembershipPurchaseSession {
     ) async throws -> MembershipVerificationSubmissionResult {
         try Task.checkCancellation()
         try transport.checkSession()
-        let submitted = try await retryTransientFailure { try await transport.submitVerification(body) }
+        let submitted: MembershipVerificationSubmissionResult
+        do {
+            submitted = try await retryTransientFailure { try await transport.submitVerification(body) }
+        } catch {
+            if body.provider == "apple_app_store", body.purchaseIntentId != nil {
+                switch error {
+                case VouchaError.api(422, "INVALID_INPUT"), VouchaError.apiMessage(422, "INVALID_INPUT", _):
+                    // A StoreKit account can own purchases from another signed-in Voucha account.
+                    try transport.checkSession()
+                    try outbox.remove(body, scope: transport.evidenceScope, accepted: false)
+                default: break
+                }
+            }
+            throw error
+        }
         try transport.checkSession()
         let accepted = submitted.verification
         guard valid(accepted, provider: body.provider) else {

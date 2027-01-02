@@ -69,8 +69,8 @@ test runner, verifies its compatibility link, and builds the test libraries and 
 not build an APK or launch an emulator, so it needs no Java or Android platform/build-tools setup.
 
 The Android app job (`Swift Android app`) runs `pre-push.sh --phase app` in one macOS job. Skip
-prebuild, the Swift cross-compilation of the native product, the Kotlin libraries, and both APKs
-(`:app:assembleDebug :app:assembleDebugAndroidTest`) all come from a single Gradle invocation, with
+prebuild, the Swift cross-compilation of the native product, the Kotlin libraries, JVM tests and both APKs
+(`:app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest`) all come from a single Gradle invocation, with
 `org.gradle.parallel=true` so independent Kotlin library work does not serialize behind native
 Swift. The job verifies the native ABI and uploads the exact APKs consumed by the cookie restart
 job. Host Swift tests stay in their own job (`VOUCHA_SKIP_ANDROID_HOST_SWIFT_TEST=1`).

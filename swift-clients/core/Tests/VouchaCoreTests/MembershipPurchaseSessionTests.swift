@@ -1,8 +1,52 @@
 import Foundation
+import VouchaCore
 @testable import VouchaModels
 import XCTest
 
 final class MembershipPurchaseSessionTests: XCTestCase {
+    func testInvalidIntentDoesNotLeaveAnUnsendableRequestOrAcceptedReplay() async throws {
+        let harness = try Harness(intent: .created(purchase("native.memberships.purchase-intent.apple.default")))
+        let owner = AppleTransactionOwnership.purchased(appAccountToken: UUID())
+        harness.transport.submitError = VouchaError.apiMessage(
+            statusCode: 422, preconditionCode: "INVALID_INPUT", message: "fixture"
+        )
+        do {
+            _ = try await harness.session.submitAppleObservation(
+                transactionID: 12, signedTransaction: "fixture.foreign", ownership: owner
+            )
+            XCTFail("Refused evidence must not finish the transaction")
+        } catch VouchaError.apiMessage(422, "INVALID_INPUT", _) {}
+        XCTAssertTrue(try harness.session.recoverPendingEvidence().isEmpty)
+        harness.transport.submissions = try [.created(verification("native.memberships.verification.pending.default"))]
+        _ = try await harness.session.submitAppleObservation(
+            transactionID: 12, signedTransaction: "fixture.foreign", ownership: owner
+        )
+        XCTAssertEqual(harness.transport.verificationBodies.map(\.idempotencyKey), ["idem-1", "idem-2"])
+    }
+
+    func testChangedSignatureCanArriveWhileEarlierEvidenceIsStillPending() async throws {
+        let harness = try Harness(intent: .created(purchase("native.memberships.purchase-intent.apple.default")))
+        harness.transport.submitError = CancellationError()
+        do {
+            _ = try await harness.session.submitAppleObservation(
+                transactionID: 12, signedTransaction: "fixture.first", ownership: .familyShared
+            )
+            XCTFail("Expected interrupted delivery")
+        } catch is CancellationError {}
+        let accepted = try verification("native.memberships.verification.pending.default")
+        harness.transport.submissions = [.created(accepted), .replayed(accepted)]
+        for signature in ["fixture.revoked", "fixture.revoked"] {
+            _ = try await harness.session.submitAppleObservation(
+                transactionID: 12, signedTransaction: signature, ownership: .familyShared
+            )
+        }
+        XCTAssertEqual(harness.transport.verificationBodies.map(\.idempotencyKey), ["idem-1", "idem-2", "idem-2"])
+        XCTAssertEqual(
+            try harness.outbox.pending(scope: harness.transport.evidenceScope).map(\.idempotencyKey),
+            ["idem-1"]
+        )
+    }
+
     func testFamilyObservationOmitsIntentAndStopsAtAcceptance() async throws {
         let harness = try Harness(intent: .created(purchase("native.memberships.purchase-intent.apple.default")))
         harness.transport.submissions = try [.created(verification("native.memberships.verification.pending.default"))]
@@ -398,35 +442,6 @@ final class MembershipRecordingStore: MembershipStoreAdapter, @unchecked Sendabl
         return MembershipStorePurchase(transactionIdentity: id, evidence: evidence) {
             self.finished.append(id)
         }
-    }
-}
-
-final class MembershipQueueKeys: MembershipIdempotencyKeys, @unchecked Sendable {
-    var values: [String]
-    private(set) var issued: [String] = []
-
-    init(values: [String]) {
-        self.values = values
-    }
-
-    func next() -> String {
-        let key = values.removeFirst()
-        issued.append(key)
-        return key
-    }
-}
-
-final class MembershipManualClock: MembershipPurchaseClock, @unchecked Sendable {
-    var now: Date
-    private(set) var sleeps: [TimeInterval] = []
-
-    init(now: Date) {
-        self.now = now
-    }
-
-    func sleep(seconds: TimeInterval) async throws {
-        sleeps.append(seconds)
-        now = now.addingTimeInterval(seconds)
     }
 }
 

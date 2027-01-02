@@ -175,7 +175,7 @@ fi
 if [[ "$phase" != test-libs && "$phase" != app-native-dependency && "$phase" != app-native-producer ]]; then
   gradle_started_at=$SECONDS
   consumer_log=""
-  gradle_tasks=(:app:assembleDebug :app:assembleDebugAndroidTest)
+  gradle_tasks=(:app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest)
   if [[ "$phase" == app-consumer ]]; then
     consumer_log="${RUNNER_TEMP:?}/android-consumer-gradle.log"
   elif [[ "$phase" == app-kotlin-libraries ]]; then

@@ -49,6 +49,10 @@ private let nativeCommentFixtureEndpoints: [String: Endpoint] = [
 ]
 
 private let nativeFeedFixtureEndpoints: [String: Endpoint] = [
+    "native.posts.staff-proof.review": .authorProof(postId: "70000000-0000-7000-8000-000000005543"),
+    "native.posts.staff-proof.verify": .verifyProof(
+        postId: "70000000-0000-7000-8000-000000005543", proofId: "70000000-0000-7000-8000-000000005544"
+    ),
     "native.posts.author-proof.requested": .authorProof(postId: "70000000-0000-7000-8000-000000005541"),
     "native.posts.author-proof.attached": .authorProof(postId: "70000000-0000-7000-8000-000000005542"),
     "native.posts.experience-referral": Endpoint.post(idOrSlug: "experience-with-referral"),
