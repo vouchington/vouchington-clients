@@ -278,7 +278,7 @@ final class MembershipRecordingStore: MembershipStoreAdapter, @unchecked Sendabl
         try onLaunch()
         let evidence = try JSONDecoder().decode(
             DecodedJSONValue.self,
-            from: Data(#"{"signed_transaction":"fixture-signed-transaction"}"#.utf8)
+            from: Data(#"{"signed_transaction_info":"fixture-signed-transaction"}"#.utf8)
         )
         return MembershipStorePurchase(transactionIdentity: "transaction-\(launches.count)", evidence: evidence)
     }

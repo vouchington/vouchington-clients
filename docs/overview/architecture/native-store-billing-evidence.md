@@ -12,14 +12,18 @@
 | Microsoft launch                             | `native.memberships.purchase-intent.microsoft.default.json`                                                                                                                                                                                                   | same route `201`                                                 |
 | Ineligible launch                            | `native.memberships.purchase-intent.conflict.default.json`                                                                                                                                                                                                    | same route `409`                                                 |
 | Stripe launch, not used by native purchase   | `native.memberships.purchase-intent.stripe.default.json`                                                                                                                                                                                                      | same route `201`                                                 |
-| Accepted evidence                            | `native.memberships.verification.pending.default.json`                                                                                                                                                                                                        | `POST /api/v1/membership-verifications` `202`                    |
+| Accepted Apple evidence                      | `native.memberships.verification.pending.default.json`                                                                                                                                                                                                        | `POST /api/v1/membership-verifications` `202`                    |
 | Status pending, verified, conflict, rejected | `native.memberships.verification-status.pending.default.json`, `native.memberships.verification-status.verified.default.json`, `native.memberships.verification-status.conflict.default.json`, `native.memberships.verification-status.rejected.default.json` | `GET /api/v1/membership-verifications/:verificationId` `200`     |
 | Microsoft service tickets                    | `native.memberships.microsoft.service-tickets.default.json`                                                                                                                                                                                                   | `POST /api/v1/memberships/microsoft-store/service-tickets` `200` |
 
-The published Apple verification request in `api-fixtures/v1/manifest.json` is
-`{ evidence: { signed_transaction }, idempotency_key, provider: apple_app_store, purchase_intent_id }`.
-The request schema `MembershipVerificationRequestBody` types `evidence` as an open object. Play and
-Microsoft do not have published verification request fixtures. That gap is an open decision.
+The three accepted verification requests in `api-fixtures/v1/manifest.json` all include
+`evidence`, `idempotency_key`, `provider` and `purchase_intent_id`. Both client test suites check the
+provider-specific keys against the exact published examples.
+
+- `native.memberships.verification.pending.default` uses Apple `signed_transaction_info`.
+- `native.memberships.verification.pending.google` uses Play `purchase_token`.
+- `native.memberships.verification.pending.microsoft` uses `collections_store_id_key`,
+  `purchase_store_id_key`, `publisher_user_id`, `product_id` and `sku_id`.
 
 The accepted submission and the verified status example describe different verification IDs.
 A scripted test that advances one submission through both states must keep the ID returned by the

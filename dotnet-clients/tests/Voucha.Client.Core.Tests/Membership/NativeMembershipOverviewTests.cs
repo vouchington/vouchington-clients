@@ -45,6 +45,8 @@ public sealed class NativeMembershipOverviewTests
       "native.memberships.verification-status.verified.default",
       "native.memberships.verification-status.conflict.default",
       "native.memberships.verification-status.rejected.default",
+      "native.memberships.verification.pending.google",
+      "native.memberships.verification.pending.microsoft",
       "native.memberships.verification.pending.default",
     ];
     foreach (var name in verifications)

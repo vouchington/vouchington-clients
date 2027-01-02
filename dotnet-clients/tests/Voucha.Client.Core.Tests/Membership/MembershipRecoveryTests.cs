@@ -80,7 +80,7 @@ public sealed class MembershipRecoveryTests
     Assert.Equal("idem-1", posted.IdempotencyKey);
     Assert.Equal("apple_app_store", posted.Provider);
     Assert.Equal("00000000-0000-7000-8000-000000000803", posted.PurchaseIntentId);
-    Assert.Equal("fixture-signed-transaction", posted.Evidence.GetProperty("signed_transaction").GetString());
+    Assert.Equal("fixture-signed-transaction", posted.Evidence.GetProperty("signed_transaction_info").GetString());
     Assert.Empty(harness.Storage.Values);
     Assert.Empty(await harness.Session().RecoverAsync(token));
   }
