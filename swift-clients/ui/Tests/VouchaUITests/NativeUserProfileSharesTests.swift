@@ -1,6 +1,7 @@
 import Foundation
 import ViewInspector
 @testable import VouchaAPI
+import VouchaDesignSystem
 @testable import VouchaFeatures
 import VouchaModels
 import XCTest
@@ -53,6 +54,7 @@ final class NativeUserProfileSharesTests: NativeRouteSurfaceViewModelTestCase {
 
     private func load(
         _ data: Data, viewer: String? = nil, restricted: Bool = false,
+        isStaffViewer: Bool = false, hideDownCount: Bool = false,
         navigate: @escaping (String) -> Void = { _ in }
     ) async throws -> NativeUserProfileSurface {
         let name = restricted ? "restricted" : "alice"
@@ -67,8 +69,31 @@ final class NativeUserProfileSharesTests: NativeRouteSurfaceViewModelTestCase {
         await model.load()
         return NativeUserProfileSurface(
             entry: route.entry, viewModel: model, isSignedIn: viewer != nil, currentUserId: viewer,
+            isStaffViewer: isStaffViewer, hideDownCount: hideDownCount,
             turnstileSiteKey: nil, showSignIn: {}, onNavigate: navigate
         )
+    }
+
+    func testHydratedSourceKeepsNoteAndOpensTheOriginalDistributionTarget() async throws {
+        var wire = try XCTUnwrap(JSONSerialization.jsonObject(with: page()) as? [String: Any])
+        let fixture = try XCTUnwrap(JSONSerialization.jsonObject(
+            with: ApiFixtureLoader.data("native.list-items.default")
+        ) as? [String: Any])
+        var hydrated = try XCTUnwrap((fixture["posts"] as? [String: [String: Any]])?["post-1"])
+        hydrated["id"] = post
+        wire["posts"] = [post: hydrated]
+        var target: String?
+        let surface = try await load(
+            JSONSerialization.data(withJSONObject: wire), viewer: "moderator", isStaffViewer: true, hideDownCount: true
+        ) { target = $0 }
+        let rendered = try surface.inspect()
+        XCTAssertNoThrow(try rendered.find(text: "Worth reading"))
+        let card = try rendered.find(PostCard.self)
+        XCTAssertEqual(try card.actualView().post.title, "Comment thread fixture")
+        XCTAssertTrue(try card.actualView().hideDownCount)
+        XCTAssertTrue(try card.actualView().isStaffViewer)
+        try card.find(ViewType.Button.self, relation: .parent).tap()
+        XCTAssertEqual(target, "/review/\(post)")
     }
 
     func testPublicDiscoveryAndOpaqueContinuationUseCanonicalUserAndEntityRoutes() async throws {

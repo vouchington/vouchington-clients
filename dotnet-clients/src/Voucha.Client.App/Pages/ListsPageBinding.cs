@@ -18,6 +18,7 @@ public sealed class ListsPageBinding : BindableObject
     this.viewModel = viewModel;
     this.sessionStore = sessionStore;
     lastStaffViewer = IsStaffViewer;
+    viewModel.SetCardViewer(sessionStore.Current, lastStaffViewer);
     sessionChangedHandler = (_, _) => MainThread.BeginInvokeOnMainThread(() => _ = RefreshAfterSessionChangedAsync());
     cachedSelectedListDescription = viewModel.SelectedListDescription;
     cachedSelectedListName = viewModel.SelectedListName;
@@ -66,6 +67,7 @@ public sealed class ListsPageBinding : BindableObject
 
       OnPropertyChanged(nameof(HasMoreLists));
       OnPropertyChanged(nameof(HasMoreItems));
+      OnPropertyChanged(nameof(ShowEmptyItems));
       OnPropertyChanged(nameof(IsLoadingListPage));
       OnPropertyChanged(nameof(IsLoadingItemPage));
       OnPropertyChanged(nameof(HasListPaginationError));
@@ -100,6 +102,7 @@ public sealed class ListsPageBinding : BindableObject
   {
     if (sessionChangedSubscription.IsAttached) return;
     lastStaffViewer = IsStaffViewer;
+    viewModel.SetCardViewer(sessionStore.Current, lastStaffViewer);
     sessionChangedSubscription.TryAttach(sessionStore, sessionChangedHandler);
     OnPropertyChanged(nameof(Lists));
     OnPropertyChanged(nameof(SelectedList));
@@ -117,11 +120,12 @@ public sealed class ListsPageBinding : BindableObject
   {
     if (sessionChangedSubscription.IsAttached) ViewerChanged?.Invoke();
     var isStaffViewer = IsStaffViewer;
+    var refreshCards = viewModel.SetCardViewer(sessionStore.Current, isStaffViewer);
     var gainedStaffAccess = isStaffViewer && !lastStaffViewer;
     lastStaffViewer = isStaffViewer;
     OnPropertyChanged(nameof(Lists));
     OnPropertyChanged(nameof(SelectedList));
-    if (sessionChangedSubscription.IsAttached && gainedStaffAccess)
+    if (sessionChangedSubscription.IsAttached && (gainedStaffAccess || refreshCards))
     {
       await viewModel.LoadAsync().ConfigureAwait(true);
     }
@@ -179,6 +183,7 @@ public sealed class ListsPageBinding : BindableObject
 
   public bool HasMoreLists => viewModel.HasMoreLists;
   public bool HasMoreItems => viewModel.HasMoreItems;
+  public bool ShowEmptyItems => HasSelectedList && Items.Count == 0 && !HasMoreItems && !IsLoadingItemPage && !HasItemPaginationError;
   public bool IsLoadingListPage => viewModel.IsLoadingListPage;
   public bool IsLoadingItemPage => viewModel.IsLoadingItemPage;
   public bool HasListPaginationError => viewModel.HasListPaginationError;

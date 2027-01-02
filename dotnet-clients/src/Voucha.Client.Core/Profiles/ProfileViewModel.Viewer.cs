@@ -15,7 +15,8 @@ public sealed partial class ProfileViewModel
       bool? canCreateUserTagVotes = null,
       bool isStaffViewer = false)
   {
-    if (IsSharesScope && sharesActor is not null && sharesActor.MemberBinding != sharesSession?.Current.MemberBinding)
+    if (IsSharesScope && sharesActor is not null &&
+        (sharesActor.MemberBinding != sharesSession?.Current.MemberBinding || currentViewerIsStaff != isStaffViewer))
     {
       Interlocked.Increment(ref collectionLoadVersion);
       ClearCollectionRows();

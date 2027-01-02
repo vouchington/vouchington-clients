@@ -29,6 +29,8 @@ extension Post {
             slug: slug,
             postType: postType,
             title: title.flatMap { $0.isEmpty ? nil : $0 },
+            declaredLanguage: declaredLanguage,
+            linguaRsDetectedLanguage: linguaRsDetectedLanguage,
             markdown: markdown,
             html: renderedHtml ?? html,
             parentId: parentId,
@@ -59,6 +61,7 @@ extension Post {
             placeholderState: placeholderState,
             images: images
         )
+        copy.clearanceReason = clearanceReason
         copy.removedFromCommunity = removedFromCommunity
         copy.reviewTopicRatings = reviewTopicRatings
         copy.inheritExperience(from: self)

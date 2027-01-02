@@ -39,6 +39,7 @@
     <Compile Include="../../src/Voucha.Client.App/Controls/ExperienceSeriesPanelView.cs" Link="Controls/ExperienceSeriesPanelView.cs" />
     <Compile Include="../../src/Voucha.Client.App/Controls/ExperienceSeriesRelationshipsView.cs" Link="Controls/ExperienceSeriesRelationshipsView.cs" />
     <Compile Include="../../src/Voucha.Client.App/Controls/ExperienceEditorView.cs" Link="Controls/ExperienceEditorView.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Controls/ReadingCardBody.cs" Link="Controls/ReadingCardBody.cs" />
     <Compile Include="../../src/Voucha.Client.App/Controls/ReviewExperiencePickerView.cs" Link="Controls/ReviewExperiencePickerView.cs" />
     <Compile Include="../../src/Voucha.Client.App/Controls/ExperienceReferralLinksView.cs" Link="Controls/ExperienceReferralLinksView.cs" />
     <Compile Include="../../src/Voucha.Client.App/Controls/ReviewLinkedExperiencesView.cs" Link="Controls/ReviewLinkedExperiencesView.cs" />

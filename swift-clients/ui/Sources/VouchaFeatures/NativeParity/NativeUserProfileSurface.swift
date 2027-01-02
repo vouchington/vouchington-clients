@@ -5,6 +5,7 @@ import VouchaModels
 struct NativeUserProfileSurface: View {
     @Environment(\.locale)
     var nativeUiLocale
+    @State var shareMode = ReadingCardMode.compact
     let entry: NativeRouteCatalogEntry
     @Bindable
     var viewModel: NativeRouteSurfaceViewModel

@@ -201,9 +201,14 @@ public sealed class CommunityApplicantRenderingTests
     {
       var content = Assert.IsAssignableFrom<View>(collection.ItemTemplate.CreateContent());
       content.BindingContext = row;
-      var expected = row.ProtocolItemType == "post" ? "Untitled post" : "Saved article";
+      var expected = row.ProtocolItemType == "post" ? "Comment thread fixture" : "Saved article";
       Assert.Contains(VisualTreeElements.Descendants<Label>(content), label => label.Text == expected);
       Assert.DoesNotContain(VisualTreeElements.Descendants<Label>(content), label => label.Text == row.EntityId);
+      if (row.ProtocolItemType == "post")
+      {
+        content.BindingContext = row with { Card = null };
+        Assert.Contains(VisualTreeElements.Descendants<Label>(content), label => label.Text == "Untitled post");
+      }
     }
   }
 

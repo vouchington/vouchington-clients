@@ -11,7 +11,8 @@ extension NativeRouteSurfaceViewModel {
         guard epoch == client.sessionEpoch else { throw VouchaError.sessionExpired }
         let owner = ownsProfileShares && currentUserId == userId
         let shares = result.results.filter {
-            ($0.source != nil || owner) && !userProfile.withdrawnShares.contains($0.id)
+            if case .hidden = $0.card { return false }
+            return ($0.source != nil || owner) && !userProfile.withdrawnShares.contains($0.id)
         }
         return NativeUserProfileCollectionPage(
             collection: .shares(shares, result.sharesVisibility),

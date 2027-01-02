@@ -62,13 +62,13 @@ public partial class ProfilePage
   {
     if (!sessionChangedSubscription.IsAttached) return;
     var isStaffViewer = IsStaffViewer;
-    var gainedStaffAccess = isStaffViewer && !lastStaffViewer;
+    var refreshStaffContent = isStaffViewer != lastStaffViewer && (isStaffViewer || viewModel.IsSharesScope);
     lastStaffViewer = isStaffViewer;
     var gainedAdministrator = IsAdministrator && !lastAdministrator;
     var identityChanged = RefreshViewerState();
     var isPublic = !string.IsNullOrWhiteSpace(idOrUsername);
     var reloadIdentity = identityChanged && (isPublic || sessionStore.Current.Identity is not null);
-    if ((!gainedStaffAccess && !gainedAdministrator && !reloadIdentity) || (!hasLoaded && !isPublic)) return;
+    if ((!refreshStaffContent && !gainedAdministrator && !reloadIdentity) || (!hasLoaded && !isPublic)) return;
     try
     {
       if (string.IsNullOrWhiteSpace(idOrUsername)) await viewModel.LoadOwnAsync().ConfigureAwait(true);

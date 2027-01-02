@@ -58,7 +58,8 @@ public sealed record ListItemRow(
     UiText MediaTypeText,
     IUiLocalization Localization)
 {
-  public string EntityLabel => Localization.Resolve(EntityLabelText);
+  public ReadingCard? Card { get; init; }
+  public string EntityLabel => Localization.Resolve(Card?.Title ?? EntityLabelText);
 
   public string LocalizedItemType => Localization.Resolve(ItemTypeText);
 

@@ -29,6 +29,7 @@ public partial class ListsPage : ContentPage
       if (follows?.Active != true) _ = LoadFollowsAsync(session.Current);
     };
     BindingContext = binding;
+    EmptyItems.BindingContext = binding;
     if (UiCopy.LocaleVersion is { } version)
       SetBinding(LocaleVersionProperty, new Binding(nameof(UiLocaleVersion.Version), source: version));
     ListsPaginationControl.LoadNextPageRequested += OnLoadMoreListsRequested;

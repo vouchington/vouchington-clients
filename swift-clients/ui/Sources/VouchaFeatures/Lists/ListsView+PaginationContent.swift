@@ -27,9 +27,22 @@ extension ListsView {
     }
 }
 
+extension EnvironmentValues {
+    @Entry var hideListDownCount = true
+    @Entry var listStaffViewer = false
+    @Entry var listViewerId: String?
+}
+
 struct SelectedListItems: View {
+    @Environment(\.listStaffViewer)
+    private var listStaffViewer
+    @Environment(\.listViewerId)
+    private var listViewerId
+    @Environment(\.hideListDownCount)
+    private var hideDownCount
     @Environment(\.locale)
     private var nativeUiLocale
+    @State private var mode = ReadingCardMode.compact
     let viewModel: ListsViewModel
     let isStaffViewer: Bool
 
@@ -52,7 +65,7 @@ struct SelectedListItems: View {
                     await viewModel.loadItems()
                 }
             default:
-                if viewModel.items.isEmpty {
+                if viewModel.items.isEmpty, !viewModel.itemPagination.hasMore {
                     EmptyStateView(
                         icon: "tray",
                         title: .message(.nativeSwiftEmptyStateNoListItems),
@@ -60,13 +73,26 @@ struct SelectedListItems: View {
                     )
                 } else {
                     LazyVStack(alignment: .leading, spacing: Spacing.sm) {
+                        if viewModel.items.contains(where: { $0.card != nil }) {
+                            ReadingCardPicker(mode: $mode)
+                        }
                         ForEach(viewModel.items) { item in
-                            ListsItemRow(item: item)
+                            if let card = item.card {
+                                ReadingCardView(
+                                    card: card, mode: mode, client: viewModel.client,
+                                    viewerId: listViewerId ?? viewModel.followed?.session.viewerId,
+                                    hideDownCount: hideDownCount, isStaffViewer: isStaffViewer || listStaffViewer,
+                                    fallbackTitle: item.entityLabel
+                                )
+                            } else {
+                                ListsItemRow(item: item)
+                            }
                         }
                         HybridPaginationControl(
                             hasMore: viewModel.itemPagination.hasLoadedPage && viewModel.itemPagination.hasMore,
                             isLoading: viewModel.itemPagination.isLoading,
-                            hasError: viewModel.itemPagination.lastError != nil
+                            hasError: viewModel.itemPagination.lastError != nil,
+                            automaticLoadingPaused: viewModel.itemPagination.needsManualContinuation
                         ) {
                             await viewModel.loadMoreItems()
                         }

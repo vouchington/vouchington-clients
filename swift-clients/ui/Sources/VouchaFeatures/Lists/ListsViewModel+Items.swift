@@ -32,7 +32,7 @@ extension ListsViewModel {
             guard isCurrentItemRequest(listId: requestListId, filter: requestFilter),
                   itemPagination.complete(
                       request,
-                      items: response.results.compactMap { response.listItems[$0.id] },
+                      items: response.visibleItems,
                       endCursor: response.pageInfo.endCursor,
                       hasNextPage: response.pageInfo.hasNextPage
                   )
@@ -58,5 +58,15 @@ extension ListsViewModel {
 
     private func isCurrentItemRequest(listId: String, filter: ListsItemFilter) -> Bool {
         itemListId == listId && selectedFilter == filter
+    }
+}
+
+private extension ListItemsResponse {
+    var visibleItems: [ListItem] {
+        results.compactMap { result in
+            let item = listItems[result.id]
+            if case .hidden = item?.card { return nil }
+            return item
+        }
     }
 }

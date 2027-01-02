@@ -2,17 +2,19 @@ using System.Net;
 using System.Text.Json;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
+using Voucha.Client.Core.Lists;
 using Voucha.Client.Core.Localization;
 
 namespace Voucha.Client.Core.Profiles;
 
 public sealed record ProfileShareRow(ProfileShare Share, bool CanDelete, IUiLocalization Localization)
 {
+  public ReadingCard? Card { get; init; }
   public bool CanOpen => !Share.Unavailable && Share.EntityId is { } id && id != Guid.Empty &&
       Share.EntityType is "post" or "rss_feed_item";
   public bool ShowDelete => CanDelete && !Share.Unavailable;
   public bool ShowRemove => CanDelete && Share.Unavailable;
-  public string Title => CanOpen ? Localization.Resolve(UiText.UserContent(Share.Title ?? string.Empty)) : string.Empty;
+  public string Title => CanOpen ? Localization.Resolve(Card?.Title ?? UiText.UserContent(Share.Title ?? string.Empty)) : string.Empty;
   public string Note => Localization.Resolve(UiText.UserContent(Share.Note ?? string.Empty));
   public bool HasNote => !string.IsNullOrWhiteSpace(Share.Note);
 }
@@ -88,7 +90,12 @@ public sealed partial class ProfileViewModel
         throw new JsonException();
       var owner = actor.Identity?.Id == userId;
       var rows = page.Results.Where(item => owner || !item.Unavailable)
-          .Select(item => new ProfileShareRow(item, owner, localization));
+          .Where(item => item.Unavailable || item.EntityId is not { } id || page.Bookmarks?.GetValueOrDefault($"{id:D}")?.Hide != true)
+          .Select(item => new ProfileShareRow(item, owner, localization)
+          {
+            Card = item.Unavailable || item.EntityId is not { } id ? null :
+                ReadingCard.From(page, item.EntityType, $"{id:D}", item.Title, currentViewerUserId, currentViewerIsStaff),
+          });
       ShareItems = MergeLatest(ShareItems, rows, after is not null, row => $"{row.Share.Id:D}");
       collectionPageInfo = page.PageInfo;
       SetSharedFeed(page.SharesVisibility == "everyone"

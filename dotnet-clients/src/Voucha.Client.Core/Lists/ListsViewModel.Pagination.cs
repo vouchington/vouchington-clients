@@ -8,6 +8,24 @@ public sealed partial class ListsViewModel
   private readonly CursorPaginationState<ListSummaryRow, string> listPages = new(row => row.Id);
   private readonly CursorPaginationState<ListItemRow, string> itemPages = new(row => row.Id);
 
+  private (string? AccountId, long Epoch, bool Staff)? cardViewer;
+
+  public bool SetCardViewer(Auth.SessionSnapshot viewer, bool isStaffViewer)
+  {
+    ArgumentNullException.ThrowIfNull(viewer);
+    var next = (viewer.Identity?.Id, viewer.NativeSessionEpoch, isStaffViewer);
+    if (cardViewer == next) return false;
+    var reload = cardViewer is not null && (itemPages.HasLoadedPage || itemPages.IsLoading);
+    if (cardViewer is not null)
+    {
+      itemPages.Reset();
+      Items = [];
+      NotifyPaginationChanged();
+    }
+    cardViewer = next;
+    return reload;
+  }
+
   public bool HasMoreLists => listPages.HasLoadedPage && listPages.HasMore;
   public bool HasMoreItems => HasSelectedList && itemPages.HasLoadedPage && itemPages.HasMore;
   public bool IsLoadingListPage => listPages.IsLoading;
@@ -73,7 +91,13 @@ public sealed partial class ListsViewModel
       var rows = response.Results
           .Select(reference => reference.Id)
           .Where(id => id is not null && response.ListItems.ContainsKey(id))
-          .Select(id => ListItemRow.FromItem(response.ListItems[id!], localization));
+          .Select(id => response.ListItems[id!])
+          .Where(item => response.Bookmarks?.GetValueOrDefault(item.EntityId)?.Hide != true)
+          .Select(item => ListItemRow.FromItem(item, localization) with
+          {
+            Card = ReadingCard.From(response, item.ItemType, item.EntityId, item.EntityLabel,
+                cardViewer?.AccountId, cardViewer?.Staff == true),
+          });
       if (SelectedList?.Id == selected.Id && itemPages.Complete(
           request, rows, response.PageInfo.EndCursor,
           response.PageInfo.HasMorePages)) Items = itemPages.Items;

@@ -68,6 +68,7 @@ public struct ListItem: Codable, Identifiable, Sendable {
     public let createdAt: Date
     @TolerantNullable
     public var mediaType: String?
+    public internal(set) var card: ReadingCard?
     public let isRead: Bool?
     public let entityType: String?
 
@@ -123,8 +124,13 @@ public struct ListItemsResponse: Codable, Sendable {
         let fields = try decoder.container(keyedBy: CodingKeys.self)
         results = try fields.decode([ListItemReference].self, forKey: .results)
         pageInfo = try fields.decode(Page<ListItemReference>.PageInfo.self, forKey: .pageInfo)
-        listItems = try fields.decode([String: ListItem].self, forKey: .listItems)
-        hydration = try ReadingCardEntities(from: decoder)
+        let page = try ReadingCardEntities(from: decoder)
+        hydration = page
+        listItems = try fields.decode([String: ListItem].self, forKey: .listItems).mapValues { item in
+            var row = item
+            row.card = ReadingCard(id: item.entityId, type: item.itemType, page: page)
+            return row
+        }
     }
 
     public func encode(to encoder: any Encoder) throws {

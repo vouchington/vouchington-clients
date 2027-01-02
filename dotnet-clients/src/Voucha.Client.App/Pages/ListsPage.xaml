@@ -12,7 +12,7 @@
         <ScrollView x:Name="FeedScroll" IsVisible="False">
             <VerticalStackLayout x:Name="FollowedFeedControls" Spacing="6" />
         </ScrollView>
-        <Grid x:Name="LibraryControls" Grid.Row="1" RowDefinitions="Auto,Auto,Auto,Auto,Auto,*" RowSpacing="14">
+        <Grid x:Name="LibraryControls" Grid.Row="1" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,*" RowSpacing="14">
         <HorizontalStackLayout Spacing="8" IsVisible="{Binding ShowsLibrary}">
             <Entry
                 x:Name="ListNameEntry"
@@ -96,7 +96,8 @@
             <Button Text="{DynamicResource native.dotnet.mediaPlayback.listen}" Clicked="OnListenClicked" />
         </HorizontalStackLayout>
 
-        <Grid Grid.Row="5" ColumnDefinitions="Auto,*" ColumnSpacing="16">
+        <controls:ReadingCardPicker x:Name="ListMode" Grid.Row="5" />
+        <Grid Grid.Row="6" ColumnDefinitions="Auto,*" ColumnSpacing="16">
             <CollectionView
                 WidthRequest="260"
                 IsVisible="{Binding ShowsLibrary}"
@@ -144,7 +145,15 @@
                 RemainingItemsThreshold="2"
                 RemainingItemsThresholdReached="OnItemsThresholdReached">
                 <CollectionView.EmptyView>
-                    <Label Text="{DynamicResource native.dotnet.lists.emptyItems}" Style="{StaticResource Body}" />
+                    <VerticalStackLayout x:Name="EmptyItems" Spacing="8">
+                        <Label IsVisible="{Binding ShowEmptyItems}" Text="{DynamicResource native.dotnet.lists.emptyItems}" Style="{StaticResource Body}" />
+                        <controls:HybridPaginationControl
+                            PaginationId="list-items-empty"
+                            HasMore="{Binding HasMoreItems}"
+                            IsLoading="{Binding IsLoadingItemPage}"
+                            HasError="{Binding HasItemPaginationError}"
+                            LoadNextPageRequested="OnLoadMoreItemsRequested" />
+                    </VerticalStackLayout>
                 </CollectionView.EmptyView>
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="lists:ListItemRow">
@@ -156,6 +165,7 @@
                                 <Label Text="{Binding LocalizedItemType}" Style="{StaticResource Eyebrow}" />
                                 <Label Text="{Binding EntityLabel}" Style="{StaticResource Headline}" />
                                 <Label Text="{Binding LocalizedMediaType}" Style="{StaticResource Metadata}" />
+                                <controls:ReadingCardBody Card="{Binding Card}" Mode="{Binding Source={x:Reference ListMode}, Path=Mode, x:DataType=controls:ReadingCardPicker}" />
                             </VerticalStackLayout>
                         </Border>
                     </DataTemplate>
