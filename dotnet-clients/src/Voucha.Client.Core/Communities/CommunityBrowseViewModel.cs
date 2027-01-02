@@ -95,6 +95,8 @@ public sealed partial class CommunityBrowseViewModel : ObservableObject, IUiLoca
     State = LoadState.Idle;
   }
 
+  public Analytics.ReaderContext? DisplayedList { get; private set; }
+
   public async Task SearchAsync(CancellationToken cancellationToken = default)
   {
     var version = ++searchVersion;
@@ -109,8 +111,10 @@ public sealed partial class CommunityBrowseViewModel : ObservableObject, IUiLoca
         CommunityBrowseSort.Name => "name",
         _ => throw new InvalidOperationException(),
       };
-      var response = await service.SearchAsync(query.Trim(), 25, order, cancellationToken).ConfigureAwait(true);
+      var submitted = query.Trim();
+      var response = await service.SearchAsync(submitted, 25, order, cancellationToken).ConfigureAwait(true);
       if (version != searchVersion) return;
+      DisplayedList = new(new("communities"), (submitted, order));
       var activeBans = response.ActiveBanCommunityIds?.ToHashSet(StringComparer.Ordinal);
       Results = response.Results
           .Select(reference =>

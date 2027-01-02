@@ -17,7 +17,6 @@ public partial class PostsPage : ContentPage
   private string mode;
   private string? postTypes;
   private bool? hasHackerNewsReferences;
-
   public PostsPage(
       PostsListViewModel viewModel,
       ISessionStore sessionStore,
@@ -28,6 +27,7 @@ public partial class PostsPage : ContentPage
     this.viewModel = viewModel;
     this.sessionStore = sessionStore;
     this.serviceProvider = serviceProvider;
+    AttachReaderViewport();
     this.emailRecovery = emailRecovery;
     mode = sessionStore.Current.IsAuthenticated ? "feed" : "browse";
     TimeRangePicker.IsVisible = mode == "browse";

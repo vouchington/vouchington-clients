@@ -7,6 +7,8 @@ public sealed partial class NewsFeedsViewModel
 {
   private readonly CursorPaginationState<NewsFeedItem, string> feedPages = new(item => item.FeedRowId);
 
+  public Analytics.ReaderContext? DisplayedList { get; private set; }
+
   public bool HasMore => feedPages.HasLoadedPage && feedPages.HasMore;
 
   /// <summary>
@@ -70,6 +72,11 @@ public sealed partial class NewsFeedsViewModel
         if (!IsCurrentFeedRequest(requestId, scope, sourceFeedType) ||
             !feedPages.Complete(current, (firstPage ? page.Items : KeepDisplayedStoryPrimaries(page.Items)).Select(Localized), page.PageInfo.EndCursor, page.PageInfo.HasNextPage)) return;
         if (page.BookmarkBatchLimit is > 0 and var limit) batchLimit = Math.Min(batchLimit, limit);
+        if (firstPage)
+        {
+          var kind = scope.IsSourcesScope() ? "sources" : scope.GetItemFeed() is null ? "news" : "feed_news";
+          DisplayedList = new(new(kind), (scope, sourceFeedType, hackerNewsReferences, IsUnreadOnly));
+        }
         Items = feedPages.Items;
         ApplyInlineReceipts();
         if (feedPages.ContinueThroughEmptyPage() is not { } next) break;
