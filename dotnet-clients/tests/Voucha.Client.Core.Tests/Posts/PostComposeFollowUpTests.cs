@@ -112,6 +112,29 @@ public sealed class PostComposeFollowUpTests
   }
 
   [Fact]
+  public async Task PlansResetCannotKeepThePreviousAccountPublishResult()
+  {
+    var account = new Account();
+    var service = new FollowUpPostsService(Anchor(true));
+    using var model = new PostComposeViewModel(service, new AppConfig(new Uri("https://api.test"), "site-key", true), sessionStore: account);
+    model.AttachFollowUpSession();
+    model.Title = "Previous post";
+    model.Markdown = "Body";
+    model.TurnstileToken = "token";
+    service.Published.SetResult(new PostMutationResponse(new Post("post-2", "discussion", "Old", "Body", "user-1")));
+    Assert.True(await model.PublishAsync(TestContext.Current.CancellationToken));
+    model.PostType = PostComposeTypes.Experience;
+    Assert.True(model.HasPublished);
+    var gate = model.EmailVerificationGate;
+    model.DraftAccountChanged += (_, _) => model.ResetDraft();
+
+    account.SwitchTo("user-2");
+
+    Assert.False(model.HasPublished);
+    Assert.NotSame(gate, model.EmailVerificationGate);
+  }
+
+  [Fact]
   public void DraftAccountChangeIsRaisedOnlyWhenTheOwnerChanges()
   {
     var account = new Account();
