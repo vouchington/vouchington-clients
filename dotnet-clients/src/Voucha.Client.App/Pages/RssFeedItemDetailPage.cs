@@ -95,6 +95,18 @@ public sealed partial class RssFeedItemDetailPage : ContentPage
     followerSend.Clicked += OnFollowerSendClicked;
     RefreshFollowerSendVisibility();
 
+    var close = UiCopy.Bind(new Button { AutomationId = "rss-item-close" }, Button.TextProperty, UiMessageKey.NativeDotnetCsharpClose);
+    close.Clicked += async (_, _) =>
+    {
+      var stack = Navigation.NavigationStack;
+      if (!close.IsEnabled || stack.Count < 2 || stack[^1] != this) return;
+      close.IsEnabled = false;
+      try
+      {
+        if (await Navigation.PopAsync().ConfigureAwait(true) == this) viewModel.ClosedWithButton();
+      }
+      finally { close.IsEnabled = true; }
+    };
     Content = new ScrollView
     {
       Content = new VerticalStackLayout
@@ -105,7 +117,7 @@ public sealed partial class RssFeedItemDetailPage : ContentPage
         {
           image, source, title, hackerNews, embedPreview, summary, duration, published, votes, bookmarks, hidden,
           new HorizontalStackLayout { Spacing = 8, Children = { play, playEmbed, videoUnavailable, open, embedOpen, followerSend } },
-          read, error, retry,
+          read, error, retry, close,
         },
       },
     };

@@ -13,10 +13,7 @@ public sealed partial class PostComposeViewModel
 
   private void ShowPostingLimit(VouchaApiException error)
   {
-    var seconds = error.RetryAfterSeconds is > 0 ? error.RetryAfterSeconds : error.RetryAfter?.TotalSeconds;
-    DateTimeOffset? retryAt = seconds is > 0 and <= int.MaxValue
-        ? clock.GetLocalNow().AddSeconds(Math.Ceiling(seconds.Value))
-        : null;
+    var retryAt = error.PostingRetryDeadline(clock.GetUtcNow());
     postingLimit = new PostingLimit(retryAt, error.ErrorCode == "CONTRIBUTION_QUOTA_EXCEEDED" && error.CanUpgrade);
     OnPropertyChanged(nameof(ErrorMessage));
     OnPropertyChanged(nameof(CanViewPlans));

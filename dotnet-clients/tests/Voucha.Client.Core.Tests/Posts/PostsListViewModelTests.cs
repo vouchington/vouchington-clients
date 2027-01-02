@@ -20,6 +20,7 @@ public sealed class PostsListViewModelTests
     await viewModel.LoadFeedAsync("follow_users", "review", cancellationToken: TestContext.Current.CancellationToken);
 
     Assert.Equal("follow_users", service.LastFeedRequest?.Feed);
+    Assert.Equal("feed_posts", viewModel.DisplayedList?.List.Kind);
     Assert.Equal("review", service.LastFeedRequest?.PostTypes);
     Assert.Equal(LoadState.Loaded, viewModel.State);
     Assert.Collection(viewModel.Items, item =>
@@ -28,6 +29,26 @@ public sealed class PostsListViewModelTests
       Assert.Equal("Card review", item.Title);
       Assert.Equal("Review by alice", item.Subtitle);
     });
+  }
+
+  [Fact]
+  public async Task BrowseImpressionsUseTheDisplayedTopicAndKeepFiltersLocal()
+  {
+    const string topic = "00000000-0000-7000-8000-000000000001";
+    using var model = new PostsListViewModel(new RecordingPostsService
+    {
+      FeedResponse = MakeResponse(new Post("post-1", "review", "Card review", "Body", "user-1")),
+    });
+    var token = TestContext.Current.CancellationToken;
+    await model.LoadBrowseAsync(cancellationToken: token);
+    Assert.Equal("posts", model.DisplayedList?.List.Kind);
+    await model.LoadBrowseAsync(scope: new(Topics: topic), cancellationToken: token);
+    var posts = model.DisplayedList!;
+    Assert.Equal("topic_posts", posts.List.Kind);
+    Assert.Equal(topic, posts.List.Id);
+    await model.LoadBrowseAsync(postTypes: "review", scope: new(ReviewTopic: topic), cancellationToken: token);
+    Assert.Equal(posts.List, model.DisplayedList?.List);
+    Assert.False(model.DisplayedList!.Matches(posts));
   }
 
   [Fact]

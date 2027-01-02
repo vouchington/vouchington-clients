@@ -43,10 +43,12 @@ extension PostsListView {
             locale: nativeUiLocale
         )
         let selection = Binding(
-            get: { selected },
+            get: { viewModel.scope ?? selected },
             set: { scope in Task { await viewModel.select(scope) } }
         )
-        return Picker(label, selection: selection) {
+        return Picker(label, selection: selection.recordingFilter(
+            .feedType, feed: .posts, queue: filterQueue
+        ) { $0.rawValue }) {
             ForEach(PostFeedScope.allCases) { scope in
                 Text(UiMessages.string(scope.titleKey, locale: nativeUiLocale)).tag(scope)
             }

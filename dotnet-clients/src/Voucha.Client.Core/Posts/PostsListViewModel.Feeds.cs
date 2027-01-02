@@ -100,10 +100,19 @@ public sealed partial class PostsListViewModel
         message => CompleteError(currentRequest, message)).ConfigureAwait(true);
   }
 
+  public Analytics.ReaderContext? DisplayedList { get; private set; }
+
   private void ApplyPage(PostsFeedResponse response, string? after)
   {
     var rows = RowsFrom(response);
-    if (after is null) requestedCursors.Clear();
+    if (after is null)
+    {
+      requestedCursors.Clear();
+      var topic = activeBrowseRequest.ReviewTopic ?? activeBrowseRequest.Topics;
+      DisplayedList = !browsing
+          ? new(new("feed_posts"), (activeFeedType, activePostTypes, activeTimeRange))
+          : new(topic is null ? new("posts") : new("topic_posts", topic), activeBrowseRequest);
+    }
     else requestedCursors.Add(after);
     Items = after is null
         ? rows

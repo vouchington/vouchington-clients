@@ -58,6 +58,9 @@
     <Compile Include="../../src/Voucha.Client.App/Pages/NewsFeedsPage.SourceCreation.cs" Link="Pages/NewsFeedsPage.SourceCreation.cs" />
     <Compile Include="../../src/Voucha.Client.App/AppLinkDispatcher.cs" Link="AppLinkDispatcher.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/CommunityBanLink.cs" Link="Pages/CommunityBanLink.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/ReaderViewport.cs" Link="Pages/ReaderViewport.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/ReaderIntersection.cs" Link="Pages/ReaderIntersection.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/ReaderViewport.Pages.cs" Link="Pages/ReaderViewport.Pages.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/CommunityBrowsePage.cs" Link="Pages/CommunityBrowsePage.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/PlacementImageSourceConverter.cs" Link="Pages/PlacementImageSourceConverter.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ProfilePage.ImagePreview.cs" Link="Pages/ProfilePage.ImagePreview.cs" />

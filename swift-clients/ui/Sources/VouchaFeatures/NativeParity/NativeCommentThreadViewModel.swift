@@ -82,6 +82,7 @@ public final class NativeCommentThreadViewModel {
     public var bookmarksByPostId: [String: [String: Bool]] = [:]
     public var voteChoicesByPostId: [String: ElectionVoteChoice] = [:]
     public internal(set) var inFlightVotePostIds: Set<String> = []
+    var replyLimit: (draft: UUID, notice: PostingLimitNotice)?
     public var mutationState: LoadState = .idle
     let emailVerificationGate = EmailVerificationGatedMutation()
     let contributionIdentity = ContributionRequestIdentity()

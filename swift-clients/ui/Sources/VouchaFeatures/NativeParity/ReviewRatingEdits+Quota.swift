@@ -3,7 +3,7 @@ import VouchaAPI
 import VouchaLocalization
 
 extension ContributionAdmissionFailure {
-    func ratingRetryDeadline(receivedAt: Date = Date()) -> Date? {
+    func postingRetryDeadline(receivedAt: Date = Date()) -> Date? {
         let seconds: Int32? = if let value = postingLimit?.retryAfterSeconds.flatMap(Int32.init(exactly:)), value > 0 {
             value
         } else if let retryAfter, retryAfter > 0 {

@@ -307,6 +307,7 @@ public sealed class ProductSurfaceSignalTests
 
     public void RecordFilter(ReaderFilter filter) => throw new NotSupportedException();
     public Action? PrepareItemOpen(string itemId) => null;
+    public Action? PrepareItemButtonClose(string itemId) => null;
     public PlaybackObservation? ObservePlayback(string targetKind, string targetId) => throw new NotSupportedException();
     public void RecordReaderClick(ReaderClick click, Uri destination) => throw new NotSupportedException();
 

@@ -58,7 +58,7 @@
         </Border>
 
         <RefreshView Grid.Row="2" Command="{Binding RefreshCommand}" IsRefreshing="{Binding IsRefreshing}">
-            <CollectionView
+            <CollectionView x:Name="PostsList"
                 AutomationId="authored-post-collection"
                 ItemsSource="{Binding Items}"
                 RemainingItemsThreshold="2"
@@ -85,7 +85,7 @@
                 </CollectionView.EmptyView>
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="posts:PostRow">
-                        <Border Margin="0,0,0,12" Padding="14" Stroke="#D8DEE9" StrokeThickness="1">
+                        <Border Loaded="OnReaderRowLoaded" Margin="0,0,0,12" Padding="14" Stroke="#D8DEE9" StrokeThickness="1">
                             <Border.StrokeShape>
                                 <RoundRectangle CornerRadius="8" />
                             </Border.StrokeShape>

@@ -47,6 +47,7 @@ public partial class TopicsPage : ContentPage
     this.apiClient = apiClient;
     this.emailRecovery = emailRecovery;
     this.serviceProvider = serviceProvider;
+    AttachReaderViewport();
     this.localization = localization;
     this.localeController = localeController;
     this.config = config ?? throw new ArgumentNullException(nameof(config));

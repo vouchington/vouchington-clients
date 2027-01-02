@@ -27,6 +27,26 @@ final class NotificationsListActivationTests: XCTestCase {
         return NotificationsListViewModel(client: apiClient)
     }
 
+    func testInboxNamesOnlyTheVisibleCommunity() async throws {
+        let path = "/api/v1/my/notifications"
+        for (kind, community, title) in [
+            ("user_warning", "c1", "You received a warning from Builders"),
+            ("user_warning", "hidden", "You received a warning"),
+            ("community_ban", "c1", "You have been banned from Builders"),
+            ("community_ban", "hidden", "You have been banned from a community")
+        ] {
+            let model = makeViewModel()
+            CannedFeedURLProtocol.handlers[path] = (NotificationTextTestSupport.pageJSON(
+                kind: kind, id: "n", fields: ["community_id": community],
+                hydration: ["communities": NotificationTextTestSupport.community()]
+            ), 200)
+            await model.load()
+            let rows = try NotificationsListView(viewModel: model).inspect().find(ViewType.ForEach.self)
+            let card = try rows.tupleView(0).view(NotificationCard.self, 0)
+            XCTAssertNoThrow(try card.find(text: title))
+        }
+    }
+
     func testUnreadBadgeKeepsNewerMutationAndPollsAtAdvertisedInterval() async {
         let vm = makeViewModel()
         let path = "/api/v1/my/notifications"
@@ -270,14 +290,27 @@ final class NotificationsListActivationTests: XCTestCase {
         await model.load()
         let notice = try XCTUnwrap(model.items.first)
         CannedFeedURLProtocol.handlers["/api/v1/my/notifications/\(notice.id)"] = (Data(), 204)
-        let sut = NotificationsListView(viewModel: model) { _ in XCTFail("Claim escaped the inbox") }
+        CannedFeedURLProtocol.handlers["/api/v1/my/notifications/unread"] = (Data("{}".utf8), 200)
+        var sut = NotificationsListView(viewModel: model) { _ in XCTFail("Claim escaped the inbox") }
+        var tap: (() throws -> Void)?
+        let mounted = sut.on(\.inspectionDidAppear) { inspection in
+            tap = {
+                let rows = try inspection.find(ViewType.ForEach.self)
+                let card = try rows.tupleView(0).view(NotificationCard.self, 0)
+                XCTAssertEqual(try card.actualView().notification.id, notice.id)
+                try card.callOnTapGesture()
+            }
+        }
+        ViewHosting.host(view: sut)
+        defer { ViewHosting.expel() }
+        await fulfillment(of: [mounted], timeout: 2)
         let opened = expectation(description: "Claim decision selected")
         withObservationTracking {
             _ = model.decision
         } onChange: {
             opened.fulfill()
         }
-        try sut.inspect().find(ViewType.View<NotificationCard>.self).callOnTapGesture()
+        try XCTUnwrap(tap)()
         await fulfillment(of: [opened], timeout: 2)
         XCTAssertTrue(model.isRead(notice))
         XCTAssertEqual(model.decision?.id, "00000000-0000-7000-8000-000000000401")

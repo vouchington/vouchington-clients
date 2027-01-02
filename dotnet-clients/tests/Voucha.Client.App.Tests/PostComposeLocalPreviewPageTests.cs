@@ -8,6 +8,7 @@ using Voucha.Client.App.Pages;
 using Voucha.Client.App.Support;
 using Voucha.Client.Core;
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Images;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Posts;
@@ -18,7 +19,7 @@ using Xunit;
 namespace Voucha.Client.App.Tests;
 
 [Collection(MauiPageTestCollection.Name)]
-public sealed class PostComposeLocalPreviewPageTests
+public sealed partial class PostComposeLocalPreviewPageTests
 {
   [Fact]
   public async Task UndecodableBytesDoNotBecomeRetainedThumbnail()
@@ -167,6 +168,10 @@ public sealed class PostComposeLocalPreviewPageTests
       Assert.True(failure.IsVisible);
       Assert.Equal("Unable to load membership plans.", failure.Text);
       Assert.True(plans.IsEnabled);
+      Assert.True(model.TryAddImageDraft(new PostComposeImageDraft(
+          "ready-image", 0, LocalPreviewBytes: new byte[] { 1, 2, 3 })));
+      Assert.True(model.TryAddImageDraft(new PostComposeImageDraft(
+          "pending-image", 1, IsUploading: true, LocalPreviewBytes: new byte[] { 4, 5, 6 })));
       plans.SendClicked();
       Assert.False(failure.IsVisible);
       Assert.Equal(2, catalog.Requests.Count);
@@ -182,7 +187,18 @@ public sealed class PostComposeLocalPreviewPageTests
       Assert.Contains("Plus", labels);
       Assert.Contains("Pro", labels);
       Assert.Contains("Contribution capacity: More", labels);
+      // A headless NavigationPage does not dispatch the platform visibility callbacks.
+      typeof(PostComposePage).GetMethod("OnDisappearing", BindingFlags.Instance | BindingFlags.NonPublic)!
+          .Invoke(page, null);
       await navigation.PopAsync();
+      typeof(PostComposePage).GetMethod("OnAppearing", BindingFlags.DeclaredOnly | BindingFlags.Instance | BindingFlags.NonPublic)!
+          .Invoke(page, null);
+      Assert.Collection(model.Images,
+          ready => Assert.True(ready.IsReady && ready.LocalPreviewBytes is not null),
+          pending => Assert.True(pending.IsUploading && pending.LocalPreviewBytes is not null));
+      typeof(PostComposePage).GetMethod("OnDisappearing", BindingFlags.Instance | BindingFlags.NonPublic)!
+          .Invoke(page, null);
+      Assert.True(Assert.Single(model.Images).HasUploadedPreviewUnavailable);
     }
     else
     {
@@ -201,7 +217,8 @@ public sealed class PostComposeLocalPreviewPageTests
   }
 
   private static (PostComposePage Page, PostComposeViewModel ViewModel, UiLocaleController Locale) CreatePage(
-      IImageUploadService? uploads = null, IPostsService? posts = null, VouchaApiClient? client = null)
+      IImageUploadService? uploads = null, IPostsService? posts = null, VouchaApiClient? client = null,
+      ISessionStore? session = null)
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
@@ -220,7 +237,7 @@ public sealed class PostComposeLocalPreviewPageTests
     var viewModel = new PostComposeViewModel(
         posts ?? DispatchProxy.Create<IPostsService, UnusedService>(),
         new AppConfig(new Uri("https://api.test"), "site-key"),
-        imageUploadService: uploads);
+        sessionStore: session, imageUploadService: uploads);
     var page = new PostComposePage(
         viewModel,
         DispatchProxy.Create<ITurnstileTokenProvider, UnusedService>(),
