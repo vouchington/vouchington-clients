@@ -194,6 +194,27 @@ final class NativeChatMCPAccountFactTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertTrue(singular.contains(UiMessages.string(.nativeMcpFactsRepeatInfringersIncident, locale: english)))
     }
 
+    func testMalformedReferenceDataNeverRendersAPartialList() throws {
+        for (option, first, second, wrongLength, wrongCase, heading, codes) in [
+            ("countries", "CA", "JP", "JPN", "jp", "Countries", "CA, JP"),
+            ("currencies", "cad", "usd", "us", "USD", "Currencies", "CAD, USD")
+        ] {
+            func read(_ values: [String]) throws -> NativeChatMCPFact? {
+                try NativeChatMCPFact.make(
+                    tool: "read_reference_data", option: .string(option),
+                    content: value(["success": true, "results": values.map { ["code": $0] }])
+                )
+            }
+
+            let visible = try renderedTexts(XCTUnwrap(read([first, second])))
+            XCTAssertTrue(visible.contains(heading), option)
+            XCTAssertTrue(visible.contains(codes), option)
+            XCTAssertNil(try read([]), option)
+            XCTAssertNil(try read([first, wrongLength]), option)
+            XCTAssertNil(try read([first, wrongCase]), option)
+        }
+    }
+
     func testHTTPResultsRenderLocalizedFactsWithoutRawJSONOrIdentifiers() async throws {
         let expected: [String: [String]] = [
             "native.mcp.read-reference-data.countries": ["Countries", "CA, JP"],

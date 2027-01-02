@@ -49,6 +49,24 @@ public sealed class McpAccountFactReceiptTests
     Assert.Equal(["Currencies", "AUD, CAD, EUR, GBP, JPY, USD"], Lines("native.mcp.read-reference-data.currencies"));
   }
 
+  [Theory]
+  [InlineData("countries", "CA", "JP", "JPN", "jp", "Countries", "CA, JP")]
+  [InlineData("currencies", "cad", "usd", "us", "USD", "Currencies", "CAD, USD")]
+  public void ReferenceDataRejectsTheEntireReceiptForAnEmptyOrMalformedList(
+      string option, string first, string second, string wrongLength, string wrongCase, string heading, string codes)
+  {
+    McpFactReceipt? Read(params string[] values) => Receipt(
+        "read_reference_data", JsonSerializer.Serialize(new { option }),
+        JsonSerializer.Serialize(new { success = true, results = values.Select(code => new { code }) }));
+
+    var valid = Read(first, second);
+    Assert.NotNull(valid);
+    Assert.Equal([heading, codes], McpFactReceipt.Display([valid], UiLocalization.English)!.Split('\n'));
+    Assert.Null(Read());
+    Assert.Null(Read(first, wrongLength));
+    Assert.Null(Read(first, wrongCase));
+  }
+
   [Fact]
   public void FinancialProfileShowsOnlyTheUsersOwnFields()
   {
