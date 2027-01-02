@@ -9,12 +9,20 @@ namespace Voucha.Client.Core.Tests.Api;
 public sealed partial class VouchaApiClientTests
 {
   [Fact]
-  public async Task ContentLimitsPreserveTheConfiguredMarkdownLength()
+  public async Task ContentLimitsPreserveTheConfiguredMarkdownLengthAndReaderSettings()
   {
     var (client, handler) = CreateClient("native.content-limits.default");
     var limits = await client.GetContentLimitsAsync(TestContext.Current.CancellationToken);
     AssertRequest(handler, HttpMethod.Get, "/api/v1/content-limits");
     Assert.Equal(40_000, limits.PostMarkdownMaxLength);
+    var reader = Assert.IsType<ReaderLimits>(limits.Reader);
+    Assert.Equal(5, reader.EmptyPageLimit);
+    Assert.Equal(25, reader.CompactPageSize);
+    Assert.Equal(10, reader.InlinePageSize);
+    Assert.Equal(25, reader.ReadBatchSize);
+    Assert.Equal(200, reader.ReadDelayMs);
+    Assert.Equal(800, reader.ScrollWindowMs);
+    Assert.Equal(150, reader.MaxJumpPercent);
   }
 
   [Fact]

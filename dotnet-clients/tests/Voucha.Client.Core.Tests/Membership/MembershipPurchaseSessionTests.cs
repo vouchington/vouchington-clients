@@ -40,7 +40,7 @@ public sealed class MembershipPurchaseSessionTests
     Assert.Equal("idem-1", body.IdempotencyKey);
     Assert.Equal("00000000-0000-7000-8000-000000000803", body.PurchaseIntentId);
     Assert.Equal("apple_app_store", body.Provider);
-    Assert.Equal("fixture-signed-transaction", body.Evidence.GetProperty("signed_transaction").GetString());
+    Assert.Equal("fixture-signed-transaction", body.Evidence.GetProperty("signed_transaction_info").GetString());
     Assert.Equal("00000000-0000-7000-8000-000000000803", launch.GetProperty("app_account_token").GetString());
     Assert.Empty(await harness.Outbox.PendingAsync(TestContext.Current.CancellationToken));
   }

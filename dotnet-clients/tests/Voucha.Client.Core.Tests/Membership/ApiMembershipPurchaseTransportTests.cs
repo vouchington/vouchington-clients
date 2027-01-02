@@ -40,18 +40,20 @@ public sealed class ApiMembershipPurchaseTransportTests
   }
 
   [Theory]
-  [InlineData(HttpStatusCode.Accepted, MembershipVerificationKind.Created)]
-  [InlineData(HttpStatusCode.OK, MembershipVerificationKind.Replayed)]
+  [InlineData("native.memberships.verification.pending.google", HttpStatusCode.Accepted, MembershipVerificationKind.Created)]
+  [InlineData("native.memberships.verification.pending.microsoft", HttpStatusCode.Accepted, MembershipVerificationKind.Created)]
+  [InlineData(Submission, HttpStatusCode.Accepted, MembershipVerificationKind.Created)]
+  [InlineData(Submission, HttpStatusCode.OK, MembershipVerificationKind.Replayed)]
   public async Task VerificationPreservesEvidenceAndClassifiesReplayByStatus(
-      HttpStatusCode status, MembershipVerificationKind kind)
+      string fixture, HttpStatusCode status, MembershipVerificationKind kind)
   {
-    using var handler = new RecordingHandler(MembershipFixture.Json(Submission), status);
+    using var handler = new RecordingHandler(MembershipFixture.Json(fixture), status);
     using var http = Http(handler);
     var result = await Transport(http).SubmitVerificationAsync(
-        Request<NativeMembershipVerificationSubmission>(Submission), TestContext.Current.CancellationToken);
-    AssertRequest(handler, Submission);
+        Request<NativeMembershipVerificationSubmission>(fixture), TestContext.Current.CancellationToken);
+    AssertRequest(handler, fixture);
     Assert.Equal(kind, result.Kind);
-    Assert.Equal(MembershipFixture.Decode<NativeMembershipVerificationResponse>(Submission), result.Verification);
+    Assert.Equal(MembershipFixture.Decode<NativeMembershipVerificationResponse>(fixture), result.Verification);
   }
 
   [Theory]

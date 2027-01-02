@@ -160,7 +160,7 @@ internal sealed class ScriptedTransport : IMembershipPurchaseTransport
 internal sealed class RecordingStore : IMembershipStoreAdapter
 {
   private static readonly JsonElement Evidence = JsonSerializer.Deserialize<JsonElement>(
-      """{"signed_transaction":"fixture-signed-transaction"}""");
+      """{"signed_transaction_info":"fixture-signed-transaction"}""");
 
   internal List<JsonElement> Launches { get; } = [];
 

@@ -131,7 +131,7 @@ final class HackerNewsFeedTests: XCTestCase {
         await model.filterReloadTask?.value
         let view = PostsListView(viewModel: model, isSignedIn: false)
         let toggle = try view.inspect().group().toolbar().itemGroup().toggle()
-        XCTAssertEqual(try toggle.labelView().text().string(), "Seen or mentioned on Hacker News")
+        XCTAssertEqual(try toggle.labelView().text().string(), "Hacker News")
         try toggle.tap()
         await model.filterReloadTask?.value
         XCTAssertEqual(model.items.map(\.id), ["profile-review-1"])

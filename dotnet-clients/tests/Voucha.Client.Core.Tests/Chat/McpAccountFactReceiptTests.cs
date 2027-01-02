@@ -14,6 +14,8 @@ public sealed class McpAccountFactReceiptTests
 
   public static TheoryData<string> Families =>
   [
+    "native.mcp.read-reference-data.countries",
+    "native.mcp.read-reference-data.currencies",
     "native.mcp.get-my-financial-profile.null",
     "native.mcp.get-my-financial-profile.populated",
     "native.mcp.manage-bookmark.set",
@@ -38,6 +40,31 @@ public sealed class McpAccountFactReceiptTests
     foreach (var raw in new[] { "{", "}", "\"success\"", "structuredContent", "individual_id", "_id", "us_dmca" })
       Assert.DoesNotContain(raw, text, StringComparison.Ordinal);
     Assert.DoesNotMatch(new Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"), text);
+  }
+
+  [Fact]
+  public void ReferenceDataShowsOnlyTheSelectedCodes()
+  {
+    Assert.Equal(["Countries", "CA, JP"], Lines("native.mcp.read-reference-data.countries"));
+    Assert.Equal(["Currencies", "AUD, CAD, EUR, GBP, JPY, USD"], Lines("native.mcp.read-reference-data.currencies"));
+  }
+
+  [Theory]
+  [InlineData("countries", "CA", "JP", "JPN", "jp", "Countries", "CA, JP")]
+  [InlineData("currencies", "cad", "usd", "us", "USD", "Currencies", "CAD, USD")]
+  public void ReferenceDataRejectsTheEntireReceiptForAnEmptyOrMalformedList(
+      string option, string first, string second, string wrongLength, string wrongCase, string heading, string codes)
+  {
+    McpFactReceipt? Read(params string[] values) => Receipt(
+        "read_reference_data", JsonSerializer.Serialize(new { option }),
+        JsonSerializer.Serialize(new { success = true, results = values.Select(code => new { code }) }));
+
+    var valid = Read(first, second);
+    Assert.NotNull(valid);
+    Assert.Equal([heading, codes], McpFactReceipt.Display([valid], UiLocalization.English)!.Split('\n'));
+    Assert.Null(Read());
+    Assert.Null(Read(first, wrongLength));
+    Assert.Null(Read(first, wrongCase));
   }
 
   [Fact]

@@ -13,6 +13,8 @@ extension NativeChatMCPFact {
         case ("read_feed", .string("posts")): makeFeedPostIds(content)
         case ("read_feed", .string("rss_items")): makeFeedRssItemIds(content)
         case ("read_feed", .string("referral_links")): makeFeedReferralLinks(content)
+        case ("read_reference_data", .string("countries")): makeReference(content, countries: true)
+        case ("read_reference_data", .string("currencies")): makeReference(content, countries: false)
         default: makeContent(tool: name, option: option, arguments: arguments, content: content)
         }
     }

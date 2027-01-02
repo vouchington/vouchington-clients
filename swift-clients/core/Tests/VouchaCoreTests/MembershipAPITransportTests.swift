@@ -5,6 +5,7 @@ import Foundation
 @testable import VouchaAPI
 import VouchaCore
 @testable import VouchaModels
+import VouchaTestSupport
 import XCTest
 
 final class MembershipAPITransportTests: XCTestCase {
@@ -62,6 +63,35 @@ final class MembershipAPITransportTests: XCTestCase {
 
     private func fixture(_ name: String, _ status: Int = 200) throws -> Reply {
         try Reply(status: status, body: nativeMembershipFixture("native.memberships.\(name).default"))
+    }
+
+    func testSubmissionPreservesPublishedEvidenceKeysForEachStore() async throws {
+        let path = "api-fixtures/v1/manifest.json"
+        let root = try ContractRoot.url(requiredPaths: [path])
+        let data = try Data(contentsOf: ContractRoot.requiredURL(path, root: root))
+        let manifest = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let fixtures = try XCTUnwrap(manifest["fixtures"] as? [[String: Any]])
+        let names = ["default", "google", "microsoft"].map { "native.memberships.verification.pending.\($0)" }
+        let accepted = try names.map { try Reply(status: 202, body: nativeMembershipFixture($0)) }
+        let api = try client([identity()] + accepted)
+        let transport = try await MembershipAPITransport(
+            client: api, accountId: "user-1", expectedEpoch: api.sessionEpoch
+        )
+        for name in names {
+            let fixture = try XCTUnwrap(fixtures.first { $0["id"] as? String == name })
+            let body = try XCTUnwrap(fixture["requestBody"] as? NSDictionary)
+            let submission = try makeVouchaDecoder().decode(
+                NativeMembershipVerificationSubmission.self, from: JSONSerialization.data(withJSONObject: body)
+            )
+            guard case .created = try await transport.submitVerification(submission) else {
+                return XCTFail("Expected an accepted submission for \(name)")
+            }
+            let request = try XCTUnwrap(wire.captured.last)
+            XCTAssertEqual(request.httpMethod, fixture["method"] as? String)
+            XCTAssertEqual(request.url?.path, fixture["path"] as? String)
+            let posted = try JSONSerialization.jsonObject(with: XCTUnwrap(request.httpBody)) as? NSDictionary
+            XCTAssertEqual(posted, body, name)
+        }
     }
 
     func testRepeatedIntentOutageKeepsTheOriginalKeyOnExplicitRetry() async throws {
@@ -224,7 +254,7 @@ final class MembershipAPITransportTests: XCTestCase {
             let object = try JSONSerialization.jsonObject(with: XCTUnwrap(request.httpBody)) as? NSDictionary
             XCTAssertEqual(object, [
                 "idempotency_key": key, "provider": "apple_app_store", "purchase_intent_id": key,
-                "evidence": ["signed_transaction": "fixture-signed-transaction"]
+                "evidence": ["signed_transaction_info": "fixture-signed-transaction"]
             ] as NSDictionary)
         }
     }

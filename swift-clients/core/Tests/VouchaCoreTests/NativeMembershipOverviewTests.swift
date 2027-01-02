@@ -40,6 +40,8 @@ final class NativeMembershipOverviewTests: XCTestCase {
             "native.memberships.verification-status.verified.default",
             "native.memberships.verification-status.conflict.default",
             "native.memberships.verification-status.rejected.default",
+            "native.memberships.verification.pending.google",
+            "native.memberships.verification.pending.microsoft",
             "native.memberships.verification.pending.default"
         ]
         for name in names {
