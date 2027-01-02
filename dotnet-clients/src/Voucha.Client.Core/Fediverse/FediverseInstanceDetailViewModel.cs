@@ -13,6 +13,18 @@ public sealed class FediverseInstanceDetailViewModel : ObservableObject, IDispos
   private readonly IDisposable? localeSubscription;
   private FediverseInstanceResponse? response;
   private string? errorMessage;
+  private int generation;
+  private UiMessageKey? decision;
+  public string? IntegrationLabel => decision is { } key ? localization.Localize(key) : null;
+  public bool HasIntegrationLabel => decision is not null;
+
+  public void ClearIntegrationStatus()
+  {
+    generation++;
+    decision = null;
+    OnPropertyChanged(nameof(IntegrationLabel));
+    OnPropertyChanged(nameof(HasIntegrationLabel));
+  }
 
   public FediverseInstanceDetailViewModel(
       VouchaApiClient client,
@@ -61,20 +73,52 @@ public sealed class FediverseInstanceDetailViewModel : ObservableObject, IDispos
   });
   public string? ErrorMessage { get => errorMessage; private set => SetProperty(ref errorMessage, value); }
 
-  public async Task LoadAsync(string idOrSlug, CancellationToken cancellationToken = default)
+  public Task LoadAsync(string idOrSlug, CancellationToken cancellationToken = default) =>
+      LoadAsync(idOrSlug, false, cancellationToken);
+
+  public async Task LoadAsync(string idOrSlug, bool isAdministrator, CancellationToken cancellationToken = default)
   {
+    ClearIntegrationStatus();
+    var request = generation;
     ErrorMessage = null;
     try
     {
-      response = await client.FetchFediverseInstanceAsync(idOrSlug, cancellationToken).ConfigureAwait(true);
+      var detail = await client.FetchFediverseInstanceAsync(idOrSlug, cancellationToken).ConfigureAwait(true);
+      if (request != generation) return;
+      response = detail;
       await Actions.LoadAsync(response.Topic.Id, followSource: false, cancellationToken).ConfigureAwait(true);
+      if (request != generation) return;
       OnPropertyChanged(string.Empty);
+      if (isAdministrator) await LoadDecisionAsync(detail.Topic.Id, request, cancellationToken).ConfigureAwait(true);
     }
-    catch (Exception ex) when (ex is not OperationCanceledException)
+    catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
     {
+      if (request != generation) return;
       response = null;
       ErrorMessage = ex.Message;
       OnPropertyChanged(string.Empty);
+    }
+  }
+
+  private async Task LoadDecisionAsync(string id, int request, CancellationToken token)
+  {
+    try
+    {
+      var result = await client.FetchFediverseIntegrationStatusAsync(id, token).ConfigureAwait(true);
+      if (request != generation || token.IsCancellationRequested || result.TopicId != id) return;
+      decision = result.IntegrationStatus switch
+      {
+        "allowed" => UiMessageKey.SharedModerationFederationAllowed,
+        "blocked" => UiMessageKey.SharedModerationFederationBlocked,
+        _ => null,
+      };
+      OnPropertyChanged(nameof(IntegrationLabel));
+      OnPropertyChanged(nameof(HasIntegrationLabel));
+    }
+    catch (Exception ex) when (ex is HttpRequestException or IOException or System.Text.Json.JsonException
+        || (ex is OperationCanceledException && !token.IsCancellationRequested))
+    {
+      // The private decision is optional. Keep the public profile available after a refusal.
     }
   }
 

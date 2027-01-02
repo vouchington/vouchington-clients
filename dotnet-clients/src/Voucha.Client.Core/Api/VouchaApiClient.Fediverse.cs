@@ -12,6 +12,10 @@ public sealed partial class VouchaApiClient
           VouchaApiEndpoints.FediverseInstances(query, sort, after, limit),
           cancellationToken);
 
+  public Task<FediverseIntegrationDecision> FetchFediverseIntegrationStatusAsync(
+      string topicId, CancellationToken cancellationToken = default) =>
+      SendAsync<FediverseIntegrationDecision>(VouchaApiEndpoints.FediverseIntegrationStatus(topicId), cancellationToken);
+
   public Task<FediverseInstanceResponse> FetchFediverseInstanceAsync(
       string idOrSlug,
       CancellationToken cancellationToken = default) =>

@@ -207,6 +207,55 @@ final class FediverseNativeSurfaceTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(viewModel.detailRelationEntityType, "topic")
     }
 
+    func testOnlyAdministratorsLoadThePrivateDecisionForTheResolvedServer() async throws {
+        let id = "00000000-0000-7000-8000-00000000f001"
+        let status = "/api/v1/admin/fediverse/instances/\(id)/integration-status"
+        let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: "/instance/social-example"))
+        for (admin, code) in [(false, 200), (true, 200), (true, 403)] {
+            CannedFeedURLProtocol.reset()
+            CannedFeedURLProtocol.handlers["/api/v1/fediverse/instances/social-example"] = (
+                ApiFixtureLoader.data("native.fediverse.instance.slug"), 200
+            )
+            CannedFeedURLProtocol.handlers[status] = (
+                ApiFixtureLoader.data("native.fediverse.instance.integration-status"),
+                code
+            )
+            let model = try NativeRouteSurfaceViewModel(
+                entry: route.entry, client: makeClient(), routeMatch: route.match,
+                isAdministrator: admin, isSiteModerator: !admin, isSignedIn: true
+            )
+            await model.load()
+            XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.contains { $0.path == status }, admin)
+            XCTAssertEqual(model.rows.first?.title, "social.example")
+            XCTAssertEqual(model.rows.map(\.title).contains("Federation blocked"), admin && code == 200)
+        }
+    }
+
+    func testCancelledAdministratorDecisionLoadsAgainOnReturn() async throws {
+        let status = "/api/v1/admin/fediverse/instances/00000000-0000-7000-8000-00000000f001/integration-status"
+        let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: "/instance/social-example"))
+        CannedFeedURLProtocol.handlers["/api/v1/fediverse/instances/social-example"] = (
+            ApiFixtureLoader.data("native.fediverse.instance.slug"), 200
+        )
+        CannedFeedURLProtocol.handlers[status] = (
+            ApiFixtureLoader.data("native.fediverse.instance.integration-status"), 200
+        )
+        let model = try NativeRouteSurfaceViewModel(
+            entry: route.entry, client: makeClient(), routeMatch: route.match,
+            isAdministrator: true, isSignedIn: true
+        )
+        CannedFeedURLProtocol.suspendResponse(path: status)
+        let first = Task { await model.load() }
+        let suspended = await CannedFeedURLProtocol.waitForSuspendedResponse(path: status)
+        first.cancel()
+        CannedFeedURLProtocol.releaseResponse(path: status)
+        await first.value
+        XCTAssertTrue(suspended)
+        await model.load()
+        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.filter { $0.path == status }.count, 2)
+        XCTAssertTrue(model.rows.map(\.title).contains("Federation blocked"))
+    }
+
     func testInstanceDetailRendersSafeFallbackWhenExtensionIsNull() async throws {
         var object = try XCTUnwrap(
             JSONSerialization.jsonObject(

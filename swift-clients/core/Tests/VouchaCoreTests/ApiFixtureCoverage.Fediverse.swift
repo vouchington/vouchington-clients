@@ -21,6 +21,9 @@ let fediverseFixtureCoverage: [RegisteredFixture] = [
     RegisteredFixture(id: "native.fediverse.instances.empty") {
         try assertFixtureCoversDTO($0, as: FediverseInstancesResponse.self, ignoring: directoryIgnoredFields)
     },
+    RegisteredFixture(id: "native.fediverse.instance.integration-status") {
+        try assertFixtureCoversDTO($0, as: FediverseIntegrationDecision.self)
+    },
     RegisteredFixture(id: "native.fediverse.instance.slug") {
         try assertFixtureCoversDTO($0, as: FediverseInstanceDetailResponse.self, ignoring: [
             "topic.hostname.__entity_type", "topic_election.__entity_type", "topic_election.id",

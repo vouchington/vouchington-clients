@@ -2,6 +2,10 @@ using System.Text.Json.Serialization;
 
 namespace Voucha.Client.Core.Api;
 
+public sealed record FediverseIntegrationDecision(
+    [property: JsonPropertyName("topic_id")] string TopicId,
+    [property: JsonPropertyName("integration_status")] string IntegrationStatus);
+
 public sealed record FediverseSearchResponse(
     [property: JsonPropertyName("buckets")] IReadOnlyList<FediverseSearchBucket> Buckets);
 
