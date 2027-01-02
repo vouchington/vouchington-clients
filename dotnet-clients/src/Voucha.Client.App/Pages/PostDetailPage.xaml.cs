@@ -55,8 +55,8 @@ public partial class PostDetailPage : ContentPage
     binding.DetailOpened = viewer =>
     {
       if (!sessionChangedSubscription.IsAttached) return;
-      if (viewer == sessionStore.Current && !binding.ViewModel.IsRootUnpublished && binding.RootRow is { } row
-          && viewedPost.Prepare(sessionStore, serviceProvider.GetService<IProductSurfaceAnalytics>(), EntityPage.Post) is { } visit)
+      if (!binding.ViewModel.IsRootUnpublished && binding.RootRow is { } row
+          && viewedPost.Prepare(sessionStore, serviceProvider.GetService<IProductSurfaceAnalytics>(), EntityPage.Post, viewer) is { } visit)
       {
         visit(row.Id);
       }
