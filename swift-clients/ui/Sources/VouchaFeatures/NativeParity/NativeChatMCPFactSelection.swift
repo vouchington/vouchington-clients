@@ -26,12 +26,10 @@ extension NativeChatMCPFact {
         switch (name, option) {
         case ("read_reference_data", .string("platform_stats")): NativeChatCounts.platform(content)
         case ("read_community", .string("list_item_counts")): NativeChatCounts.community(content)
-        case ("read_my_notifications", .string("unread")): unread(content)
         case ("read_posts", .string("search")): makePostSearch(content)
         case ("read_posts", .string("details")): makePostDetails(content)
         case ("read_rss_feed_item", .string("list")): makeRssItemList(content)
         case ("read_rss_feed_item", .string("details")): makeRssItemDetails(content)
-        case ("mark_notifications_read", .string("all")): makeNotificationCount(content)
         case ("get_domain_ratings", nil): makeDomain(content)
         case ("get_story", nil): makeStoryItems(content)
         default: makeAccount(tool: name, option: option, arguments: arguments, content: content)
@@ -54,6 +52,8 @@ extension NativeChatMCPFact {
         tool name: String, option: DecodedJSONValue?, arguments: DecodedJSONValue?, content: DecodedJSONValue
     ) -> Self? {
         switch (name, option) {
+        case ("read_my_notifications", .string("unread")): unread(content)
+        case ("mark_notifications_read", .string("all")): makeNotificationCount(content)
         case ("mark_notifications_read", .string("one")), ("delete_notification", nil):
             singleNotification(name, arguments, content)
         case ("get_my_financial_profile", nil): makeFinancialProfile(content)
