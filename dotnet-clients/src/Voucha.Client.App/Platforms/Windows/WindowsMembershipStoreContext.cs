@@ -4,7 +4,7 @@ using Windows.Services.Store;
 
 namespace Voucha.Client.App;
 
-/// <summary>Windows Store bridge. Not registered until the packaged Store flow has been validated.</summary>
+/// <summary>Owner-bound Store bridge. Only its factory is registered. Live checkout remains disabled.</summary>
 internal sealed class WindowsMembershipStoreContext(Microsoft.UI.Xaml.Window owner) : IMicrosoftPurchaseContext
 {
   private readonly Microsoft.UI.Xaml.Window owner = owner ?? throw new ArgumentNullException(nameof(owner));
