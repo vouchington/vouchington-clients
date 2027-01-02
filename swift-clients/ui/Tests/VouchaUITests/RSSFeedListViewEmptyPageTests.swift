@@ -44,13 +44,21 @@ final class RSSFeedListViewEmptyPageTests: XCTestCase {
         return (RSSFeedListView(viewModel: viewModel, playbackController: playback), viewModel)
     }
 
+    private func toolbarToggle(
+        _ view: RSSFeedListView, _ identifier: String
+    ) throws -> InspectableView<ViewType.Toggle> {
+        try view.inspect().group().toolbar().itemGroup().find(ViewType.Toggle.self, where: {
+            try $0.accessibilityIdentifier() == identifier
+        })
+    }
+
     func testUnreadFilterRestartsAndSurvivesManualContinuation() async throws {
         let cap = CursorPaginationLimits.maxConsecutiveEmptyPages
         let empties = (0 ..< cap).map { _ in page(ids: [], hasMore: true) }
         let (sut, model) = await makeSut(pages: [page(ids: ["old"], hasMore: true)] + empties + [
             page(ids: ["late"], hasMore: false), page(ids: ["all"], hasMore: false)
         ])
-        let toggle = try sut.inspect().group().toolbar().itemGroup().toggle(1)
+        let toggle = try toolbarToggle(sut, "rss-feed-unread-only")
         XCTAssertEqual(try toggle.labelView().text().string(), "Unread only")
         try toggle.tap()
         await model.unreadFilterTask?.value
@@ -75,7 +83,7 @@ final class RSSFeedListViewEmptyPageTests: XCTestCase {
         let item = try XCTUnwrap(model.items.first)
         model.receiveArticles(["story": "<p>Full story</p>"], bookmarks: nil, limit: 2)
         XCTAssertThrowsError(try sut.rssFeedArticleCard(item).inspect().find(InlineArticle.self))
-        try sut.inspect().group().toolbar().itemGroup().toggle(0).tap()
+        try toolbarToggle(sut, "rss-feed-inline").tap()
         let article = try sut.rssFeedArticleCard(item).inspect().find(InlineArticle.self).actualView()
         XCTAssertEqual(article.html, "<p>Full story</p>")
         XCTAssertEqual(article.id, "story")
@@ -86,7 +94,7 @@ final class RSSFeedListViewEmptyPageTests: XCTestCase {
         model.reader = reader
         await reader.enable()
         XCTAssertTrue(reader.enabled)
-        try sut.inspect().group().toolbar().itemGroup().toggle(0).tap()
+        try toolbarToggle(sut, "rss-feed-inline").tap()
         try sut.inspect().group().callOnChange(oldValue: true, newValue: false)
         XCTAssertFalse(reader.enabled)
         XCTAssertThrowsError(try sut.rssFeedArticleCard(item).inspect().find(InlineArticle.self))
@@ -97,12 +105,12 @@ final class RSSFeedListViewEmptyPageTests: XCTestCase {
         let signedOut = RSSFeedListView(
             viewModel: model, playbackController: sut.playbackController, isSignedIn: false
         )
-        let inline = try signedOut.inspect().group().toolbar().itemGroup().toggle(0)
+        let inline = try toolbarToggle(signedOut, "rss-feed-inline")
         XCTAssertEqual(try inline.labelView().text().string(), "Full articles")
         XCTAssertFalse(model.inlineMode)
         try inline.tap()
         XCTAssertTrue(model.inlineMode)
-        XCTAssertThrowsError(try signedOut.inspect().group().toolbar().itemGroup().toggle(1))
+        XCTAssertThrowsError(try toolbarToggle(signedOut, "rss-feed-unread-only"))
         let global = RSSFeedListViewModel(client: model.client, contentType: .news, feedSource: .all)
         CannedFeedURLProtocol.handlers["/api/v1/rss-feed-items"] = (page(ids: ["new"], hasMore: false), 200)
         global.unreadOnly = true

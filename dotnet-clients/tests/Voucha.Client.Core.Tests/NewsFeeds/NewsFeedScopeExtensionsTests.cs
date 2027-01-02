@@ -20,6 +20,7 @@ public sealed class NewsFeedScopeExtensionsTests
     { NewsFeedScope.YourVideoSources, NewsFeedKind.Videos, true, "video", "video" },
     { NewsFeedScope.AllVideoSources, NewsFeedKind.Videos, true, "video", "video" },
     { NewsFeedScope.PeopleFeed, NewsFeedKind.News, false, "article", "article" },
+    { NewsFeedScope.CommunitiesFeed, NewsFeedKind.News, false, "article", "article" },
     { NewsFeedScope.TopicsFeed, NewsFeedKind.News, false, "article", "article" },
     { NewsFeedScope.PeoplePodcasts, NewsFeedKind.Podcasts, false, "podcast", "audio" },
     { NewsFeedScope.TopicsPodcasts, NewsFeedKind.Podcasts, false, "podcast", "audio" },

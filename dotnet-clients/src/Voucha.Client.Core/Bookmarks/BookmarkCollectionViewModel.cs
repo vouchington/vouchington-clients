@@ -49,6 +49,7 @@ public sealed partial class BookmarkCollectionViewModel : ObservableObject, IDis
       context = value;
       OnPropertyChanged();
       OnPropertyChanged(nameof(HasContext));
+      OnPropertyChanged(nameof(EmptyCommunityNews));
       OnPropertyChanged(nameof(Title));
     }
   }
@@ -74,10 +75,20 @@ public sealed partial class BookmarkCollectionViewModel : ObservableObject, IDis
       rows = value;
       OnPropertyChanged();
       OnPropertyChanged(nameof(HasRows));
+      OnPropertyChanged(nameof(EmptyCommunityNews));
     }
   }
 
   public bool HasRows => Rows.Count > 0;
+
+  public string? EmptyCommunityNews => !IsLoading && !HasError && !HasRows && Context?.Kind == BookmarkCollectionKind.Communities
+      ? Context.ListType switch
+      {
+        "proxy-following" => localization.Localize(UiMessageKey.SharedFeedEmptyCommunityFollows),
+        "proxy-muted" => localization.Localize(UiMessageKey.SharedFeedEmptyCommunityMutes),
+        _ => null,
+      }
+      : null;
 
   public string? ErrorMessage
   {
@@ -88,6 +99,7 @@ public sealed partial class BookmarkCollectionViewModel : ObservableObject, IDis
       errorMessage = value;
       OnPropertyChanged();
       OnPropertyChanged(nameof(HasError));
+      OnPropertyChanged(nameof(EmptyCommunityNews));
     }
   }
 
@@ -128,6 +140,7 @@ public sealed partial class BookmarkCollectionViewModel : ObservableObject, IDis
       OnPropertyChanged();
       OnPropertyChanged(nameof(CanLoadMorePosts));
       OnPropertyChanged(nameof(ShowLoadMore));
+      OnPropertyChanged(nameof(EmptyCommunityNews));
       OnPropertyChanged(nameof(CanRetryContinuation));
     }
   }
@@ -147,5 +160,6 @@ public sealed partial class BookmarkCollectionViewModel : ObservableObject, IDis
     errorMessage = null;
     OnPropertyChanged(nameof(ErrorMessage));
     OnPropertyChanged(nameof(HasError));
+    OnPropertyChanged(nameof(EmptyCommunityNews));
   }
 }

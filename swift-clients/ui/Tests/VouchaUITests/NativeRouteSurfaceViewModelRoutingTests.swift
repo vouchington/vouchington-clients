@@ -13,6 +13,10 @@ final class NativeRouteSurfaceViewModelRoutingTests: NativeRouteSurfaceViewModel
 
     func testRssFeedItemsUseMatchedFeedScope() async throws {
         try await assertRssFeedScope(
+            path: "/feed/news/communities",
+            expectedPath: "/api/v1/feeds/rss_feed_items/follow_communities"
+        )
+        try await assertRssFeedScope(
             path: "/feed/news/sources",
             expectedPath: "/api/v1/feeds/rss_feed_items/follow_rss_feeds"
         )

@@ -7,13 +7,17 @@ public sealed partial class NewsFeedsViewModel
   private NewsFeedScope? awaitingSignIn;
 
   /// <summary>The switcher's options in the current language.</summary>
-  public IReadOnlyList<string> ItemFeedLabels => NewsItemFeed.All.Select(feed => localization.Localize(feed.LabelKey)).ToArray();
+  public IReadOnlyList<string> ItemFeedLabels => NewsItemFeed.For(feedKind).Select(feed => localization.Localize(feed.LabelKey)).ToArray();
+
+  public string EmptyFeedDescription => localization.Localize(SelectedScope == NewsFeedScope.CommunitiesFeed
+      ? Localization.UiMessageKey.SharedFeedEmptyFollowCommunities
+      : Localization.UiMessageKey.NativeDotnetNewsFeedsEmptyDescription);
 
   public bool IsItemFeedPickerVisible => SelectedScope.GetItemFeed() is not null;
 
   /// <summary>The open split's position in the switcher, or -1 away from the item feed.</summary>
   public int SelectedItemFeedIndex =>
-      SelectedScope.GetItemFeed() is { } feed ? NewsItemFeed.All.TakeWhile(option => option != feed).Count() : -1;
+      SelectedScope.GetItemFeed() is { } feed ? NewsItemFeed.For(feedKind).TakeWhile(option => option != feed).Count() : -1;
 
   public Task SelectItemFeedAsync(NewsItemFeed feed, CancellationToken cancellationToken = default) =>
       SelectScopeAsync(feedKind.GetItemFeedScope(feed), cancellationToken);

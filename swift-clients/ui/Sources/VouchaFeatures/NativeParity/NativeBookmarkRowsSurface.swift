@@ -25,11 +25,19 @@ struct NativeBookmarkRowsSurface: View {
             EmptyStateView(
                 icon: "bookmark",
                 title: .message(.nativeSwiftHouseholdsBookmarksNoBookmarks),
-                message: .message(.nativeSwiftHouseholdsBookmarksBookmarkCollectionEmpty)
+                message: .message(emptyKey)
             )
         case .loaded:
             loadedRows
                 .environment(\.readerQueue, viewModel.productQueue)
+        }
+    }
+
+    var emptyKey: UiMessageKey {
+        switch viewModel.routeMatch?.path {
+        case "/my/communities/proxy-following": .sharedFeedEmptyCommunityFollows
+        case "/my/communities/proxy-muted": .sharedFeedEmptyCommunityMutes
+        default: .nativeSwiftHouseholdsBookmarksBookmarkCollectionEmpty
         }
     }
 

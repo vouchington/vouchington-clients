@@ -54,6 +54,30 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     Assert.False(picker.IsVisible);
   }
 
+  [Fact]
+  public async Task CommunityNewsUsesOnlyTheFollowedCommunityFeed()
+  {
+    PrepareHackerNewsFilters();
+    using var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    var localization = new UiLocalization(locale);
+    using var copy = UiCopy.PushLocalization(localization);
+    using var handler = new NewsFeedHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new NewsFeedsViewModel(new ApiNewsFeedService(new VouchaApiClient(http), localization),
+        NewsFeedKind.News, null, localization: localization, localeController: locale);
+    using var services = new ServiceCollection().BuildServiceProvider();
+    var page = new NewsFeedsPage(model, new AccountSession(), services, Recovery(locale));
+    var picker = Assert.Single(VisualTreeElements.Descendants<Picker>(page), view => view.AutomationId == "news-feed-picker");
+    await ActAndLoadAsync(() => _ = page.SelectScopeAsync(NewsFeedScope.YourFeed), model, () => model.IsLoading);
+    await ActAndLoadAsync(() => picker.SelectedIndex = 3, model, () => model.IsLoading);
+    Assert.Equal("Communities", picker.SelectedItem);
+    Assert.Equal(NewsFeedScope.CommunitiesFeed, model.SelectedScope);
+    Assert.StartsWith("/api/v1/feeds/rss_feed_items/follow_communities?", handler.Paths[^1], StringComparison.Ordinal);
+    Assert.Equal(localization.Localize(UiMessageKey.SharedFeedEmptyFollowCommunities), model.EmptyFeedDescription);
+    locale.ApplySavedLocale("fr");
+    Assert.Equal(localization.Localize(UiMessageKey.SharedFeedEmptyFollowCommunities), model.EmptyFeedDescription);
+  }
+
   internal sealed class CapturedFilters : IProductSurfaceAnalytics
   {
     public List<ReaderFilter> Filters { get; } = [];

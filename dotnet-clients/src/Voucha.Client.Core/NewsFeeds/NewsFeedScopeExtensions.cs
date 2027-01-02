@@ -8,7 +8,7 @@ public static class NewsFeedScopeExtensions
       scope switch
       {
         NewsFeedScope.YourFeed or NewsFeedScope.AllNews or NewsFeedScope.YourSources or NewsFeedScope.AllSources
-            or NewsFeedScope.PeopleFeed or NewsFeedScope.TopicsFeed => NewsFeedKind.News,
+            or NewsFeedScope.PeopleFeed or NewsFeedScope.TopicsFeed or NewsFeedScope.CommunitiesFeed => NewsFeedKind.News,
         NewsFeedScope.YourPodcasts or NewsFeedScope.AllPodcasts or NewsFeedScope.YourPodcastSources or NewsFeedScope.AllPodcastSources
             or NewsFeedScope.PeoplePodcasts or NewsFeedScope.TopicsPodcasts => NewsFeedKind.Podcasts,
         NewsFeedScope.YourVideos or NewsFeedScope.AllVideos or NewsFeedScope.YourVideoSources or NewsFeedScope.AllVideoSources

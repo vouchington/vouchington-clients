@@ -24,6 +24,21 @@ public sealed class BookmarkCollectionViewModelTests
     Assert.Equal("posts", Assert.Single(page.Results).DefaultSubpage);
   }
 
+  [Theory]
+  [InlineData("proxy-following", "Follow community news")]
+  [InlineData("proxy-muted", "Mute community news")]
+  public async Task EmptyCommunityNewsExplainsHowToChangeTheList(string list, string action)
+  {
+    using var handler = new RecordingHandler("""{"results":[],"communities":{},"page_info":{"has_next_page":false}}""");
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new BookmarkCollectionViewModel(new VouchaApiClient(http), new TestSessionStore(new User("user-1", "alice")));
+    model.SetContext(new BookmarkCollectionRouteContext("/my/communities/" + list, UiText.Verbatim(list),
+        BookmarkCollectionKind.Communities, list));
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+    Assert.False(model.HasError);
+    Assert.Contains(action, model.EmptyCommunityNews, StringComparison.Ordinal);
+  }
+
   [Fact]
   public async Task LoadAsyncMapsEveryCollectionKindThroughTheClient()
   {

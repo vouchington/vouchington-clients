@@ -51,6 +51,9 @@ public struct RSSFeedListView: View {
             }
         }
         .toolbar {
+            if isSignedIn, viewModel.contentType == .news, viewModel.feedSource == .your {
+                NewsScopePicker(model: viewModel)
+            }
             if viewModel.contentType == .news {
                 Toggle(
                     UiMessages.string(.sharedNewsReadingViewInline, locale: nativeUiLocale),
@@ -76,7 +79,7 @@ public struct RSSFeedListView: View {
         }
         .navigationTitle(UiMessages.string(navigationTitle, locale: nativeUiLocale))
         .trackingImpressions(viewModel.feedSource == .your ? .feedNews : .news, query: [
-            currentUserId, viewModel.contentType.mediaType, String(viewModel.unreadOnly),
+            currentUserId, viewModel.contentType.mediaType, viewModel.newsScope.rawValue, String(viewModel.unreadOnly),
             String(viewModel.hasHackerNewsReferences)
         ])
         .environment(\.readerQueue, filterQueue)
@@ -129,7 +132,9 @@ public struct RSSFeedListView: View {
                 EmptyStateView(
                     icon: "tray",
                     title: viewModel.contentType.emptyTitle,
-                    message: viewModel.contentType.emptyMessage
+                    message: viewModel.newsScope == .communities && !viewModel.unreadOnly && !viewModel
+                        .hasHackerNewsReferences
+                        ? .message(.sharedFeedEmptyFollowCommunities) : viewModel.contentType.emptyMessage
                 )
             }
         }

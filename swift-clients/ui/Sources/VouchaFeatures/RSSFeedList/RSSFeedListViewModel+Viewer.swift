@@ -10,6 +10,7 @@ extension RSSFeedListViewModel {
 
     func load(for next: Viewer) async {
         if let viewer, viewer != next {
+            newsScope = .following
             batchLimit = nil
             stopReader()
             reader = nil

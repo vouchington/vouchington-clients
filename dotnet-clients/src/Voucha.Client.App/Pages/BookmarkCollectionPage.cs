@@ -87,6 +87,7 @@ public sealed partial class BookmarkCollectionPage : ContentPage
       }),
     };
     rows.SetBinding(ItemsView.ItemsSourceProperty, nameof(BookmarkCollectionViewModel.Rows));
+    rows.SetBinding(ItemsView.EmptyViewProperty, nameof(BookmarkCollectionViewModel.EmptyCommunityNews));
     rows.Footer = new BookmarkCollectionPaginationFooter(viewModel);
 
     Content = new Grid

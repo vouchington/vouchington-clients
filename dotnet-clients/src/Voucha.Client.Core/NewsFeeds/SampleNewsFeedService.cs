@@ -88,7 +88,7 @@ public sealed class SampleNewsFeedService : INewsFeedService
 
     IReadOnlyList<NewsFeedItem> items = scope switch
     {
-      NewsFeedScope.YourFeed or NewsFeedScope.PeopleFeed or NewsFeedScope.TopicsFeed => YourFeedItems,
+      NewsFeedScope.YourFeed or NewsFeedScope.PeopleFeed or NewsFeedScope.TopicsFeed or NewsFeedScope.CommunitiesFeed => YourFeedItems,
       NewsFeedScope.AllNews => AllNewsItems,
       NewsFeedScope.YourSources => [],
       NewsFeedScope.AllSources => [],
