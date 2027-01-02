@@ -62,7 +62,7 @@ jobs:
       - name: Build complete UI test bundle with coverage
         timeout-minutes: 10
         working-directory: candidate-clients
-        # No step reads the index store, and writing it took about 18% of the build CPU time (#1726).
+        # No step in this workflow reads the index store.
         run: >-
           xcrun swift build --package-path swift-clients/ui --build-tests
           --explicit-target-dependency-import-check error
