@@ -33,6 +33,8 @@ public sealed class PostComposePostingLimitTests
   [InlineData("""{"error":{"code":"POSTING_COOLDOWN","can_upgrade":true}}""", 30, 30)]
   [InlineData("""{"code":"CONTRIBUTION_QUOTA_EXCEEDED","retry_after_seconds":-4,"can_upgrade":"true"}""", 74, 74)]
   [InlineData("""{"code":"CONTRIBUTION_QUOTA_EXCEEDED","retry_after_seconds":"broken","can_upgrade":false}""", 0, 0)]
+  [InlineData("""{"code":"POSTING_COOLDOWN","retry_after_seconds":2147483648}""", 19, 19)]
+  [InlineData("""{"code":"POSTING_COOLDOWN","retry_after_seconds":"broken"}""", 19, 19)]
   [InlineData("""{"code":"POSTING_COOLDOWN","retry_after_seconds":0}""", null, 0)]
   public async Task UnusableBodyDelaysUseTheHeaderOrRetryLater(string body, int? header, int wait)
   {
@@ -42,6 +44,20 @@ public sealed class PostComposePostingLimitTests
     Assert.Equal(wait == 0 ? "You have reached the posting limit. Please try again later." : Expected(wait),
         composer.ErrorMessage);
     Assert.False(composer.CanViewPlans);
+  }
+
+  [Fact]
+  public void HeaderDeadlinesUseTheReceiptTimeAndRejectOutOfRangeWaits()
+  {
+    var now = FixedClock.Now;
+    var date = new VouchaApiException(HttpStatusCode.TooManyRequests, null) { RetryAfterDate = now.AddSeconds(12) };
+    Assert.Equal(now.AddSeconds(12), date.PostingRetryDeadline(now));
+    Assert.Null(date.PostingRetryDeadline(now.AddSeconds(15)));
+    var invalid = new VouchaApiException(HttpStatusCode.TooManyRequests, null, TimeSpan.MaxValue);
+    Assert.Null(invalid.PostingRetryDeadline(now));
+    var fractional = new VouchaApiException(HttpStatusCode.TooManyRequests, null, TimeSpan.FromSeconds(4.1));
+    Assert.Equal(now.AddSeconds(5), fractional.PostingRetryDeadline(now));
+    Assert.Null(fractional.PostingRetryDeadline(DateTimeOffset.MaxValue));
   }
 
   [Fact]

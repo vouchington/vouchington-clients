@@ -88,8 +88,8 @@ struct NativeCommentThreadComposerSheet: View {
                         }
                     }
                 }
-            } else if let admissionErrorMessageKey {
-                Text(UiMessages.string(admissionErrorMessageKey, locale: nativeUiLocale))
+            } else if let admissionErrorMessage {
+                Text(verbatim: admissionErrorMessage)
                     .font(Typography.subheadline)
                     .foregroundStyle(Colors.secondaryLabel)
                     .accessibilityAddTraits(.isStaticText)
@@ -190,10 +190,5 @@ private extension NativeCommentThreadComposerSheet {
         case .delete:
             false
         }
-    }
-
-    var admissionErrorMessageKey: UiMessageKey? {
-        guard case let .error(.api(_, code)) = viewModel?.mutationState else { return nil }
-        return NativeContributionAdmissionPresentation.messageKey(code)
     }
 }

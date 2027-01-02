@@ -107,6 +107,7 @@ public extension NativeCommentThreadViewModel {
     func reply(
         parentId: String,
         markdown: String,
+        draftId: UUID? = nil,
         isAnonymous: Bool = false,
         turnstileToken: String? = nil
     ) async {
@@ -116,7 +117,7 @@ public extension NativeCommentThreadViewModel {
         let canonicalIntent = [rootPostId, parentId, trimmed, isAnonymous ? "1" : "0"].joined(separator: "\u{001F}")
         let commentScope = "comment\u{001F}\(parentId)"
         let idempotencyKey = await contributionIdentity.key(surface: commentScope, canonicalIntent: canonicalIntent)
-        await mutate(operation: {
+        await mutate(replyDraft: draftId, operation: {
             let response: CommentThreadPostMutationResponse = try await client.send(.createPost(
                 postType: .comment,
                 title: "",
@@ -148,6 +149,7 @@ public extension NativeCommentThreadViewModel {
     }
 
     func mutate(
+        replyDraft: UUID? = nil,
         reload: Bool = false,
         rollback: @escaping () -> Void = {},
         operation: () async throws -> Void
@@ -156,6 +158,7 @@ public extension NativeCommentThreadViewModel {
             rollback()
             return
         }
+        replyLimit = nil
         mutationState = .loading
         do {
             try await emailVerificationGate.perform(rollbackOnFailure: rollback) {
@@ -166,6 +169,9 @@ public extension NativeCommentThreadViewModel {
                 await reloadCurrentThread()
             }
         } catch let error as ContributionAdmissionFailure {
+            if let replyDraft, let notice = PostingLimitNotice(error) {
+                replyLimit = (replyDraft, notice)
+            }
             mutationState = .error(.api(statusCode: error.statusCode, preconditionCode: error.code))
         } catch let error as VouchaError {
             mutationState = .error(error)
