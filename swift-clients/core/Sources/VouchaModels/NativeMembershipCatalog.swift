@@ -26,9 +26,16 @@ public struct NativeMembershipStoreRow: Equatable, Sendable {
     public let skuId: String?
 }
 
+public enum AppleMembershipApplication: String, Sendable {
+    case ios = "ai.voucha.ios"
+    case macOS = "ai.voucha.macos"
+
+    public func matches(_ mapping: MembershipCatalogProvider) -> Bool {
+        mapping.provider == "apple_app_store" && mapping.applicationId == rawValue
+    }
+}
+
 public enum NativeMembershipCatalog {
-    public static let appleIOSApplication = "ai.voucha.ios"
-    public static let appleMacOSApplication = "ai.voucha.macos"
     public static let androidApplication = "ai.voucha.android"
 
     public static func rows(
@@ -109,9 +116,9 @@ public enum NativeMembershipCatalog {
     ) -> Bool {
         switch store {
         case .appleIOS:
-            provider.provider == "apple_app_store" && provider.applicationId == appleIOSApplication
+            AppleMembershipApplication.ios.matches(provider)
         case .appleMacOS:
-            provider.provider == "apple_app_store" && provider.applicationId == appleMacOSApplication
+            AppleMembershipApplication.macOS.matches(provider)
         case .googlePlay:
             provider.provider == "google_play" && provider.applicationId == androidApplication
         case .microsoftStore:

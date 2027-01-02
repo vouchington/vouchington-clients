@@ -48,6 +48,21 @@ final class SettingsMembershipPriceTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertTrue(model.membershipPlanPresentations[1].priceOptions.isEmpty)
     }
 
+    func testUnrecognizedApplicationCannotRequestPricesEvenWhenMapped() async throws {
+        let plans = """
+        {"products":[{"id":"plus","plan":"plus","interval":"monthly","providers":[
+          {"provider":"apple_app_store","environment":"test","application_id":"other.application",
+           "product_id":"test.plus","price":null,"base_plan_id":null,"offer_id":null,"sku_id":null}
+        ]}]}
+        """
+        let model = try await loadedSettings(plans: Data(plans.utf8))
+        await model.loadApplePrices(application: "other.application") { _ in
+            XCTFail("Unsupported applications must not request StoreKit products")
+            return []
+        }
+        XCTAssertTrue(model.membershipPlanPresentations[1].priceOptions.isEmpty)
+    }
+
     func testOnlySingleMonthOrYearAutoRenewableStorePricesAreEligible() throws {
         func quote(
             _ unit: Product.SubscriptionPeriod.Unit?,

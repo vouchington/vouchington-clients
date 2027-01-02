@@ -1,5 +1,6 @@
 import Foundation
 import StoreKit
+import VouchaCore
 import VouchaModels
 
 struct AppleMembershipPrices {
@@ -50,11 +51,11 @@ struct AppleMembershipPrices {
         application: String?,
         lookup: @Sendable ([String]) async throws -> [Price]
     ) async -> [(plan: String, product: Price)] {
-        guard let application else { return [] }
+        guard let application, let app = AppleMembershipApplication(rawValue: application) else { return [] }
         typealias Row = (product: MembershipCatalogProduct, storeProductId: String)
         let rows = products.flatMap { product in
             product.providers.compactMap { provider -> Row? in
-                guard provider.provider == "apple_app_store", provider.applicationId == application else { return nil }
+                guard app.matches(provider) else { return nil }
                 return (product, provider.productId)
             }
         }
@@ -63,8 +64,17 @@ struct AppleMembershipPrices {
                 rows.count { $0.storeProductId == row.storeProductId } == 1 &&
                 rows.count { $0.product.id == row.product.id } == 1
         }
-        guard !unique.isEmpty, let prices = try? await lookup(unique.map(\.storeProductId)),
-              Set(prices.map(\.currency)).count == 1 else { return [] }
+        guard !unique.isEmpty else { return [] }
+        let prices: [Price]
+        do {
+            prices = try await lookup(unique.map(\.storeProductId))
+        } catch {
+            if !Task.isCancelled, !(error is CancellationError) {
+                VouchaLogger(category: "AppleMembershipPrices").error("StoreKit price lookup failed")
+            }
+            return []
+        }
+        guard Set(prices.map(\.currency)).count == 1 else { return [] }
 
         return unique.compactMap { row -> (plan: String, product: Price)? in
             let matches = prices.filter { $0.id == row.storeProductId }
