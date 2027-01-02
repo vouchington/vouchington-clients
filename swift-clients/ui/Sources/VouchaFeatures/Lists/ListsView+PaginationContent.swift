@@ -27,7 +27,13 @@ extension ListsView {
     }
 }
 
+extension EnvironmentValues {
+    @Entry var hideListDownCount = true
+}
+
 struct SelectedListItems: View {
+    @Environment(\.hideListDownCount)
+    private var hideDownCount
     @Environment(\.locale)
     private var nativeUiLocale
     @State private var mode = ReadingCardMode.compact
@@ -68,7 +74,7 @@ struct SelectedListItems: View {
                             if let card = item.card {
                                 ReadingCardView(
                                     card: card, mode: mode, client: viewModel.client,
-                                    viewerId: viewModel.followed?.session.viewerId
+                                    viewerId: viewModel.followed?.session.viewerId, hideDownCount: hideDownCount
                                 )
                             } else {
                                 ListsItemRow(item: item)

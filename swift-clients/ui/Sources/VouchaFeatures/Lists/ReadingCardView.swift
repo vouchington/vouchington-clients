@@ -39,6 +39,7 @@ struct ReadingCardView: View {
     let mode: ReadingCardMode
     let client: APIClient
     let viewerId: String?
+    let hideDownCount: Bool
 
     var body: some View {
         switch card {
@@ -68,7 +69,8 @@ struct ReadingCardView: View {
                 imageConfig: AppConfig(baseURL: client.baseURL, imageBaseURL: client.imageBaseURL),
                 variant: mode == .compact ? .compact : .expanded,
                 showFullBody: mode == .inline,
-                myVote: post.election?.myVote, canCreateVote: false, currentUserId: viewerId
+                myVote: post.election?.myVote, canCreateVote: false,
+                hideDownCount: hideDownCount, currentUserId: viewerId
             )
         }
     }

@@ -148,6 +148,7 @@ public struct NativeRouteDestinationView: View {
                 )
             }
         }
+        .environment(\.hideListDownCount, hideDownCount)
         .id(routeIdentity)
     }
 }

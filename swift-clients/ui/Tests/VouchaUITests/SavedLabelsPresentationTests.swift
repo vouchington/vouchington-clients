@@ -30,15 +30,16 @@ final class SavedLabelsPresentationTests: NativeRouteSurfaceViewModelTestCase {
         let article = try XCTUnwrap(response.listItems["list-item-1"]?.card)
         let post = try XCTUnwrap(response.listItems["list-item-2"]?.card)
         for mode in ReadingCardMode.allCases {
-            let row = ReadingCardView(card: article, mode: mode, client: client, viewerId: nil)
+            let row = ReadingCardView(card: article, mode: mode, client: client, viewerId: nil, hideDownCount: false)
             let card = try row.inspect().find(RssFeedItemCard.self).actualView()
             XCTAssertEqual(card.item.id, "item-1")
             XCTAssertEqual(card.variant, mode == .compact ? .compact : .expanded)
             XCTAssertEqual(card.showsDescription, mode != .inline)
-            let rendered = ReadingCardView(card: post, mode: mode, client: client, viewerId: nil)
+            let rendered = ReadingCardView(card: post, mode: mode, client: client, viewerId: nil, hideDownCount: false)
             let postCard = try rendered.inspect().find(PostCard.self).actualView()
             XCTAssertEqual(postCard.post.id, "post-1")
             XCTAssertFalse(postCard.canCreateVote)
+            XCTAssertFalse(postCard.hideDownCount)
         }
     }
 

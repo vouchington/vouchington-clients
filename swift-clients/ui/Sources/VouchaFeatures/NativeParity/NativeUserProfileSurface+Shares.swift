@@ -51,7 +51,10 @@ extension NativeUserProfileSurface {
         if let target = NativeUserProfileNavigationTarget.share(source) {
             Button { onNavigate(target) } label: {
                 if let card, let client = viewModel.client {
-                    ReadingCardView(card: card, mode: shareMode, client: client, viewerId: currentUserId)
+                    ReadingCardView(
+                        card: card, mode: shareMode, client: client,
+                        viewerId: currentUserId, hideDownCount: hideDownCount
+                    )
                 } else {
                     Text(verbatim: source.title)
                 }
