@@ -17,6 +17,8 @@ public sealed partial class PostComposeViewModel
   private bool followUpFailed;
   private int followUpGeneration;
 
+  public event EventHandler? DraftAccountChanged;
+
   public bool IsFollowUp => followUpAnchorId is not null;
 
   /// <summary>False until the anchor is loaded, so a follow-up never shows a form without its series link.</summary>
@@ -106,7 +108,9 @@ public sealed partial class PostComposeViewModel
     var current = sessionStore?.Current.MemberBinding;
     var changed = current != experienceAccount;
     experienceAccount = current;
-    if (IsFollowUp ? followUpAccount == current : !changed || !IsExperienceType) return;
+    var wasExperience = IsExperienceType;
+    if (changed) DraftAccountChanged?.Invoke(this, EventArgs.Empty);
+    if (IsFollowUp ? followUpAccount == current : !changed || !wasExperience) return;
     followUpGeneration++;
     followUpAccount = current;
     followUp = null;
