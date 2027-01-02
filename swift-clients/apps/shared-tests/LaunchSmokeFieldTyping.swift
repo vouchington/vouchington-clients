@@ -39,6 +39,10 @@ enum LaunchSmokeFieldTyping {
             let value = rawValue(in: field)
             readBack.append(value)
             XCTContext.runActivity(named: "Typing attempt \(attempt) read back \"\(value)\"") { _ in }
+            // The text can land just as the wait above runs out. Clearing it would risk a good value.
+            if value == text {
+                return
+            }
             deadline = deadline ?? Date().addingTimeInterval(retryBudget)
         }
         // Keys typed before the budget ran out can still land after the last read.
