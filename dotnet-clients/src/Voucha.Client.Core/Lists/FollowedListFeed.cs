@@ -17,6 +17,7 @@ public sealed record FollowedFeedRow(
 public sealed class FollowedListFeed
 {
   private readonly ListFollows library;
+  private readonly TimeProvider clock;
   private readonly VouchaApiClient client;
   private readonly CursorPaginationState<FollowedFeedRow, string> pages = new(row => row.Id);
   private readonly HashSet<string> visited = new(StringComparer.Ordinal);
@@ -24,9 +25,10 @@ public sealed class FollowedListFeed
   private readonly HashSet<string> pending = new(StringComparer.Ordinal);
   private readonly Dictionary<string, UiText> errors = new(StringComparer.Ordinal);
 
-  internal FollowedListFeed(ListFollows library, VouchaApiClient client)
+  internal FollowedListFeed(ListFollows library, VouchaApiClient client, TimeProvider clock)
   {
     this.library = library;
+    this.clock = clock;
     this.client = client;
   }
 
@@ -159,16 +161,16 @@ public sealed class FollowedListFeed
   private static bool Expected(Exception ex) => ex is HttpRequestException or IOException or JsonException
       or OperationCanceledException or InvalidDataException or UnauthorizedAccessException;
 
-  private static UiText Failure(Exception ex)
+  private UiText Failure(Exception ex)
   {
     if (ex is VouchaApiException { StatusCode: HttpStatusCode.Forbidden, IsStaffMfaRequired: true })
       return UiText.Localized(UiMessageKey.SharedStaffMfaBannerBody);
     if (ex is not VouchaApiException { StatusCode: HttpStatusCode.TooManyRequests } limited)
       return UiText.Localized(UiMessageKey.NativeDotnetCsharpActionFailed);
-    var when = limited.PostingRetryDeadline(TimeProvider.System.GetUtcNow());
+    var when = limited.PostingRetryDeadline(clock.GetUtcNow());
     var reason = UiText.Localized(UiMessageKey.SharedRateLimitRetryLater);
     return when is { } retry
-        ? UiText.Joined(" ", [reason, UiText.Localized(UiMessageKey.SharedContributionRetryAt, ("wait", retry.ToLocalTime()))])
+        ? UiText.Joined(" ", [reason, UiText.Localized(UiMessageKey.SharedContributionRetryAt, ("wait", retry.LocalDateTime))])
         : reason;
   }
 }
