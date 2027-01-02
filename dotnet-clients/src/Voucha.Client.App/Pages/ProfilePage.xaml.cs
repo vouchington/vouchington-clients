@@ -93,7 +93,7 @@ public partial class ProfilePage : ContentPage
 
   protected override void OnDisappearing()
   {
-    viewedProfile = null;
+    viewedProfile.Reset();
     DetachSessionChanged();
     EndAvatarPreviewSession();
     base.OnDisappearing();

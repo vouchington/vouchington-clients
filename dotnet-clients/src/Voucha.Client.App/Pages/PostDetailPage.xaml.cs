@@ -21,7 +21,7 @@ public partial class PostDetailPage : ContentPage
 {
   private readonly ReviewRatingHost ratings;
   private readonly PostDetailPageBinding binding;
-  private string? viewedPost;
+  private readonly VisibleEntityVisit viewedPost = new();
   private readonly ISessionStore sessionStore;
   private readonly IServiceProvider serviceProvider;
   private readonly EmailVerificationRecoveryCoordinator emailRecovery;
@@ -55,10 +55,9 @@ public partial class PostDetailPage : ContentPage
     binding.DetailOpened = viewer =>
     {
       if (!sessionChangedSubscription.IsAttached) return;
-      if (viewer == sessionStore.Current && !binding.ViewModel.IsRootUnpublished && binding.RootRow is { } row
-          && viewedPost != row.Id && serviceProvider.GetService<IProductSurfaceAnalytics>()?.PrepareEntityVisit(EntityPage.Post) is { } visit)
+      if (!binding.ViewModel.IsRootUnpublished && binding.RootRow is { } row
+          && viewedPost.Prepare(sessionStore, serviceProvider.GetService<IProductSurfaceAnalytics>(), EntityPage.Post, viewer) is { } visit)
       {
-        viewedPost = row.Id;
         visit(row.Id);
       }
       _ = readPanel.OpenAsync(viewer);
@@ -189,7 +188,7 @@ public partial class PostDetailPage : ContentPage
 
   protected override void OnDisappearing()
   {
-    viewedPost = null;
+    viewedPost.Reset();
     ClearExperienceReferrals();
     DetachBluesky();
     ClearAuthorProof();

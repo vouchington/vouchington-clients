@@ -30,9 +30,9 @@ internal sealed class PublicLandingSession : ISessionStore
   public event EventHandler<SessionChangedEventArgs>? SessionChanged;
   public EventHandler<SessionChangedEventArgs>? CaptureChanges() => SessionChanged;
   public SessionSnapshot Current { get; private set; } = new(new User("viewer-1", "viewer"));
-  public void Set(string? id)
+  public void Set(string? id, string username = "viewer")
   {
-    Current = id is null ? SessionSnapshot.Anonymous : new(new User(id, "viewer"));
+    Current = id is null ? SessionSnapshot.Anonymous : new(new User(id, username));
     SessionChanged?.Invoke(this, new(Current));
   }
   public Task RefreshAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
