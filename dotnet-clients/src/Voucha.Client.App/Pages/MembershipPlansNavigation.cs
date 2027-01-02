@@ -9,6 +9,7 @@ internal sealed class MembershipPlansNavigation
   private readonly MembershipPlanLoader plans;
   private readonly Page owner;
   private bool navigating;
+  private long revision;
   private readonly Button button;
   private readonly Label failure;
   private readonly Func<bool> canView;
@@ -30,6 +31,7 @@ internal sealed class MembershipPlansNavigation
 
   private void Cancel()
   {
+    revision++;
     failure.IsVisible = false;
     plans.Cancel();
     button.IsEnabled = !navigating;
@@ -40,12 +42,13 @@ internal sealed class MembershipPlansNavigation
   private async void OnClicked(object? sender, EventArgs args)
   {
     if (!canView() || plans.IsLoading || navigating) return;
+    var attempt = ++revision;
     button.IsEnabled = false;
     failure.IsVisible = false;
     try
     {
       var catalog = await plans.LoadAsync().ConfigureAwait(true);
-      if (!canView()) return;
+      if (attempt != revision || !canView()) return;
       if (catalog is null)
       {
         failure.IsVisible = plans.Failed;
@@ -61,7 +64,7 @@ internal sealed class MembershipPlansNavigation
     }
     catch (Exception)
     {
-      failure.IsVisible = canView();
+      if (attempt == revision) failure.IsVisible = canView();
     }
     finally { button.IsEnabled = !plans.IsLoading && !navigating; }
   }
