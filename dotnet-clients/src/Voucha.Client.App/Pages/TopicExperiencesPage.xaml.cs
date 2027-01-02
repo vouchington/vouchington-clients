@@ -11,6 +11,7 @@ namespace Voucha.Client.App.Pages;
 public partial class TopicExperiencesPage : ContentPage
 {
   private bool visible;
+  private string? visitAccount;
   private const double DotSize = 28;
 
   private readonly IProductSurfaceAnalytics? analytics;
@@ -45,7 +46,6 @@ public partial class TopicExperiencesPage : ContentPage
     base.OnAppearing();
     if (visible) return;
     visible = true;
-    viewModel.TopicResolved = analytics?.PrepareEntityVisit(EntityPage.Topic);
     sessionStore.SessionChanged += sessionChangedHandler;
     _ = LoadAsync();
   }
@@ -53,6 +53,7 @@ public partial class TopicExperiencesPage : ContentPage
   protected override void OnDisappearing()
   {
     visible = false;
+    visitAccount = null;
     viewModel.TopicResolved = null;
     sessionStore.SessionChanged -= sessionChangedHandler;
     base.OnDisappearing();
@@ -60,7 +61,13 @@ public partial class TopicExperiencesPage : ContentPage
 
   internal Task LoadAsync()
   {
-    viewModel.UseAccount(sessionStore.Current.Identity?.Id);
+    var account = sessionStore.Current.Identity?.Id;
+    viewModel.UseAccount(account);
+    if (visible && visitAccount != account)
+    {
+      visitAccount = account;
+      viewModel.TopicResolved = analytics?.PrepareEntityVisit(EntityPage.Topic);
+    }
     return RunAsync(() => viewModel.ShowAsync(topicIdOrSlug));
   }
 
