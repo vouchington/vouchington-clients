@@ -11,17 +11,41 @@ extension SettingsMembershipPriceTests: CompleteSettingsResponseSeeding {}
 final class SettingsMembershipPriceTests: NativeRouteSurfaceViewModelTestCase {
     private typealias Price = AppleMembershipPrices.Price
 
-    private func loadedSettings() async throws -> SettingsViewModel {
+    private func loadedSettings(plans: Data? = nil) async throws -> SettingsViewModel {
         seedSettingsResponses()
         let path = "api-fixtures/v1/responses/native.memberships.plans.default.json"
         let root = try ContractRoot.url(requiredPaths: [path])
         CannedFeedURLProtocol.handlers["/api/v1/memberships/plans"] = try (
-            Data(contentsOf: ContractRoot.requiredURL(path, root: root)),
+            plans ?? Data(contentsOf: ContractRoot.requiredURL(path, root: root)),
             200
         )
         let model = try SettingsViewModel(client: makeClient())
         await model.load()
         return model
+    }
+
+    func testMacAndPhoneProductsForTheSamePlanUseSeparatePriceLookups() async throws {
+        let plans = """
+        {"products":[{"id":"plus","plan":"plus","interval":"monthly","providers":[
+          {"provider":"apple_app_store","environment":"test","application_id":"ai.voucha.ios",
+           "product_id":"phone.plus","price":null,"base_plan_id":null,"offer_id":null,"sku_id":null},
+          {"provider":"apple_app_store","environment":"test","application_id":"ai.voucha.macos",
+           "product_id":"mac.plus","price":null,"base_plan_id":null,"offer_id":null,"sku_id":null}
+        ]}]}
+        """
+        let model = try await loadedSettings(plans: Data(plans.utf8))
+        await model.loadApplePrices(application: "ai.voucha.macos") { ids in
+            XCTAssertEqual(ids, ["mac.plus"])
+            return [Price(id: "mac.plus", interval: "monthly", displayPrice: "$9", amount: 9, currency: "USD")]
+        }
+        XCTAssertEqual(model.membershipPlanPresentations[1].priceOptions.map(\.priceText), ["$9"])
+        await model.loadApplePrices(application: "ai.voucha.ios") { ids in
+            XCTAssertEqual(ids, ["phone.plus"])
+            return [Price(id: "phone.plus", interval: "monthly", displayPrice: "$7", amount: 7, currency: "USD")]
+        }
+        XCTAssertEqual(model.membershipPlanPresentations[1].priceOptions.map(\.priceText), ["$7"])
+        await model.loadApplePrices(application: nil)
+        XCTAssertTrue(model.membershipPlanPresentations[1].priceOptions.isEmpty)
     }
 
     func testOnlySingleMonthOrYearAutoRenewableStorePricesAreEligible() throws {
