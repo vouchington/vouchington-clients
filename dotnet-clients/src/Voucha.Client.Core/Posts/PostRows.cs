@@ -127,7 +127,7 @@ public static class PostRows
         TrimmedText.NonEmpty(post.Title) is not { } title
             ? UiText.Localized(
                 UiMessageKey.NativeDotnetPostsUntitledPostType,
-                ("type", localizer.Resolve(type)))
+                ("type", type))
             : UiText.Verbatim(title),
         AccountNames.Named(post.CreatedBy?.Username, post.CreatedBy?.DisplayAccount?.Name) is not { } author
             ? type
