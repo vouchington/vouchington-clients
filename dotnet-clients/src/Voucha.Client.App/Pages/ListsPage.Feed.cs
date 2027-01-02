@@ -52,6 +52,7 @@ public partial class ListsPage
       controls.Add(open);
       if (row.Html is not null || row.Summary is not null)
         controls.Add(new NativeHtmlContentView { MaxLines = inlineFeed ? -1 : 3, Html = row.Html, Fallback = row.Summary });
+      if (row.Post is not null) controls.Add(PostDetails(row));
       if (feed.IsRead(row))
       {
         var unread = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.SharedReadBookmarkMarkUnread);
@@ -79,6 +80,26 @@ public partial class ListsPage
     else if (feed.Rows.Count == 0)
       controls.Add(UiCopy.Bind(new Label(), Label.TextProperty, UiMessageKey.NativeDotnetListsEmptyItems));
     else controls.Add(new Label { Text = "✓" });
+  }
+
+  private static VerticalStackLayout PostDetails(FollowedFeedRow row)
+  {
+    var details = new VerticalStackLayout();
+    var post = row.Post!;
+    details.Add(new Label { Text = UiCopy.Resolve(post.SubtitleText) });
+    void AddMetric(UiMessageKey name, string value)
+    {
+      var line = new HorizontalStackLayout { Spacing = 6 };
+      line.Add(UiCopy.Bind(new Label(), Label.TextProperty, name));
+      line.Add(new Label { Text = value });
+      details.Add(line);
+    }
+    if (row.Comments is { } comments) AddMetric(UiMessageKey.NativeSwiftCommentThreadComments, UiCopy.FormatNumber(comments));
+    if (post.VoteCountUp is { } up) AddMetric(UiMessageKey.NativeDotnetCsharpUp, UiCopy.FormatNumber(up));
+    if (post.VoteCountDown is { } down) AddMetric(UiMessageKey.NativeDotnetCsharpDown, UiCopy.FormatNumber(down));
+    if (post.CurrentVoteChoice is { } choice)
+      AddMetric(UiMessageKey.ExtractedVotesSemanticVoteVote, SemanticVoteActionSheet.Label(choice));
+    return details;
   }
 
   private async Task RefreshFeedAsync(ListFollows model, Task update)

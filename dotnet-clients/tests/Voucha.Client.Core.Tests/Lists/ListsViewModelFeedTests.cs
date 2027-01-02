@@ -51,7 +51,11 @@ public sealed partial class ListsViewModelTests
           "a":{"id":"a","item_type":"post","entity_id":"p","list_id":"one","list_name":"First","path":"/review/p","is_read":true},
           "b":{"id":"b","item_type":"post","entity_id":"p","list_id":"two","list_name":"Second","path":"/review/p","is_read":true},
           "unsafe":{"id":"unsafe","item_type":"post","entity_id":"p","list_id":"one","list_name":"First","path":"https://external.test"}},
-        "posts":{"p":{"id":"p","title":"Hydrated"}},"rss_feed_items":{},"bookmarks":{},"page_info":{"has_next_page":false}}
+        "posts":{"p":{"id":"p","title":"Hydrated","post_type":"review"}},"rss_feed_items":{},"bookmarks":{},
+        "posts_metrics":{"p":{"count":{"descendants":17,"children":3}}},
+        "post_elections":{"p":{"id":"p","votes_count_up":12,"votes_count_down":4,"votes_score_net":8}},
+        "election_votes":{"p":{"entity_id":"p","user_id":"reader","choice":"like"}},
+        "page_info":{"has_next_page":false}}
         """;
     using var handler = new RecordingHandler([new(page), new("", HttpStatusCode.TooManyRequests), new("", HttpStatusCode.NoContent)]);
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
@@ -61,6 +65,13 @@ public sealed partial class ListsViewModelTests
     await feed.LoadAsync();
     Assert.Equal(["two", "one"], feed.Rows.Select(row => row.ListId));
     Assert.All(feed.Rows, row => Assert.Equal("Hydrated", UiLocalization.English.Resolve(row.Title)));
+    Assert.All(feed.Rows, row =>
+    {
+      Assert.Equal(17, row.Comments);
+      Assert.Equal(12, row.Post?.VoteCountUp);
+      Assert.Equal(4, row.Post?.VoteCountDown);
+      Assert.Equal(ElectionVoteChoice.Like, row.Post?.CurrentVoteChoice);
+    });
     await feed.MarkUnreadAsync(feed.Rows[0]);
     Assert.Equal(UiMessageKey.SharedRateLimitRetryLater, feed.Error(feed.Rows[1]));
     await feed.MarkUnreadAsync(feed.Rows[1]);

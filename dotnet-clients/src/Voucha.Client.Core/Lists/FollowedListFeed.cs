@@ -3,6 +3,7 @@ using System.Text.Json;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Navigation;
+using Voucha.Client.Core.Posts;
 using Voucha.Client.Core.Tags;
 using Voucha.Client.Core.Pagination;
 
@@ -10,7 +11,7 @@ namespace Voucha.Client.Core.Lists;
 
 public sealed record FollowedFeedRow(
     string Id, string ListId, UiText ListName, UiText Title, Uri Target, string EntityId, bool IsPost, bool InitiallyRead,
-    string? Html, string? Summary);
+    string? Html, string? Summary, PostRow? Post, int? Comments);
 
 public sealed class FollowedListFeed
 {
@@ -79,11 +80,16 @@ public sealed class FollowedListFeed
       string? title;
       string? html;
       string? summary;
+      PostRow? card = null;
+      int? comments = null;
       if (isPost)
       {
         if (!TagManagementRoutes.PostTypes.Any(type => entry.Path == $"/{type}/{key}")
             || page.Posts.GetValueOrDefault(key) is not { DeletedAt: null } post || post.Id != key) continue;
-        (title, html, summary) = (post.Title, post.Html, post.Markdown);
+        card = PostRows.From(post, page.PostElections, page.ElectionVotes, page.Bookmarks);
+        if (!card.ShowBodyContent) continue;
+        comments = page.PostsMetrics?.GetValueOrDefault(key)?.Count?.Descendants;
+        (title, html, summary) = (post.Title, card.BodyHtml, card.Body);
       }
       else
       {
@@ -95,7 +101,8 @@ public sealed class FollowedListFeed
       yield return new(id, entry.ListId, UiText.UserContent(entry.ListName),
           string.IsNullOrWhiteSpace(title) ? UiText.Localized(UiMessageKey.NativeSwiftModerationReportsReviewQueueUntitledPost)
               : UiText.UserContent(title),
-          target.Uri, entry.EntityId, isPost, page.Bookmarks.GetValueOrDefault(entry.EntityId)?.Read ?? entry.IsRead, html, summary);
+          target.Uri, entry.EntityId, isPost, page.Bookmarks.GetValueOrDefault(entry.EntityId)?.Read ?? entry.IsRead,
+          html, summary, card, comments);
     }
   }
 

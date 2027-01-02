@@ -56,6 +56,37 @@ public sealed partial class PublicEntityProvenanceRenderingTests
   }
 
   [Fact]
+  public async Task PostCardShowsHydratedCommentsVotesAndMyChoiceWithoutShowingHiddenTitles()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    InstallPageStyles();
+    using var copy = UiCopy.PushLocalization(UiLocalization.English);
+    foreach (var key in UiMessageKey.All) Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
+    const string feed = """
+        {"results":[{"id":"entry"},{"id":"hidden"}],"list_items":{
+          "entry":{"id":"entry","item_type":"post","entity_id":"p","list_id":"list-1","list_name":"Reading","path":"/review/p"},
+          "hidden":{"id":"hidden","item_type":"post","entity_id":"q","list_id":"list-1","list_name":"Reading","path":"/review/q"}},
+        "posts":{"p":{"id":"p","title":"Travel","post_type":"review"},"q":{"id":"q","title":"Do not show","post_type":"review"}},
+        "bookmarks":{"q":{"hide":true}},"rss_feed_items":{},"posts_metrics":{"p":{"count":{"descendants":7}}},
+        "post_elections":{"p":{"id":"p","votes_count_up":21,"votes_count_down":3}},
+        "election_votes":{"p":{"entity_id":"p","choice":"like"}},"page_info":{"has_next_page":false}}
+        """;
+    using var model = new ListsViewModel(Client(LibraryPage, feed));
+    var session = new MutableStaffSessionStore();
+    var page = new ListsPage(model, session);
+    await page.LoadFollowsAsync(session.Current);
+    var controls = page.FindByName<VerticalStackLayout>("FollowedFeedControls");
+    ((IButtonController)Assert.Single(controls.Children.OfType<Button>())).SendClicked();
+    Assert.Contains(controls.Children.OfType<Button>(), button => button.Text == "Travel");
+    Assert.DoesNotContain(controls.Children.OfType<Button>(), button => button.Text == "Do not show");
+    var fields = VisualTreeElements.Descendants<Label>(controls).Select(label => label.Text).ToList();
+    Assert.Contains("7", fields);
+    Assert.Contains("21", fields);
+    Assert.Contains("3", fields);
+    Assert.Contains(UiCopy.Localize(UiMessageKey.ExtractedVotesSemanticVoteLike), fields);
+  }
+
+  [Fact]
   public async Task MalformedPageShowsRetryAndTerminalEmptyDoesNotShowLoadMore()
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
