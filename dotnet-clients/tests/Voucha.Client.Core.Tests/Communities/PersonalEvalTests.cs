@@ -67,6 +67,61 @@ public sealed class PersonalEvalTests
     Assert.Equal(["GET", "PUT"], handler.Methods);
   }
 
+  [Fact]
+  public async Task OnlyKnownSuitesLoadCasesAndAQueuedRunRefreshesTheSelection()
+  {
+    using var handler = new Handler();
+    using var client = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new PersonalEvalViewModel(new VouchaApiClient(client), new Session(), "test-community");
+    await model.RefreshAsync();
+    var suite = Assert.Single(model.Suites);
+    var key = Assert.Single(model.Keys);
+    var run = Assert.Single(model.Options!.Runs);
+    Assert.Equal(suite.Id, run.SetId);
+    Assert.Equal(suite.ClassifierSlug, run.ClassifierSlug);
+    Assert.Equal(suite.Production, run.Model);
+    Assert.Equal(1, run.Passed);
+    Assert.Equal("completed", run.Status);
+    Assert.Equal(["custom"], suite.SourceVisibilities);
+    await model.LoadCasesAsync("unknown");
+    await model.LoadCasesAsync(suite.Id);
+    Assert.Equal(suite.Id, model.Selected);
+    Assert.False(model.MoreCases);
+    Assert.Equal([null, "rule_action_changed", "source_deleted"], model.Cases.Select(row => row.SkipReason));
+    var eligible = model.Cases[0];
+    Assert.True(eligible.Required);
+    Assert.True(eligible.PilotAvailable);
+    Assert.Equal(["a"], eligible.ExpectedLabels);
+    Assert.Equal("a", Assert.Single(eligible.CandidateSnapshot).GetProperty("key").GetString());
+    Assert.Equal("The train leaves at nine.", eligible.InputSnapshot.GetProperty("body").GetString());
+    Assert.NotNull(model.Cases[2].SourceDeletedAt);
+    Assert.Empty(model.Cases[2].CandidateSnapshot);
+    await model.LoadCasesAsync(suite.Id, older: true);
+    handler.Release.TrySetResult();
+    await model.RunAsync(suite.Id, key.Id);
+    Assert.Equal("00000000-0000-7000-8000-000000009104", model.Queued);
+    Assert.Equal(UiMessageKey.ExtractedCommunitiesPersonalEvalsQueued, model.Notice);
+    Assert.Null(model.Selected);
+    Assert.Empty(model.Cases);
+    Assert.Equal(["GET", "GET", "POST", "GET"], handler.Methods);
+  }
+
+  [Fact]
+  public async Task OwnerRemovalRefreshesKeysWithoutCommunityAccess()
+  {
+    using var handler = new Handler();
+    using var client = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new PersonalEvalViewModel(new VouchaApiClient(client), new Session());
+    await model.RefreshAsync();
+    var key = Assert.Single(model.Keys);
+    await model.RemoveAsync("unknown");
+    await model.RemoveAsync(key.Id);
+    Assert.Equal(UiMessageKey.ExtractedCommunitiesPersonalEvalsRemoved, model.Notice);
+    Assert.Empty(model.Keys);
+    Assert.Null(model.Options);
+    Assert.Equal(["GET", "DELETE", "GET"], handler.Methods);
+  }
+
   private sealed class Handler : HttpMessageHandler
   {
     public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -83,10 +138,17 @@ public sealed class PersonalEvalTests
         Started.TrySetResult();
         await Release.Task;
       }
-      var example = admit ? "run" : "options";
+      var example = request.RequestUri!.AbsolutePath switch
+      {
+        "/api/v1/my/eval-provider-keys" => "my-keys",
+        "/api/v1/my/eval-provider-keys/00000000-0000-7000-8000-000000009101" => "remove-key",
+        "/api/v1/evals/00000000-0000-7000-8000-000000009102/cases" => "cases",
+        _ => admit ? "run" : "options",
+      };
       return new HttpResponseMessage(HttpStatusCode.OK)
       {
-        Content = new StringContent(File.ReadAllText(ContractPaths.ApiFixture($"responses/native.personal-evals.{example}.json"))),
+        Content = new StringContent(example == "my-keys" && Methods.Contains("DELETE") ? """{"results":[]}""" :
+            File.ReadAllText(ContractPaths.ApiFixture($"responses/native.personal-evals.{example}.json"))),
       };
     }
   }
