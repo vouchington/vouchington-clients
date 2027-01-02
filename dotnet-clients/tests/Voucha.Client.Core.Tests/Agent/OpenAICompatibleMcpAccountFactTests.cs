@@ -22,6 +22,8 @@ public sealed partial class MemberMcpSessionTests
     "native.mcp.manage-bookmark.remove",
     "native.mcp.search-copyright-notices-for-association.results",
     "native.mcp.list-repeat-infringer-accounts.accounts",
+    "native.mcp.get-domain-ratings.hostname",
+    "native.mcp.get-domain-ratings.url",
   ];
 
   [Theory]

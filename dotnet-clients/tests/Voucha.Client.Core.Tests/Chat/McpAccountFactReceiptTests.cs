@@ -25,6 +25,8 @@ public sealed class McpAccountFactReceiptTests
     "native.mcp.manage-bookmark.remove",
     "native.mcp.search-copyright-notices-for-association.results",
     "native.mcp.list-repeat-infringer-accounts.accounts",
+    "native.mcp.get-domain-ratings.hostname",
+    "native.mcp.get-domain-ratings.url",
   ];
 
   [Theory]
@@ -377,6 +379,35 @@ public sealed class McpAccountFactReceiptTests
     foreach (var number in new[] { "-1", "1.25", "2147483648", "null" })
       Assert.Null(Receipt("mark_notifications_read", """{"option":"all"}""",
           content.Replace(":1,", ":" + number + ",", StringComparison.Ordinal)));
+  }
+
+  [Fact]
+  public void DomainTrustOmitsTheRequestedUrlAndHydratedMetadata()
+  {
+    Assert.Equal(["Domain trust", "Hostname: example.test", "Positive votes: 7", "Negative votes: 2", "Weighted score: 4.5"],
+        Lines("native.mcp.get-domain-ratings.hostname"));
+    Assert.Equal(["Domain trust", "Hostname: news.example.test", "Positive votes: 1", "Negative votes: 3", "Weighted score: -1.25"],
+        Lines("native.mcp.get-domain-ratings.url"));
+    var missing = Case("native.mcp.get-domain-ratings.missing");
+    Assert.Null(McpFactReceipt.FromValidatedResult(missing.Tool, missing.Arguments, missing.Structured, "a", "c"));
+  }
+
+  [Theory]
+  [InlineData("hostname", "bad..test")]
+  [InlineData("hostname", "example.test/path")]
+  [InlineData("hostname_id", "invalid")]
+  [InlineData("votes_count_down", "-1")]
+  [InlineData("votes_count_up", "2147483648")]
+  [InlineData("votes_count_up", "1.5")]
+  [InlineData("votes_score_net", "null")]
+  [InlineData("votes_score_net", "false")]
+  public void InvalidDomainDataSuppressesTheWholeReceipt(string field, string value)
+  {
+    var fixture = Case("native.mcp.get-domain-ratings.hostname");
+    var content = JsonNode.Parse(fixture.Structured.GetRawText())!;
+    if (field.StartsWith("votes_", StringComparison.Ordinal)) content["domain_trust"]![field] = JsonNode.Parse(value);
+    else content[field] = value;
+    Assert.Null(Receipt(fixture.Tool, fixture.Arguments.GetRawText(), content.ToJsonString()));
   }
 
   private static List<string> Lines(string id)
