@@ -13,7 +13,6 @@ public sealed record FollowedListEntry(
     [property: JsonPropertyName("order_index")] int? OrderIndex,
     [property: JsonPropertyName("created_at")] DateTimeOffset CreatedAt,
     [property: JsonPropertyName("media_type")] string? MediaType,
-    [property: JsonPropertyName("path")] string Path,
     [property: JsonPropertyName("is_read")] bool IsRead);
 
 public sealed record FollowedListFeedResponse(

@@ -25,7 +25,6 @@ public sealed record ListItem(
     [property: JsonPropertyName("created_at")] DateTimeOffset CreatedAt,
     [property: JsonPropertyName("media_type")] string? MediaType,
     [property: JsonPropertyName("__entity_type")] string? EntityType = null,
-    [property: JsonPropertyName("path")] string? Path = null,
     [property: JsonPropertyName("is_read")] bool? IsRead = null);
 
 public sealed record ListsSearchResponse(

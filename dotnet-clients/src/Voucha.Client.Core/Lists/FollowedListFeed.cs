@@ -74,15 +74,16 @@ public sealed class FollowedListFeed
     finally { Loading = false; }
   }
 
-  private static bool MatchesPost(Post post, string path)
+  private static string? PostPath(Post post)
   {
-    var parts = path.Split('/');
-    if (parts.Length is not (3 or 5) || parts[0].Length != 0 || parts[^1] != post.Id
-        || !TagManagementRoutes.PostTypes.Contains(parts[1], StringComparer.Ordinal)) return false;
-    if (parts.Length == 3) return post.PostType != "comment";
-    return post.PostType is null or "comment" && parts[3] == "comment" && parts[2].Length > 0
-        && (post.RootId is null || parts[2] == post.RootId)
-        && parts[2].All(ch => char.IsAsciiLetterOrDigit(ch) || ch is '-' or '_');
+    var comment = post.PostType == "comment";
+    var type = comment ? post.RootPostType : post.PostType;
+    var segment = type is "blog" or "blog_post" ? "blog-post" : type;
+    if (!TagManagementRoutes.PostTypes.Contains(segment, StringComparer.Ordinal)) return null;
+    if (!comment) return $"/{segment}/{post.Id}";
+    if (post.RootId is not { Length: > 0 } root || root == post.Id
+        || !root.All(ch => char.IsAsciiLetterOrDigit(ch) || ch is '-' or '_')) return null;
+    return $"/{segment}/{root}/comment/{post.Id}";
   }
 
   private static IEnumerable<FollowedFeedRow> Project(FollowedListFeedResponse page)
@@ -90,13 +91,13 @@ public sealed class FollowedListFeed
     foreach (var reference in page.Results)
     {
       if (reference?.Id is not { Length: > 0 } id || !page.ListItems.TryGetValue(id, out var entry)
-          || entry is not { EntityId.Length: > 0, ListId.Length: > 0, ListName.Length: > 0, Path.Length: > 0 }
+          || entry is not { EntityId.Length: > 0, ListId.Length: > 0, ListName.Length: > 0 }
           || entry.Id != id || entry.ItemType is not ("post" or "rss_feed_item")
           || !entry.EntityId.All(ch => char.IsAsciiLetterOrDigit(ch) || ch is '-' or '_')
-          || page.Bookmarks?.GetValueOrDefault(entry.EntityId)?.Hide == true
-          || !NotificationTargetPolicy.TryResolve(entry.Path, out var target) || !target.IsInternalAppLink) continue;
+          || page.Bookmarks?.GetValueOrDefault(entry.EntityId)?.Hide == true) continue;
       var isPost = entry.ItemType == "post";
       var key = entry.EntityId;
+      string path;
       string? title;
       string? html;
       string? summary;
@@ -105,7 +106,8 @@ public sealed class FollowedListFeed
       if (isPost)
       {
         if (page.Posts.GetValueOrDefault(key) is not { DeletedAt: null } post || post.Id != key
-            || !MatchesPost(post, entry.Path)) continue;
+            || PostPath(post) is not { } postPath) continue;
+        path = postPath;
         card = PostRows.From(post, page.PostElections, page.ElectionVotes, page.Bookmarks);
         if (!card.ShowBodyContent) continue;
         metrics = page.PostsMetrics?.GetValueOrDefault(key);
@@ -113,10 +115,12 @@ public sealed class FollowedListFeed
       }
       else
       {
-        if (entry.Path != $"/news?rss_item={key}" || page.RssFeedItems.GetValueOrDefault(key) is not { } item
+        path = $"/news?rss_item={key}";
+        if (page.RssFeedItems.GetValueOrDefault(key) is not { } item
             || item.Id != key) continue;
         (title, html, summary) = (item.Data?.Title, page.RssFeedItemContentHtml?.GetValueOrDefault(key), item.Data?.Description);
       }
+      if (!NotificationTargetPolicy.TryResolve(path, out var target) || !target.IsInternalAppLink) continue;
       if (string.IsNullOrWhiteSpace(title)) title = entry.EntityLabel;
       yield return new(id, entry.ListId, UiText.UserContent(entry.ListName),
           string.IsNullOrWhiteSpace(title) ? UiText.Localized(UiMessageKey.NativeSwiftModerationReportsReviewQueueUntitledPost)
