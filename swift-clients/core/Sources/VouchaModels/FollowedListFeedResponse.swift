@@ -11,12 +11,11 @@ public struct FollowedListEntry: Codable, Identifiable, Sendable {
     public let orderIndex: Int?
     public let createdAt: Date
     public let mediaType: String?
-    public let path: String
     public let isRead: Bool
 
     private enum CodingKeys: String, CodingKey {
         case entityType = "__entityType"
-        case id, listId, listName, itemType, entityId, entityLabel, orderIndex, createdAt, mediaType, path, isRead
+        case id, listId, listName, itemType, entityId, entityLabel, orderIndex, createdAt, mediaType, isRead
     }
 }
 
