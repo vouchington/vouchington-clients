@@ -24,7 +24,8 @@ struct FollowedFeedRow: Identifiable {
     private static func matchesPost(_ path: String, key: String) -> Bool {
         let parts = path.split(separator: "/", omittingEmptySubsequences: false)
         guard parts.first == "", parts.count == 3 || parts.count == 5,
-              NativeRouteCatalogPatterns.postTypes.contains(String(parts[1])), parts.last == Substring(key) else { return false }
+              NativeRouteCatalogPatterns.postTypes.contains(String(parts[1])),
+              parts.last == Substring(key) else { return false }
         if parts.count == 3 { return true }
         return parts[3] == "comment" && !parts[2].isEmpty &&
             parts[2].allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }
