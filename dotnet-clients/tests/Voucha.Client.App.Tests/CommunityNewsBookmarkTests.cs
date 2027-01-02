@@ -41,6 +41,30 @@ public sealed partial class PublicEntityProvenanceRenderingTests
         $"DELETE /api/v1/bookmarks/community/community-1/{predicate}"], handler.Actions);
   }
 
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task ReloadReadsTheBookmarkOnlyAfterThePreviousWriteSettles(bool accepted)
+  {
+    using var handler = new CommunityNewsHandler("follow") { Pending = new(TaskCreationOptions.RunContinuationsAsynchronously) };
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new CommunityDetailViewModel(new ApiCommunitiesService(new VouchaApiClient(http)), new MutableStaffSessionStore());
+    var token = TestContext.Current.CancellationToken;
+    await model.LoadAsync("test-community", token);
+    var save = model.ToggleNewsAsync(token);
+    var reload = model.LoadAsync("test-community", token);
+    Assert.Equal(2, handler.Actions.Count);
+    Assert.False(model.CanChangeNews);
+    handler.Following = accepted;
+    if (accepted) handler.Pending.SetResult(new HttpResponseMessage(HttpStatusCode.NoContent));
+    else handler.Pending.SetException(new UnauthorizedAccessException());
+    Assert.False(await save);
+    await reload;
+    Assert.Equal(3, handler.Actions.Count);
+    Assert.Equal(accepted ? "Following community news" : "Follow community news", model.NewsAction);
+    Assert.True(model.CanChangeNews);
+  }
+
   [Fact]
   public async Task ChangedViewerCannotApplyThePreviousNewsAction()
   {
@@ -76,6 +100,7 @@ public sealed partial class PublicEntityProvenanceRenderingTests
   private sealed class CommunityNewsHandler(string? list) : HttpMessageHandler
   {
     public List<string> Actions { get; } = [];
+    public bool Following { get; set; }
     public bool Forbidden { get; init; }
     public bool Applying { get; init; }
     public TaskCompletionSource<HttpResponseMessage>? Pending { get; init; }
@@ -88,7 +113,7 @@ public sealed partial class PublicEntityProvenanceRenderingTests
         Actions.Add($"{request.Method} {path}");
         if (Forbidden) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden));
         if (request.Method != HttpMethod.Get) return Pending?.Task ?? Task.FromResult(new HttpResponseMessage(HttpStatusCode.NoContent));
-        return Json("""{"bookmarks":{}}""");
+        return Json(Following ? """{"bookmarks":{"proxy_follow":true}}""" : """{"bookmarks":{}}""");
       }
       if (path.EndsWith("/members", StringComparison.Ordinal)) return Json(Fixture("web.communities.members.default"));
       if (path.EndsWith("/posts", StringComparison.Ordinal)) return Json(Fixture("web.communities.posts.default"));

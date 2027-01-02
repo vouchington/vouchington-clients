@@ -28,7 +28,7 @@ public sealed partial class CommunityDetailViewModel
 {
   private sealed record NewsBookmark(string Id, (string? AccountId, long Epoch) Member, BookmarkPredicate Predicate, bool Active);
   private NewsBookmark? newsBookmark;
-  private bool newsBusy;
+  private TaskCompletionSource? newsWrite;
 
   private NewsBookmark? CurrentNews => newsBookmark is { } bookmark && HasViewerDetail &&
       sessionStore?.Current.MemberBinding == bookmark.Member && Community?.Id == bookmark.Id &&
@@ -41,7 +41,7 @@ public sealed partial class CommunityDetailViewModel
     _ => null,
   };
 
-  public bool CanChangeNews => !IsLoading && !newsBusy && CurrentNews is not null;
+  public bool CanChangeNews => !IsLoading && newsWrite is null && CurrentNews is not null;
 
   public string? NewsAction => CurrentNews is { } bookmark ? localization.Localize((bookmark.Predicate, bookmark.Active) switch
   {
@@ -58,11 +58,17 @@ public sealed partial class CommunityDetailViewModel
         Community?.Id is not { } id || NewsPredicate is not { } predicate) return;
     try
     {
+      if (newsWrite is { } pending)
+      {
+        await pending.Task.WaitAsync(token).ConfigureAwait(true);
+        if (revision != communityLoadRevision || sessionStore.Current.MemberBinding != member) return;
+      }
       var response = await bookmarks.ReadNewsAsync(id, member.Epoch, token).ConfigureAwait(true);
       if (revision == communityLoadRevision && response.Bookmarks is { } state)
         newsBookmark = new(id, member, predicate, state.IsActive(predicate));
     }
-    catch (Exception error) when (error is VouchaApiException or VouchaApiDecodeException or HttpRequestException or OperationCanceledException)
+    catch (Exception error) when (error is VouchaApiException or VouchaApiDecodeException or HttpRequestException
+        or OperationCanceledException or UnauthorizedAccessException)
     {
       // A missing or inaccessible bookmark must not be presented as an invitation to follow.
     }
@@ -71,7 +77,7 @@ public sealed partial class CommunityDetailViewModel
   public async Task<bool> ToggleNewsAsync(CancellationToken token = default)
   {
     if (!CanChangeNews || CurrentNews is not { } bookmark || service is not ICommunityNewsBookmarks bookmarks) return false;
-    newsBusy = true;
+    var completion = newsWrite = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
     OnPropertyChanged(nameof(CanChangeNews));
     try
     {
@@ -80,7 +86,8 @@ public sealed partial class CommunityDetailViewModel
       newsBookmark = bookmark with { Active = !bookmark.Active };
       return true;
     }
-    catch (Exception error) when (error is VouchaApiException or VouchaApiDecodeException or HttpRequestException or OperationCanceledException)
+    catch (Exception error) when (error is VouchaApiException or VouchaApiDecodeException or HttpRequestException
+        or OperationCanceledException or UnauthorizedAccessException)
     {
       if (ReferenceEquals(CurrentNews, bookmark))
       {
@@ -91,7 +98,8 @@ public sealed partial class CommunityDetailViewModel
     }
     finally
     {
-      newsBusy = false;
+      newsWrite = null;
+      completion.TrySetResult();
       OnPropertyChanged(nameof(NewsAction));
       OnPropertyChanged(nameof(CanChangeNews));
     }
