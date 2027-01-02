@@ -4,6 +4,8 @@ import VouchaCore
 import VouchaModels
 
 public struct SettingsSurface: View {
+    @Environment(\.membershipRestore)
+    var membershipRestore
     @Environment(\.locale)
     var nativeUiLocale
     @Environment(SessionManager.self)
