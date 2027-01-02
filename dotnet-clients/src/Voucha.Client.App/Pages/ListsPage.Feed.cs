@@ -81,7 +81,8 @@ public partial class ListsPage
       if (row.Html is not null || row.Summary is not null)
         controls.Add(new NativeHtmlContentView { MaxLines = inlineFeed ? -1 : 3, Html = row.Html, Fallback = row.Summary });
       if (row.Post is not null || row.ArticleElection is not null || row.ArticleChoice is not null)
-        controls.Add(FeedDetails(row));
+        controls.Add(ReadingCardBody.Details(new ReadingCard(
+            row.Title, row.Html, row.Summary, row.Post, row.Comments, row.CommentsCapped, row.ArticleElection, row.ArticleChoice)));
       if (feed.IsRead(row))
       {
         var unread = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.SharedReadBookmarkMarkUnread);
@@ -132,30 +133,6 @@ public partial class ListsPage
     if (!load.IsCompleted) RenderFeed(model);
     await load.ConfigureAwait(true);
     if (expandedFeed == feed) RenderFeed(model, firstNew: before);
-  }
-
-  private static VerticalStackLayout FeedDetails(FollowedFeedRow row)
-  {
-    var details = new VerticalStackLayout();
-    if (row.Post is { } post) details.Add(new Label { Text = UiCopy.Resolve(post.SubtitleText) });
-    void AddMetric(UiMessageKey name, string value)
-    {
-      var line = new HorizontalStackLayout { Spacing = 6 };
-      line.Add(UiCopy.Bind(new Label(), Label.TextProperty, name));
-      line.Add(new Label { Text = value });
-      details.Add(line);
-    }
-    if (row.Comments is { } comments)
-    {
-      var count = UiCopy.CurrentLocalization.PostCount(comments, row.CommentsCapped, "comment");
-      if (row.CommentsCapped) details.Add(new Label { Text = count });
-      else AddMetric(UiMessageKey.NativeSwiftCommentThreadComments, count);
-    }
-    if ((row.Post?.VoteCountUp ?? row.ArticleElection?.VotesCountUp) is { } up) AddMetric(UiMessageKey.NativeDotnetCsharpUp, UiCopy.FormatNumber(up));
-    if ((row.Post?.VoteCountDown ?? row.ArticleElection?.VotesCountDown) is { } down) AddMetric(UiMessageKey.NativeDotnetCsharpDown, UiCopy.FormatNumber(down));
-    if ((row.Post?.CurrentVoteChoice ?? row.ArticleChoice) is { } choice)
-      AddMetric(UiMessageKey.ExtractedVotesSemanticVoteVote, SemanticVoteActionSheet.Label(choice));
-    return details;
   }
 
   private async Task RefreshFeedAsync(ListFollows model, Task update, FollowedFeedRow? marked = null)

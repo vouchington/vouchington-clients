@@ -33,7 +33,7 @@ extension PostCard {
     }
 
     @ViewBuilder
-    func authoredBody(lineLimit: Int) -> some View {
+    func authoredBody(lineLimit: Int?) -> some View {
         switch contentPresentation {
         case .removedForAuthor:
             VStack(alignment: .leading, spacing: Spacing.xs) {
@@ -63,7 +63,7 @@ extension PostCard {
     }
 
     @ViewBuilder
-    func authoredMarkdownContent(lineLimit: Int) -> some View {
+    func authoredMarkdownContent(lineLimit: Int?) -> some View {
         if let markdown = authoredMarkdown {
             NativeHtmlContent(
                 html: post.html,

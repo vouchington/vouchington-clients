@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import ViewInspector
+import VouchaDesignSystem
 @testable import VouchaFeatures
 import VouchaLocalization
 import VouchaModels
@@ -19,6 +20,26 @@ final class SavedLabelsPresentationTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(response.rssFeedItems[entry.entityId]?.data?.title, "Saved article")
         XCTAssertEqual(response.bookmarks?[entry.entityId]?["read"], true)
         XCTAssertFalse(response.pageInfo.hasNextPage)
+    }
+
+    func testListReaderRendersCardsAndOnlyShowsTheFullArticleInline() throws {
+        let client = try makeClient()
+        let response = try decoder().decode(
+            ListItemsResponse.self, from: ApiFixtureLoader.data("native.list-items.default")
+        )
+        let article = try XCTUnwrap(response.listItems["list-item-1"]?.card)
+        let post = try XCTUnwrap(response.listItems["list-item-2"]?.card)
+        for mode in ReadingCardMode.allCases {
+            let row = ReadingCardView(card: article, mode: mode, client: client, viewerId: nil)
+            let card = try row.inspect().find(RssFeedItemCard.self).actualView()
+            XCTAssertEqual(card.item.id, "item-1")
+            XCTAssertEqual(card.variant, mode == .compact ? .compact : .expanded)
+            XCTAssertEqual(card.showsDescription, mode != .inline)
+            let rendered = ReadingCardView(card: post, mode: mode, client: client, viewerId: nil)
+            let postCard = try rendered.inspect().find(PostCard.self).actualView()
+            XCTAssertEqual(postCard.post.id, "post-1")
+            XCTAssertFalse(postCard.canCreateVote)
+        }
     }
 
     func testSavedListRowsRenderFixtureLabelAndLocalizedUntitledPost() throws {

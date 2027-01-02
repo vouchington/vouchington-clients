@@ -12,6 +12,7 @@ public struct PostCard: View {
     public let authorName: UiVerbatimText?
     public let imageConfig: AppConfig
     public let variant: CardVariant
+    private let showFullBody: Bool
     public let myVote: ElectionVoteChoice?
     public let canCreateVote: Bool
     public let onVote: ((ElectionVoteChoice?) -> Void)?
@@ -30,6 +31,7 @@ public struct PostCard: View {
         authorName: UiVerbatimText? = nil,
         imageConfig: AppConfig = .shared,
         variant: CardVariant = .compact,
+        showFullBody: Bool = false,
         myVote: ElectionVoteChoice? = nil,
         canCreateVote: Bool = true,
         onVote: ((ElectionVoteChoice?) -> Void)? = nil,
@@ -47,6 +49,7 @@ public struct PostCard: View {
         self.authorName = authorName
         self.imageConfig = imageConfig
         self.variant = variant
+        self.showFullBody = showFullBody
         self.myVote = myVote
         self.canCreateVote = canCreateVote
         self.onVote = onVote
@@ -110,7 +113,7 @@ public struct PostCard: View {
                     .authoredContentLanguage(declared: post.declaredLanguage, detected: post.linguaRsDetectedLanguage)
                     .lineLimit(4)
             }
-            authoredBody(lineLimit: 6)
+            authoredBody(lineLimit: showFullBody ? nil : 6)
             if let summary = visibleExperienceSummary {
                 Text(verbatim: UiMessages.string(summary, locale: nativeUiLocale)).font(Typography.caption)
             }

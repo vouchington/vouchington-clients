@@ -20,11 +20,14 @@ extension NativeUserProfileSurface {
                 Text(UiMessages.string(.nativeCommonSomethingWentWrong, locale: nativeUiLocale))
                     .foregroundStyle(Colors.negativeVote)
             }
+            if items.contains(where: { $0.card != nil }) {
+                ReadingCardPicker(mode: $shareMode)
+            }
             ForEach(items) { item in
                 VStack(alignment: .leading, spacing: Spacing.sm) {
                     if let note = item.note { Text(verbatim: note) }
                     if let source = item.source {
-                        shareSource(source)
+                        shareSource(source, card: item.card)
                     } else {
                         Text(UiMessages.string(.sharedProfileItemUnavailable, locale: nativeUiLocale))
                     }
@@ -44,11 +47,16 @@ extension NativeUserProfileSurface {
     }
 
     @ViewBuilder
-    private func shareSource(_ source: UserProfileShare.Source) -> some View {
+    private func shareSource(_ source: UserProfileShare.Source, card: ReadingCard?) -> some View {
         if let target = NativeUserProfileNavigationTarget.share(source) {
             Button { onNavigate(target) } label: {
-                Text(verbatim: source.title)
+                if let card, let client = viewModel.client {
+                    ReadingCardView(card: card, mode: shareMode, client: client, viewerId: currentUserId)
+                } else {
+                    Text(verbatim: source.title)
+                }
             }
+            .buttonStyle(.plain)
             .accessibilityIdentifier("public-profile-share")
         } else {
             Text(verbatim: source.title)

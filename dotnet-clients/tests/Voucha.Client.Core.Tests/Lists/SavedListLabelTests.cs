@@ -18,7 +18,9 @@ public sealed partial class ListsViewModelTests
     await model.LoadAsync(TestContext.Current.CancellationToken);
     Assert.Equal("Saved article", model.Items[0].EntityLabel);
     var untitled = Assert.Single(model.Items, row => row.ProtocolItemType == "post");
-    Assert.Equal("Untitled post", untitled.EntityLabel);
+    Assert.Equal("Comment thread fixture", untitled.EntityLabel);
+    Assert.NotNull(untitled.Card?.Post);
+    Assert.Equal("Untitled post", (untitled with { Card = null }).EntityLabel);
     Assert.Equal(UiMessageKey.NativeSwiftModerationReportsReviewQueueUntitledPost, untitled.EntityLabelText.Key);
     Assert.NotEqual(untitled.EntityId, untitled.EntityLabel);
   }

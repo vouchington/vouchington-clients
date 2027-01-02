@@ -73,7 +73,12 @@ public sealed partial class ListsViewModel
       var rows = response.Results
           .Select(reference => reference.Id)
           .Where(id => id is not null && response.ListItems.ContainsKey(id))
-          .Select(id => ListItemRow.FromItem(response.ListItems[id!], localization));
+          .Select(id => response.ListItems[id!])
+          .Where(item => response.Bookmarks?.GetValueOrDefault(item.EntityId)?.Hide != true)
+          .Select(item => ListItemRow.FromItem(item, localization) with
+          {
+            Card = ReadingCard.From(response, item.ItemType, item.EntityId, item.EntityLabel),
+          });
       if (SelectedList?.Id == selected.Id && itemPages.Complete(
           request, rows, response.PageInfo.EndCursor,
           response.PageInfo.HasMorePages)) Items = itemPages.Items;

@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.Json;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Dispatching;
+using Voucha.Client.App.Controls;
 using Voucha.Client.App.Pages;
 using Voucha.Client.App.Support;
 using Voucha.Client.Core;
@@ -49,6 +50,22 @@ public sealed partial class ProfilePrivateMetricRenderingTests
     var delete = Assert.Single(VisualTreeElements.Descendants<Button>(page), b => b.AutomationId == action
         && b.CommandParameter is ProfileShareRow { HasNote: true });
     var row = Assert.IsType<ProfileShareRow>(delete.CommandParameter);
+    if (unavailable)
+    {
+      Assert.Null(row.Card);
+    }
+    else
+    {
+      Assert.Equal("A hydrated post", row.Title);
+      var card = Assert.Single(VisualTreeElements.Descendants<ReadingCardBody>(page), element => ReferenceEquals(element.Card, row.Card));
+      Assert.Empty(VisualTreeElements.Descendants<NativeHtmlContentView>(card));
+      var choices = VisualTreeElements.Descendants<RadioButton>(page).Where(button => button.Parent is FlexLayout).ToArray();
+      Assert.Equal(3, choices.Length);
+      choices[1].IsChecked = true;
+      Assert.Equal(3, Assert.Single(VisualTreeElements.Descendants<NativeHtmlContentView>(card)).MaxLines);
+      choices[2].IsChecked = true;
+      Assert.Equal(-1, Assert.Single(VisualTreeElements.Descendants<NativeHtmlContentView>(card)).MaxLines);
+    }
     Assert.Equal(unavailable, VisualTreeElements.Descendants<Label>(page)
         .Any(l => l.AutomationId == "profile-share-unavailable" && l.IsVisible));
     Assert.Equal(!unavailable, VisualTreeElements.Descendants<Button>(page)
@@ -110,6 +127,9 @@ public sealed partial class ProfilePrivateMetricRenderingTests
       {
         Content = new StringContent($$$"""
           {"shares_visibility":"everyone","page_info":{"has_next_page":false},
+           "posts":{"01900000-0000-7000-8000-000000000112":{
+           "id":"01900000-0000-7000-8000-000000000112","title":"A hydrated post","post_type":"discussion",
+           "markdown":"Shared text","created_at":"2026-01-01T00:00:00Z"}},
            "results":[{"id":"01900000-0000-7000-8000-000000000111","shared_at":"2026-01-01T00:00:00Z",
            {{{source}}},"note":"A note"},
            {"id":"01900000-0000-7000-8000-000000000113","shared_at":"2026-01-01T00:00:00Z",

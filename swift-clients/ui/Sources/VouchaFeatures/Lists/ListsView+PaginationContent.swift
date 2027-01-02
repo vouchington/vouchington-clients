@@ -30,6 +30,7 @@ extension ListsView {
 struct SelectedListItems: View {
     @Environment(\.locale)
     private var nativeUiLocale
+    @State private var mode = ReadingCardMode.compact
     let viewModel: ListsViewModel
     let isStaffViewer: Bool
 
@@ -60,8 +61,18 @@ struct SelectedListItems: View {
                     )
                 } else {
                     LazyVStack(alignment: .leading, spacing: Spacing.sm) {
+                        if viewModel.items.contains(where: { $0.card != nil }) {
+                            ReadingCardPicker(mode: $mode)
+                        }
                         ForEach(viewModel.items) { item in
-                            ListsItemRow(item: item)
+                            if let card = item.card {
+                                ReadingCardView(
+                                    card: card, mode: mode, client: viewModel.client,
+                                    viewerId: viewModel.followed?.session.viewerId
+                                )
+                            } else {
+                                ListsItemRow(item: item)
+                            }
                         }
                         HybridPaginationControl(
                             hasMore: viewModel.itemPagination.hasLoadedPage && viewModel.itemPagination.hasMore,

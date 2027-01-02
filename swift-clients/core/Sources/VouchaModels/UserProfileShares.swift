@@ -4,7 +4,6 @@ public struct UserProfileShares: Decodable, Sendable {
     public let sharesVisibility: UserPrivacyAudience
     public let results: [UserProfileShare]
     public let pageInfo: Page<UserProfileShare>.PageInfo
-    public let hydration: ReadingCardEntities
 
     private enum CodingKeys: String, CodingKey {
         case sharesVisibility, results, pageInfo
@@ -13,9 +12,16 @@ public struct UserProfileShares: Decodable, Sendable {
     public init(from decoder: any Decoder) throws {
         let fields = try decoder.container(keyedBy: CodingKeys.self)
         sharesVisibility = try fields.decode(UserPrivacyAudience.self, forKey: .sharesVisibility)
-        results = try fields.decode([UserProfileShare].self, forKey: .results)
+        let page = try ReadingCardEntities(from: decoder)
+        results = try fields.decode([UserProfileShare].self, forKey: .results).map { share in
+            guard let source = share.source else { return share }
+            var row = share
+            row.card = ReadingCard(
+                id: source.entityId, type: source.entityType == .post ? .post : .rssFeedItem, page: page
+            )
+            return row
+        }
         pageInfo = try fields.decode(Page<UserProfileShare>.PageInfo.self, forKey: .pageInfo)
-        hydration = try ReadingCardEntities(from: decoder)
     }
 }
 
@@ -29,6 +35,7 @@ public struct UserProfileShare: Decodable, Identifiable, Sendable {
     public let sharedAt: Date
     @RequiredNullable
     public var note: String?
+    public internal(set) var card: ReadingCard?
     public let source: Source?
 
     public struct Source: Decodable, Sendable {
