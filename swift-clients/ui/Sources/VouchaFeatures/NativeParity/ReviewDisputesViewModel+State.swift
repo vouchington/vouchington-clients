@@ -58,6 +58,7 @@ extension ReviewDisputesViewModel {
     }
 
     func message(for error: Error) -> UiVerbatimText {
+        if error is StaffApprovalError { return .message(.nativeSwiftReviewDisputesGenericError) }
         if let error = error as? VouchaError {
             return error.errorDescription.map(UiVerbatimText.verbatim)
                 ?? .message(.nativeSwiftReviewDisputesGenericError)
