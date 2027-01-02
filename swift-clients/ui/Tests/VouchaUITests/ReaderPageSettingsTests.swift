@@ -13,13 +13,16 @@ final class ReaderPageSettingsTests: NativeRouteSurfaceViewModelTestCase {
             .utf8
     )
 
-    private func configure(cap: Int, compact: Int = 17, inline: Int = 7) throws {
+    private func configure(cap: Int, compact: Int = 17, inline: Int = 7, omitting: [String] = []) throws {
         let data = ApiFixtureLoader.data("native.content-limits.default")
         var limits = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         var reader = try XCTUnwrap(limits["reader"] as? [String: Int])
         reader["empty_page_limit"] = cap
         reader["compact_page_size"] = compact
         reader["inline_page_size"] = inline
+        for field in omitting {
+            reader.removeValue(forKey: field)
+        }
         limits["reader"] = reader
         CannedFeedURLProtocol.handlers[path] = try (JSONSerialization.data(withJSONObject: limits), 200)
     }
@@ -41,6 +44,14 @@ final class ReaderPageSettingsTests: NativeRouteSurfaceViewModelTestCase {
         await model.loadNextPage()
         XCTAssertEqual(limits(for: feed), ["17", "17", "7", "7"])
         XCTAssertTrue(model.pagination.needsManualContinuation)
+    }
+
+    func testMissingReaderFieldsKeepBothValidPageSizes() async throws {
+        try configure(cap: 2, omitting: ["empty_page_limit", "read_delay_ms"])
+        let limits = try await makeClient().readerPageSettings()
+        XCTAssertEqual(limits.emptyPageLimit, 5)
+        XCTAssertEqual(limits.pageSize(inline: false), 17)
+        XCTAssertEqual(limits.pageSize(inline: true), 7)
     }
 
     func testInvalidOrMissingLimitsFallBackPerField() async throws {
