@@ -1,5 +1,6 @@
 using System.Text;
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Communities;
 using Voucha.Client.Core.NewsFeeds;
 using Voucha.Client.Core.Search;
 
@@ -35,6 +36,7 @@ public sealed class ReaderFilter
     _ => throw new ArgumentOutOfRangeException(nameof(tab)),
   });
 
+  public static ReaderFilter CommunitySort(CommunityBrowseSort sort) => new("communities", "sort", sort.ApiValue());
   public static ReaderFilter PostFeed(string value) => new("posts", "feed_type", value);
   public static ReaderFilter SourceType(NewsFeedSourceType type) => new("sources", "feed_type", type.ApiValue());
   public static ReaderFilter HackerNews(bool enabled, NewsFeedKind? kind = null) =>

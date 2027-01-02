@@ -1,19 +1,14 @@
+using Voucha.Client.Core.Analytics;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Support;
 
 namespace Voucha.Client.Core.Communities;
 
-public enum CommunityBrowseSort
-{
-  Discovery,
-  Members,
-  Name,
-}
-
 public sealed partial class CommunityBrowseViewModel : ObservableObject, IUiLocaleChangeListener
 {
   private readonly ICommunitiesService service;
+  private readonly IProductSurfaceAnalytics? analytics;
   private readonly IUiLocalization localization;
   private int searchVersion;
   private string query = "";
@@ -24,9 +19,11 @@ public sealed partial class CommunityBrowseViewModel : ObservableObject, IUiLoca
   public CommunityBrowseViewModel(
       ICommunitiesService service,
       IUiLocalization? localization = null,
-      IUiLocaleController? localeController = null)
+      IUiLocaleController? localeController = null,
+      IProductSurfaceAnalytics? analytics = null)
   {
     this.service = service ?? throw new ArgumentNullException(nameof(service));
+    this.analytics = analytics;
     this.localization = localization ?? UiLocalization.English;
     // The locale controller stores weak listeners; avoid making this root-resolved transient disposable.
     _ = localeController?.SubscribeLocaleChanges(this);
@@ -51,6 +48,7 @@ public sealed partial class CommunityBrowseViewModel : ObservableObject, IUiLoca
   {
     if (Sort == sort) return Task.CompletedTask;
     Sort = sort;
+    analytics?.RecordFilter(ReaderFilter.CommunitySort(sort));
     Results = [];
     return SearchAsync(cancellationToken);
   }
@@ -104,13 +102,7 @@ public sealed partial class CommunityBrowseViewModel : ObservableObject, IUiLoca
     ErrorMessage = null;
     try
     {
-      var order = Sort switch
-      {
-        CommunityBrowseSort.Discovery => "discovery",
-        CommunityBrowseSort.Members => "members",
-        CommunityBrowseSort.Name => "name",
-        _ => throw new InvalidOperationException(),
-      };
+      var order = Sort.ApiValue();
       var submitted = query.Trim();
       var response = await service.SearchAsync(submitted, 25, order, cancellationToken).ConfigureAwait(true);
       if (version != searchVersion) return;

@@ -141,7 +141,8 @@ extension NativeRouteDestinationSurface {
                     onResolved: { [weak viewModel] id in viewModel?.recordEntityVisit(.topic, id: id) }
                 ),
                 topic: topic,
-                onNavigateToTargetPath: onNavigateToTargetPath
+                onNavigateToTargetPath: onNavigateToTargetPath,
+                filterQueue: viewModel.productQueue
             )
             .environment(\.readerQueue, viewModel.productQueue)
         }
