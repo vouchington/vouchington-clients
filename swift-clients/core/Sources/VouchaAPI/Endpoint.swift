@@ -114,6 +114,10 @@ public extension Endpoint {
         pagedGet(path: "/api/v1/my/notifications", after: after, limit: limit)
     }
 
+    static var unreadNotifications: Endpoint {
+        Endpoint(.GET, path: "/api/v1/my/notifications/unread")
+    }
+
     static var myIdentity: Endpoint {
         Endpoint(.GET, path: "/api/v1/my/identity")
     }

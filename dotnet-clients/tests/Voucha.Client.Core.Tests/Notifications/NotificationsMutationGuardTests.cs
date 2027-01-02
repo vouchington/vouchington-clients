@@ -132,10 +132,13 @@ public sealed class NotificationsMutationGuardTests
             ? Task.FromException<NotificationsResponse>(new ApplicationException("Unexpected notifications failure."))
             : Task.FromResult(responses.Dequeue());
 
-    public Task MarkReadAsync(string notificationId, CancellationToken cancellationToken = default)
+    public Task<NotificationCount> FetchUnreadAsync(CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+
+    public Task<NotificationCount?> MarkReadAsync(string notificationId, CancellationToken cancellationToken = default)
     {
       MarkReadCount++;
-      return Task.CompletedTask;
+      return Task.FromResult<NotificationCount?>(null);
     }
 
     public Task<NotificationRedirectTargetResponse> FetchRedirectTargetAsync(
@@ -143,10 +146,10 @@ public sealed class NotificationsMutationGuardTests
         CancellationToken cancellationToken = default) =>
         Task.FromResult(new NotificationRedirectTargetResponse($"/notifications/{notificationId}"));
 
-    public Task MarkAllReadAsync(CancellationToken cancellationToken = default)
+    public Task<NotificationCount?> MarkAllReadAsync(CancellationToken cancellationToken = default)
     {
       MarkAllReadCount++;
-      return Task.CompletedTask;
+      return Task.FromResult<NotificationCount?>(null);
     }
   }
 }

@@ -2,6 +2,8 @@ using Voucha.Client.Core.Api;
 
 namespace Voucha.Client.Core.Localization;
 
+public sealed record UiCappedCount(int Count, bool Capped);
+
 public sealed class UiLocalizedValueFormatter
 {
   private readonly IUiLocalization localization;
@@ -22,6 +24,7 @@ public sealed class UiLocalizedValueFormatter
     return mode switch
     {
       "uiText" when value is UiText text => localization.Resolve(text),
+      "cappedCount" when value is UiCappedCount count => FormatCount(count.Count, count.Capped),
       "domainCount" => FormatDomainCount(value),
       "dateTime" => FormatDateTime(value),
       "number" => FormatNumber(value),
@@ -35,8 +38,11 @@ public sealed class UiLocalizedValueFormatter
   {
     if (value is not DomainStateCount count)
       throw new ArgumentException("Domain count formatting requires a DomainStateCount.", nameof(value));
-    return count.Complete ? localization.FormatNumber(count.Count) : $"{localization.FormatNumber(count.Count)}+";
+    return FormatCount(count.Count, !count.Complete);
   }
+
+  private string FormatCount(int count, bool capped) =>
+      localization.FormatNumber(count) + (capped ? "+" : "");
 
   private string Render(object? value, string mode) => mode switch
   {

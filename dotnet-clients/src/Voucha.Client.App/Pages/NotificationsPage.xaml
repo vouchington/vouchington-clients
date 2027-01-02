@@ -12,6 +12,7 @@
     Title="{DynamicResource nav.notifications}">
     <Grid RowDefinitions="Auto,Auto,*" Padding="20" RowSpacing="16">
         <HorizontalStackLayout Spacing="8">
+            <Label Text="{app:UiLocalizedValue Path=UnreadBadge, Format=cappedCount}" VerticalOptions="Center" />
             <Button
                 Text="{DynamicResource native.dotnet.notifications.markAllRead}"
                 Clicked="OnMarkAllReadClicked"
