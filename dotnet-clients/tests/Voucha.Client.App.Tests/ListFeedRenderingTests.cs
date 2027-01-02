@@ -87,14 +87,27 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     var controls = page.FindByName<VerticalStackLayout>("FollowedFeedControls");
     Button Find(string name) => Assert.Single(controls.Children.OfType<Button>(), button => button.Text == name);
     var disclosure = UiCopy.Localize(UiMessageKey.NativeDotnetNewsFeedsYourFeed);
+    var grid = page.FindByName<Grid>("ListsLayout");
+    var library = page.FindByName<Grid>("LibraryControls");
+    var toggle = Find(disclosure);
+    Assert.True(library.IsVisible);
     Assert.Single(controls.Children);
-    ((IButtonController)Find(disclosure)).SendClicked();
+    ((IView)toggle).IsFocused = true;
+    ((IButtonController)toggle).SendClicked();
+    Assert.True(toggle.IsFocused);
+    Assert.False(library.IsVisible);
+    Assert.True(grid.RowDefinitions[0].Height.IsStar);
+    Assert.Same(toggle, Find(disclosure));
     Assert.True(Find("Reading").IsEnabled);
     Assert.True(Find("Saved article").IsEnabled);
     var article = Assert.Single(controls.Children.OfType<NativeHtmlContentView>());
     Assert.Equal("A short snippet", article.Fallback);
     Assert.Equal(3, article.MaxLines);
-    Assert.Single(VisualTreeElements.Descendants<CheckBox>(controls)).IsChecked = true;
+    var mode = Assert.Single(VisualTreeElements.Descendants<CheckBox>(controls));
+    ((IView)mode).IsFocused = true;
+    mode.IsChecked = true;
+    Assert.True(mode.IsFocused);
+    Assert.Same(mode, Assert.Single(VisualTreeElements.Descendants<CheckBox>(controls)));
     Assert.Equal(-1, Assert.Single(controls.Children.OfType<NativeHtmlContentView>()).MaxLines);
     Assert.Equal("✓", Assert.Single(controls.Children.OfType<Label>()).Text);
     var unread = UiCopy.Localize(UiMessageKey.SharedReadBookmarkMarkUnread);
@@ -102,6 +115,9 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     Assert.DoesNotContain(controls.Children.OfType<Button>(), button => button.Text == unread);
     ((IButtonController)Find(disclosure)).SendClicked();
     Assert.Single(controls.Children);
+    Assert.True(library.IsVisible);
+    Assert.True(grid.RowDefinitions[1].Height.IsStar);
+    Assert.Same(toggle, Find(disclosure));
     ((IButtonController)Find(disclosure)).SendClicked();
     Assert.True(Find("Saved article").IsEnabled);
     await page.ChangeAsync("list-1", false);
@@ -140,6 +156,41 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     Assert.Contains("21", fields);
     Assert.Contains("3", fields);
     Assert.Contains(UiCopy.Localize(UiMessageKey.ExtractedVotesSemanticVoteLike), fields);
+  }
+
+  [Fact]
+  public async Task LoadMoreAppendsTheNextArticleWithoutReplacingReadingControls()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    InstallPageStyles();
+    using var copy = UiCopy.PushLocalization(UiLocalization.English);
+    foreach (var key in UiMessageKey.All) Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
+    var first = Fixture("native.followed-list-feed.default")
+        .Replace("\"end_cursor\": null", "\"end_cursor\": \"more\"", StringComparison.Ordinal)
+        .Replace("\"has_next_page\": false", "\"has_next_page\": true", StringComparison.Ordinal);
+    const string next = """
+        {"results":[{"id":"next"}],"list_items":{
+          "next":{"id":"next","item_type":"rss_feed_item","entity_id":"b","list_id":"list-1","list_name":"Reading","path":"/news?rss_item=b"}},
+        "posts":{},"rss_feed_items":{"b":{"id":"b","data":{"title":"Next article"}}},"page_info":{"has_next_page":false}}
+        """;
+    using var model = new ListsViewModel(Client(LibraryPage, first, next));
+    var session = new MutableStaffSessionStore();
+    var page = new ListsPage(model, session);
+    await page.LoadFollowsAsync(session.Current);
+    var controls = page.FindByName<VerticalStackLayout>("FollowedFeedControls");
+    var toggle = Assert.Single(controls.Children.OfType<Button>());
+    ((IButtonController)toggle).SendClicked();
+    var mode = Assert.Single(VisualTreeElements.Descendants<CheckBox>(controls));
+    mode.IsChecked = true;
+    var more = Assert.Single(controls.Children.OfType<Button>(), button => button.Text == UiCopy.Localize(UiMessageKey.NativeSwiftCommonLoadMore));
+    ((IButtonController)more).SendClicked();
+    Assert.Same(toggle, controls.Children[0]);
+    Assert.Same(mode, Assert.Single(VisualTreeElements.Descendants<CheckBox>(controls)));
+    Assert.True(mode.IsChecked);
+    Assert.DoesNotContain(more, controls.Children);
+    var titles = controls.Children.OfType<Button>().Select(button => button.Text).ToList();
+    Assert.Contains("Saved article", titles);
+    Assert.Equal("Next article", titles.Last());
   }
 
   [Fact]

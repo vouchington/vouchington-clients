@@ -8,7 +8,11 @@
     xmlns:pages="clr-namespace:Voucha.Client.App.Pages"
     x:DataType="pages:ListsPageBinding"
     Title="{DynamicResource native.swift.lists.lists}">
-    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*" Padding="20" RowSpacing="14">
+    <Grid x:Name="ListsLayout" RowDefinitions="Auto,*" Padding="20">
+        <ScrollView x:Name="FeedScroll" IsVisible="False">
+            <VerticalStackLayout x:Name="FollowedFeedControls" Spacing="6" />
+        </ScrollView>
+        <Grid x:Name="LibraryControls" Grid.Row="1" RowDefinitions="Auto,Auto,Auto,Auto,Auto,*" RowSpacing="14">
         <HorizontalStackLayout Spacing="8" IsVisible="{Binding ShowsLibrary}">
             <Entry
                 x:Name="ListNameEntry"
@@ -82,10 +86,7 @@
         </Border>
 
         <ScrollView Grid.Row="3" MaximumHeightRequest="160">
-            <VerticalStackLayout Spacing="6">
-                <VerticalStackLayout x:Name="FollowControls" Spacing="6" />
-                <VerticalStackLayout x:Name="FollowedFeedControls" Spacing="6" />
-            </VerticalStackLayout>
+            <VerticalStackLayout x:Name="FollowControls" Spacing="6" />
         </ScrollView>
 
         <HorizontalStackLayout Grid.Row="4" Spacing="8">
@@ -168,6 +169,7 @@
                         HasError="{Binding HasItemPaginationError}" />
                 </CollectionView.Footer>
             </CollectionView>
+        </Grid>
         </Grid>
     </Grid>
 </ContentPage>

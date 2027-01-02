@@ -9,12 +9,16 @@ public partial class ListsPage
   private bool inlineFeed;
   private FollowedListFeed? expandedFeed;
 
-  private void RenderFeed(ListFollows model, FollowedFeedRow? marked = null)
+  private void LayoutFeed(bool available, bool expanded)
   {
-    if (follows != model) return;
-    var controls = FollowedFeedControls.Children;
-    controls.Clear();
-    if (!model.Active || model.PublicId is not null) return;
+    FeedScroll.IsVisible = available;
+    LibraryControls.IsVisible = !expanded;
+    ListsLayout.RowDefinitions[0].Height = expanded ? GridLength.Star : GridLength.Auto;
+    ListsLayout.RowDefinitions[1].Height = expanded ? GridLength.Auto : GridLength.Star;
+  }
+
+  private Button FeedToggle(ListFollows model)
+  {
     var toggle = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.NativeDotnetNewsFeedsYourFeed);
     toggle.Clicked += (_, _) =>
     {
@@ -23,18 +27,24 @@ public partial class ListsPage
       if (expandedFeed is { Started: false } opened) _ = RefreshFeedAsync(model, opened.LoadAsync());
       else RenderFeed(model);
     };
-    controls.Add(toggle);
-    if (expandedFeed is not { Active: true } feed || model.Feed != feed) return;
-    var inline = new CheckBox { IsChecked = inlineFeed };
-    inline.CheckedChanged += (_, args) =>
-    {
-      if (expandedFeed != feed || follows != model) return;
-      inlineFeed = args.Value;
-      RenderFeed(model);
-    };
-    var caption = UiCopy.Bind(new Label(), Label.TextProperty, UiMessageKey.SharedNewsReadingViewInline);
-    SemanticProperties.SetDescription(inline, UiCopy.Localize(UiMessageKey.SharedNewsReadingViewInline));
-    controls.Add(new HorizontalStackLayout { Children = { inline, caption } });
+    return toggle;
+  }
+
+  private void RenderFeed(ListFollows model, FollowedFeedRow? marked = null, int? firstNew = null)
+  {
+    if (follows != model) return;
+    var controls = FollowedFeedControls.Children;
+    var available = model.Active && model.PublicId is null;
+    var feed = expandedFeed;
+    var expanded = available && feed is { Active: true } && model.Feed == feed;
+    LayoutFeed(available, expanded);
+    var keep = !available ? 0 : expanded ? 2 : 1;
+    while (controls.Count > keep) controls.RemoveAt(controls.Count - 1);
+    if (!available) return;
+    if (controls.Count == 0) controls.Add(FeedToggle(model));
+    if (!expanded || feed is null) return;
+    if (controls.Count == 1) controls.Add(ReadingMode(model, feed));
+    var focus = firstNew is int index && index < feed.Rows.Count ? feed.Rows[index] : null;
     foreach (var row in feed.Rows)
     {
       var source = new Button { Text = UiCopy.Resolve(row.ListName), LineBreakMode = LineBreakMode.WordWrap };
@@ -49,12 +59,14 @@ public partial class ListsPage
       {
         if (follows == model && feed.Active) AppLinkDispatcher.DispatchFireAndForget(row.Target);
       };
-      if (row == marked && !feed.IsRead(row))
+      if (row == focus || (row == marked && !feed.IsRead(row)))
       {
         void FocusOnce(object? sender, EventArgs args)
         {
           open.Loaded -= FocusOnce;
-          if (expandedFeed == feed && feed.Active && controls.Contains(open)) open.SetSemanticFocus();
+          if (expandedFeed != feed || !feed.Active || !controls.Contains(open)) return;
+          open.Focus();
+          open.SetSemanticFocus();
         }
         open.Loaded += FocusOnce;
       }
@@ -73,9 +85,9 @@ public partial class ListsPage
         };
         controls.Add(unread);
       }
-      if (feed.Error(row) is { } error) controls.Add(UiCopy.Bind(new Label(), Label.TextProperty, error));
+      if (feed.Error(row) is { } error) controls.Add(new Label { Text = UiCopy.Resolve(error) });
     }
-    if (feed.LoadError is { } failure) controls.Add(UiCopy.Bind(new Label(), Label.TextProperty, failure));
+    if (feed.LoadError is { } failure) controls.Add(new Label { Text = UiCopy.Resolve(failure) });
     if (feed.Loading) controls.Add(new ActivityIndicator { IsRunning = true });
     else if (feed.HasMore)
     {
@@ -83,13 +95,36 @@ public partial class ListsPage
           feed.LoadError is null ? UiMessageKey.NativeSwiftCommonLoadMore : UiMessageKey.NativeCommonRetry);
       more.Clicked += (_, _) =>
       {
-        if (follows == model && expandedFeed == feed) _ = RefreshFeedAsync(model, feed.LoadAsync());
+        if (follows == model && expandedFeed == feed) _ = LoadMoreAsync(model, feed);
       };
       controls.Add(more);
     }
     else if (feed.Rows.Count == 0)
       controls.Add(UiCopy.Bind(new Label(), Label.TextProperty, UiMessageKey.NativeDotnetListsEmptyItems));
     else controls.Add(new Label { Text = "✓" });
+  }
+
+  private HorizontalStackLayout ReadingMode(ListFollows model, FollowedListFeed feed)
+  {
+    var inline = new CheckBox { IsChecked = inlineFeed };
+    inline.CheckedChanged += (_, args) =>
+    {
+      if (expandedFeed != feed || follows != model) return;
+      inlineFeed = args.Value;
+      RenderFeed(model);
+    };
+    var caption = UiCopy.Bind(new Label(), Label.TextProperty, UiMessageKey.SharedNewsReadingViewInline);
+    SemanticProperties.SetDescription(inline, UiCopy.Localize(UiMessageKey.SharedNewsReadingViewInline));
+    return new HorizontalStackLayout { Children = { inline, caption } };
+  }
+
+  private async Task LoadMoreAsync(ListFollows model, FollowedListFeed feed)
+  {
+    var before = feed.Rows.Count;
+    var load = feed.LoadAsync();
+    if (!load.IsCompleted) RenderFeed(model);
+    await load.ConfigureAwait(true);
+    if (expandedFeed == feed) RenderFeed(model, firstNew: before);
   }
 
   private static VerticalStackLayout FeedDetails(FollowedFeedRow row)

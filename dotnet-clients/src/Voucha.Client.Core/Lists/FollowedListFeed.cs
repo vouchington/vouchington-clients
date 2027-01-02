@@ -22,7 +22,7 @@ public sealed class FollowedListFeed
   private readonly HashSet<string> visited = new(StringComparer.Ordinal);
   private readonly HashSet<string> unread = new(StringComparer.Ordinal);
   private readonly HashSet<string> pending = new(StringComparer.Ordinal);
-  private readonly Dictionary<string, UiMessageKey> errors = new(StringComparer.Ordinal);
+  private readonly Dictionary<string, UiText> errors = new(StringComparer.Ordinal);
 
   internal FollowedListFeed(ListFollows library, VouchaApiClient client)
   {
@@ -34,7 +34,7 @@ public sealed class FollowedListFeed
   public IReadOnlyList<FollowedFeedRow> Rows => Active ? pages.Items : [];
   public bool Loading { get; private set; }
   public bool HasMore => Active && pages.HasMore;
-  public UiMessageKey? LoadError { get; private set; }
+  public UiText? LoadError { get; private set; }
   public bool Started { get; private set; }
 
   public async Task LoadAsync()
@@ -131,7 +131,7 @@ public sealed class FollowedListFeed
     return pending.Contains(row.EntityId);
   }
 
-  public UiMessageKey? Error(FollowedFeedRow row)
+  public UiText? Error(FollowedFeedRow row)
   {
     ArgumentNullException.ThrowIfNull(row);
     return errors.TryGetValue(row.EntityId, out var error) ? error : null;
@@ -159,6 +159,16 @@ public sealed class FollowedListFeed
   private static bool Expected(Exception ex) => ex is HttpRequestException or IOException or JsonException
       or OperationCanceledException or InvalidDataException or UnauthorizedAccessException;
 
-  private static UiMessageKey Failure(Exception ex) => ex is VouchaApiException { StatusCode: HttpStatusCode.TooManyRequests }
-      ? UiMessageKey.SharedRateLimitRetryLater : UiMessageKey.NativeDotnetCsharpActionFailed;
+  private static UiText Failure(Exception ex)
+  {
+    if (ex is VouchaApiException { StatusCode: HttpStatusCode.Forbidden, IsStaffMfaRequired: true })
+      return UiText.Localized(UiMessageKey.SharedStaffMfaBannerBody);
+    if (ex is not VouchaApiException { StatusCode: HttpStatusCode.TooManyRequests } limited)
+      return UiText.Localized(UiMessageKey.NativeDotnetCsharpActionFailed);
+    var when = limited.PostingRetryDeadline(TimeProvider.System.GetUtcNow());
+    var reason = UiText.Localized(UiMessageKey.SharedRateLimitRetryLater);
+    return when is { } retry
+        ? UiText.Joined(" ", [reason, UiText.Localized(UiMessageKey.SharedContributionRetryAt, ("wait", retry.ToLocalTime()))])
+        : reason;
+  }
 }

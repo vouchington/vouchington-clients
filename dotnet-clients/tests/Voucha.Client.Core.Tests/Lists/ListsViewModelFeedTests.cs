@@ -13,6 +13,32 @@ public sealed partial class ListsViewModelTests
   private static string SavedFeed => ApiFixtureLoader.LoadResponse("native.followed-list-feed.default");
 
   [Fact]
+  public async Task FeedOffersStaffConfirmationAndKeepsTheOriginalReadRetryTime()
+  {
+    using var handler = new RecordingHandler([
+      new("""{"code":"STAFF_MFA_REQUIRED"}""", HttpStatusCode.Forbidden),
+      new(SavedFeed),
+      new("""{"retry_after_seconds":120}""", HttpStatusCode.TooManyRequests),
+    ]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new ListsViewModel(new VouchaApiClient(http));
+    var session = new ListSession();
+    var feed = model.CreateFollows(session, session.Current)!.OpenFeed()!;
+    await feed.LoadAsync();
+    Assert.Equal(UiMessageKey.SharedStaffMfaBannerBody, feed.LoadError?.Key);
+    await feed.LoadAsync();
+    Assert.Null(feed.LoadError);
+    var row = Assert.Single(feed.Rows);
+    await feed.MarkUnreadAsync(row);
+    var error = Assert.IsType<UiText>(feed.Error(row));
+    var message = UiLocalization.English.Resolve(error);
+    Assert.StartsWith("Too many requests. Please try again later. You can try again after ", message);
+    Assert.DoesNotContain("{wait}", message);
+    Assert.Equal(message, UiLocalization.English.Resolve(feed.Error(row)!.Value));
+    Assert.True(feed.IsRead(row));
+  }
+
+  [Fact]
   public async Task FeedKeepsNestedCommentLinksWithoutBookmarksAndRejectsWrongRoots()
   {
     const string page = """
@@ -97,7 +123,7 @@ public sealed partial class ListsViewModelTests
       Assert.Equal(ElectionVoteChoice.Like, row.Post?.CurrentVoteChoice);
     });
     await feed.MarkUnreadAsync(feed.Rows[0]);
-    Assert.Equal(UiMessageKey.SharedRateLimitRetryLater, feed.Error(feed.Rows[1]));
+    Assert.Equal(UiMessageKey.SharedRateLimitRetryLater, feed.Error(feed.Rows[1])?.Key);
     await feed.MarkUnreadAsync(feed.Rows[1]);
     Assert.Equal(HttpMethod.Delete, handler.Method);
     Assert.Equal("/api/v1/bookmarks/post/p/read", handler.PathAndQuery);

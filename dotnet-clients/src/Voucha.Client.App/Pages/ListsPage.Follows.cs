@@ -16,6 +16,7 @@ public partial class ListsPage
     removalErrors.Clear();
     FollowControls.Children.Clear();
     FollowedFeedControls.Children.Clear();
+    LayoutFeed(available: false, expanded: false);
   }
 
   internal void LeaveFollows()
