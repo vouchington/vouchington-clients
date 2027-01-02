@@ -53,6 +53,7 @@ final class MembershipPurchaseSessionTests: XCTestCase {
             XCTFail("Expected missing evidence")
         } catch MembershipPurchaseError.unexpectedResponse {}
         harness.transport.isCurrent = false
+        XCTAssertThrowsError(try harness.session.checkAppleSession())
         do {
             _ = try await harness.session.submitAppleObservation(
                 transactionID: 42, signedTransaction: "fixture.family.signature", ownership: .familyShared

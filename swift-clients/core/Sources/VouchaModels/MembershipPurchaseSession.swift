@@ -162,6 +162,10 @@ public struct MembershipPurchaseSession: Sendable {
 }
 
 public extension MembershipPurchaseSession {
+    func checkAppleSession() throws {
+        try transport.checkSession()
+    }
+
     /// Forward signed StoreKit updates and restores without starting another purchase.
     /// Return after server acceptance so the caller can finish the transaction independently of polling.
     func submitAppleObservation(
