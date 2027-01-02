@@ -196,6 +196,33 @@ public sealed partial class PostDetailFocusedPermalinkTests
     Assert.False(Assert.Single(binding.CommentRows).HasMoreSubtree);
   }
 
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task LoadedChildOnlyExhaustsAnExactReplyCount(bool capped)
+  {
+    PrepareCollapseResources();
+    var root = Post("root", null);
+    var parent = Post("parent", root.Id);
+    var reply = Post("reply", parent.Id);
+    var response = Response([parent, reply]) with
+    {
+      PostsMetrics = new Dictionary<string, PostMetrics>
+      {
+        [parent.Id] = new(Count: new(1, Children: 1), CountCapped: new(false, capped)),
+      },
+    };
+    var service = new ThreadService(new PostResponse(root), response, Response([]));
+    var binding = new PostDetailPageBinding(new CommentThreadViewModel(service, root.Id), new SessionStore(new(null)));
+    await binding.LoadAsync(cancellationToken: TestContext.Current.CancellationToken);
+    Assert.Contains(binding.CommentRows, row => row.Id == reply.Id);
+    var row = Assert.Single(binding.CommentRows, item => item.Id == parent.Id);
+    var button = Assert.Single(CommentCard(binding, row).GetVisualTreeDescendants().OfType<Button>(),
+        value => value.AutomationId == "comment-subtree-next");
+    Assert.Equal(capped, button.IsVisible);
+    if (capped) Assert.True(button.IsEnabled);
+  }
+
   private sealed partial class ThreadService
   {
     public Func<Task<PostResponse>>? RootHandler { get; set; }

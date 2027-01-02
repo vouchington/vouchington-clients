@@ -216,12 +216,7 @@ let nativeListMessageCoverage: [RegisteredFixture] = [
     RegisteredFixture(id: "native.list-items.default") {
         try assertFixtureCoversDTO(
             $0,
-            as: ListItemsResponse.self,
-            ignoring: [
-                "list_items.list-item-1.__entity_type",
-                "list_items.list-item-2.__entity_type",
-                "results.__entity_type"
-            ]
+            as: ListItemsResponse.self
         )
     },
     RegisteredFixture(id: "native.lists-containing.default") {

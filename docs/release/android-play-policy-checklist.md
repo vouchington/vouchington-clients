@@ -38,7 +38,7 @@ is mandatory for the shipped experience.
 | Local credentials, endpoint settings, encrypted pending turns                                                            | `AndroidAICore.swift`, `AndroidSessionCookieStorage.swift`, `AndroidPendingTurnStore.swift`, `Android/app/src/main/kotlin/CookieSnapshotBridge.kt` and `PendingTurnStoreBridge.kt`. Cookies/keys use encrypted storage; pending completed turns can survive sign-out for the same account/API.                               | Document retention and owner-bound recovery/deletion. Encryption at rest does not answer collection or encryption-in-transit questions. [#363](https://github.com/vouchington/vouchington-clients/issues/363) still owns physical-device/durability acceptance.                                               |
 | Profile photo, username and user ID                                                                                      | Signed-in Profile reads identity and displays the returned placement. `AndroidProfileView.swift` and `AvatarPickerBridge.kt` use the system picker for one image without broad media access. Save sends type and size to Voucha, original bytes to the API-provided upload destination and the resulting image ID to Voucha. | Review photo collection, embedded metadata, optionality, visibility, image hosting, retention and deletion. Verify recipients and provider roles against the release configuration.                                                                                                                           |
 | Support messages, public posts and moderation reports                                                                    | No support composer, social feed, report or block UI was identified in the Android shell.                                                                                                                                                                                                                                    | Re-inventory before enabling these flows. Include attachments, support text and recipients if introduced.                                                                                                                                                                                                     |
-| Advertising/tracking, crash reporting, payments and sensitive device access                                              | No explicit ad, billing or crash SDK in the reviewed direct app dependencies; no camera, microphone, contacts, location or advertising-ID permission in the source template.                                                                                                                                                 | Provisional absence only. Verify transitive SDKs, merged manifest, web content, backend logging and release behavior before answering “no”; inspect Play's other app-content questions for applicable declarations.                                                                                           |
+| Advertising/tracking, crash reporting, payments and sensitive device access                                              | The app includes Play Billing 9.1.0. Direct dependencies show no ad or crash SDK. The source template requests no camera, microphone, contacts, location or advertising-ID permission.                                                                                                                                       | Provisional absence only. Verify transitive SDKs, merged manifest, web content, backend logging and release behavior before answering “no”; inspect Play's other app-content questions for applicable declarations.                                                                                           |
 
 Provider starting points: Google's [ML Kit privacy terms](https://developers.google.com/ml-kit/terms)
 separate local input/output processing from SDK metrics; its
@@ -105,15 +105,15 @@ for restricted-access instructions, privacy, ads and questionnaire tasks.
       [AI-generated content policy](https://support.google.com/googleplay/android-developer/answer/13985936?hl=en).
       Verify these for both AICore and configured endpoints; no reporting action was identified in
       the current Android shell. A private chat or local model does not establish this gate is met.
-- [ ] **Digital purchases/billing — unfinished feature.** No Play Billing dependency or purchase
-      UI was identified in the reviewed Android shell. Shared checkout endpoints or disabled native
-      purchase controls do not prove a store purchase implementation. Recheck digital-goods,
-      subscription and external-payment behavior against Google's
+- [ ] **Digital purchases/billing — unfinished feature.** The app includes Play Billing 9.1.0.
+      Its library manifest declares `com.android.vending.BILLING` and two non-exported proxy
+      activities. Verify these in the signed build. Purchase UI and activation remain unfinished.
+      Recheck digital-goods, subscription and external-payment behavior against Google’s
       [Payments policy](https://support.google.com/googleplay/android-developer/answer/9858738?hl=en)
       for the final markets and any applicable program eligibility.
-      [Architecture #88](https://github.com/vouchington/vouchington-clients/issues/88) and
-      [implementation #89](https://github.com/vouchington/vouchington-clients/issues/89) remain
-      dependencies for final purchase-related answers; do not declare store billing compliant.
+      Use the [billing design](../overview/architecture/native-store-billing.md) and verify
+      [implementation #89](https://github.com/vouchington/vouchington-clients/issues/89) in the
+      release candidate before completing the purchase declarations.
 - [ ] **App access — release operations.** Supply reviewer access and repeatable instructions for
       OTP, Turnstile, MFA, unavailable AICore and endpoint setup through the approved private channel.
       Ensure restricted features can be reviewed; never put real codes, credentials or keys here.

@@ -15,6 +15,7 @@ public sealed partial class ApiMembershipPurchaseTransportTests
 
   [Theory]
   [InlineData(Intent)]
+  [InlineData("native.memberships.purchase-intent.apple.macos")]
   [InlineData("native.memberships.purchase-intent.microsoft.default")]
   [InlineData("native.memberships.purchase-intent.google.default")]
   [InlineData("native.memberships.purchase-intent.conflict.default")]

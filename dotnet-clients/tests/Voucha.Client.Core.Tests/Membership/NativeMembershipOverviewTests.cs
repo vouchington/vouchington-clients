@@ -75,6 +75,22 @@ public sealed class NativeMembershipOverviewTests
   }
 
   [Fact]
+  public void AppleProductsCannotLaunchInTheOtherBundle()
+  {
+    const string plans = "native.memberships.plans.macos";
+    const string launch = "native.memberships.purchase-intent.apple.macos";
+    var products = MembershipFixture.Decode<MembershipPlansResponse>(plans).Products;
+    var empty = MembershipFixture.Decode<NativeMembershipOverview>("native.memberships.me.default");
+    var mac = MembershipFixture.Decode<NativeMembershipPurchaseIntentResponse>(launch);
+    var ios = MembershipFixture.Decode<NativeMembershipPurchaseIntentResponse>("native.memberships.purchase-intent.apple.default");
+    Assert.Null(Refusal(mac, NativeMembershipStore.AppleMacOs, products, empty));
+    Assert.Equal(MembershipPurchaseRefusal.NoStoreRow, Refusal(ios, NativeMembershipStore.AppleMacOs, products, empty));
+    Assert.Equal(MembershipPurchaseRefusal.NoStoreRow, Refusal(mac, NativeMembershipStore.AppleIos, products, empty));
+    MembershipFixture.AssertRoundTrip<MembershipPlansResponse>(plans);
+    MembershipFixture.AssertRoundTrip<NativeMembershipPurchaseIntentResponse>(launch);
+  }
+
+  [Fact]
   public void CatalogFailsClosedForUnpairedAndUnpricedStoreRows()
   {
     var products = MembershipFixture.Decode<MembershipPlansResponse>("native.memberships.plans.default").Products;
@@ -97,9 +113,7 @@ public sealed class NativeMembershipOverviewTests
 
     var google = MembershipFixture.Decode<NativeMembershipPurchaseIntentResponse>(
         "native.memberships.purchase-intent.google.default");
-    Assert.Equal(
-        MembershipPurchaseRefusal.NoStoreRow,
-        Refusal(google, NativeMembershipStore.GooglePlay, products, empty));
+    Assert.Null(Refusal(google, NativeMembershipStore.GooglePlay, products, empty));
     Assert.Equal(
         MembershipPurchaseRefusal.PlayLaunchMismatch,
         NativeMembershipCatalog.Refusal(
@@ -110,9 +124,7 @@ public sealed class NativeMembershipOverviewTests
 
     var microsoft = MembershipFixture.Decode<NativeMembershipPurchaseIntentResponse>(
         "native.memberships.purchase-intent.microsoft.default");
-    Assert.Equal(
-        MembershipPurchaseRefusal.NoStoreRow,
-        Refusal(microsoft, NativeMembershipStore.MicrosoftStore, products, empty));
+    Assert.Null(Refusal(microsoft, NativeMembershipStore.MicrosoftStore, products, empty));
     var stripe = MembershipFixture.Decode<NativeMembershipPurchaseIntentResponse>(
         "native.memberships.purchase-intent.stripe.default");
     Assert.Equal(
