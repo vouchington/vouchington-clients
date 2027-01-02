@@ -128,6 +128,8 @@ public sealed partial class TopicExperiencesViewModel : ObservableObject, IDispo
     NotifyListChanged();
   }
 
+  public Analytics.ReaderContext? DisplayedList { get; private set; }
+
   private async Task LoadPagesAsync(int request, string requested, CancellationToken cancellationToken)
   {
     var id = topicId ?? (await client.FetchTopicAsync(requested, cancellationToken).ConfigureAwait(true)).Topic.Id;
@@ -144,6 +146,7 @@ public sealed partial class TopicExperiencesViewModel : ObservableObject, IDispo
               TimeRange: TimeRange.RequestValue),
           cancellationToken).ConfigureAwait(true);
       if (request != listRequest) return;
+      if (after is null) DisplayedList = new(new("topic_posts", id), (query, Hot, TimeRange.RequestValue));
       var previous = reports.Length;
       Apply(response, after);
       emptyPages.Record(reports.Length > previous);

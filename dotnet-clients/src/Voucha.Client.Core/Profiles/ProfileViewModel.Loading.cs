@@ -125,6 +125,8 @@ public sealed partial class ProfileViewModel
     RefreshProfileActionEligibility();
   }
 
+  public Analytics.ReaderContext? DisplayedHistory { get; private set; }
+
   private async Task LoadHistoryAsync(
       string creatorId,
       ProfileHistoryTab tab,
@@ -173,6 +175,7 @@ public sealed partial class ProfileViewModel
             IsStaffViewer = currentViewerIsStaff,
           })
           .ToArray();
+      if (!append) DisplayedHistory = new(new("profile_posts", creatorId), (tab, TimeRange.RequestValue));
       HistoryItems = append
           ? PostRow.AppendPage(HistoryItems, rows)
           : rows;

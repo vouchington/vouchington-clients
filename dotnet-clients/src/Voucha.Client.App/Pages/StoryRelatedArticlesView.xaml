@@ -13,7 +13,7 @@
             <VerticalStackLayout BindableLayout.ItemsSource="{Binding VisibleItems}">
                 <BindableLayout.ItemTemplate>
                     <DataTemplate x:DataType="newsFeeds:NewsFeedItem">
-                        <Border Padding="12" Stroke="#D8DEE9" StrokeThickness="1">
+                        <Border Loaded="OnCardLoaded" Padding="12" Stroke="#D8DEE9" StrokeThickness="1">
                             <VerticalStackLayout Spacing="6">
                                 <Label Text="{Binding Source}" Style="{StaticResource Eyebrow}"/>
                                 <Label Text="{Binding Title}" AutomationId="{Binding Id, StringFormat='news-related-title-{0}'}" Style="{StaticResource Headline}"/>
