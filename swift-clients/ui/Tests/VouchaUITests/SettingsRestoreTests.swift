@@ -55,6 +55,12 @@ final class SettingsRestoreTests: NativeRouteSurfaceViewModelTestCase, CompleteS
             .replacingOccurrences(of: #""test""#, with: #""production""#)
         CannedFeedURLProtocol.handlers["/api/v1/memberships/plans"] = (Data(production.utf8), 200)
         let testProducts = model.applePrices.products
+        await model.restoreMembership(MembershipRestore { _, _, _, _ in
+            XCTFail("StoreKit must not open when the catalog changed to production")
+            throw CancellationError()
+        })
+        XCTAssertFalse(model.canRestoreMembership)
+        XCTAssertFalse(model.restoreInFlight)
         await model.load()
         XCTAssertFalse(model.canRestoreMembership)
         model.applePrices.products += testProducts

@@ -54,7 +54,11 @@ extension SettingsViewModel {
     var canRestoreMembership: Bool {
         guard case .loaded = state, membershipOverview != nil, !membershipSnapshotIsStale,
               identity != nil else { return false }
-        let providers = applePrices.products.flatMap(\.providers).filter(AppleMembershipApplication.ios.matches)
+        return Self.allowsTestRestore(applePrices.products)
+    }
+
+    private static func allowsTestRestore(_ products: [MembershipCatalogProduct]) -> Bool {
+        let providers = products.flatMap(\.providers).filter(AppleMembershipApplication.ios.matches)
         return !providers.isEmpty && providers.allSatisfy { $0.environment == "test" && !$0.productId.isEmpty }
     }
 
@@ -71,7 +75,14 @@ extension SettingsViewModel {
         statusMessage = nil
         defer { restoreInFlight = false }
         do {
-            let (outcome, refreshed) = try await action.run(client, account, epoch, applePrices.products)
+            let plans: MembershipPlansResponse = try await client.send(.membershipPlans, expectedSessionEpoch: epoch)
+            guard current(), canRestoreMembership else { return }
+            guard Self.allowsTestRestore(plans.products) else {
+                applePrices = AppleMembershipPrices()
+                statusMessage = .message(.nativeMembershipRestoreFailed)
+                return
+            }
+            let (outcome, refreshed) = try await action.run(client, account, epoch, plans.products)
             guard current() else { return }
             membershipOverview = refreshed
             membership = refreshed.membership
