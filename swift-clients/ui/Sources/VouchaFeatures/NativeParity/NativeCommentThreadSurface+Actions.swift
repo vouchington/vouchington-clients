@@ -115,6 +115,7 @@ extension NativeCommentThreadSurface {
             await viewModel.reply(
                 parentId: parentId,
                 markdown: composer.markdown,
+                draftId: composer.id,
                 turnstileToken: composer.turnstileToken
             )
         case let .edit(postId):

@@ -95,4 +95,37 @@ final class PostingLimitNoticeTests: NativeRouteSurfaceViewModelTestCase {
             "You have reached the posting limit. Please try again later."
         )
     }
+
+    func testOversizedBodyWaitFallsBackToTheHeaderWithoutOverflowing() throws {
+        let body = #"{"code":"POSTING_COOLDOWN","retry_after_seconds":2147483648}"#
+        let received = Date(timeIntervalSince1970: 10_000)
+        for (header, wait) in [(4.1, 5.0), (0.0, nil), (2147483648.0, nil)] as [(Double, Double?)] {
+            let failure = ContributionAdmissionFailure(
+                statusCode: 429, code: "POSTING_COOLDOWN", responseBody: Data(body.utf8), retryAfter: header
+            )
+            let notice = try XCTUnwrap(PostingLimitNotice(failure, receivedAt: received))
+            XCTAssertEqual(notice.retryAt, wait.map { received.addingTimeInterval($0) })
+        }
+    }
+
+    func testCooldownKeepsReplyOpenAndOnlyShowsTheNoticeOnThatDraft() async throws {
+        let path = "/api/v1/posts"
+        CannedFeedURLProtocol.handlers[path] = (ApiFixtureLoader.data("native.posts.create.cooldown"), 429)
+        let draft = NativeCommentThreadComposerState(kind: .reply(parentId: "a"), markdown: "Reply draft")
+        let surface = try NativeCommentThreadSurface(
+            client: makeClient(), routeMatch: nil, currentUserId: "viewer",
+            isSignedIn: true, composer: draft, showSignIn: {}
+        )
+        let start = Date()
+        await surface.submitComposer(draft)
+        let notice = try XCTUnwrap(surface.viewModel.replyLimit?.notice)
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(notice.retryAt), start.addingTimeInterval(420))
+        let message = notice.message(locale: surface.nativeUiLocale)
+        let sheet = surface.composerSheet(for: draft)
+        XCTAssertNoThrow(try sheet.inspect().find(text: message))
+        XCTAssertEqual(try sheet.inspect().find(ViewType.TextEditor.self).input(), "Reply draft")
+        let next = surface.composerSheet(for: .init(kind: .reply(parentId: "a"), markdown: "Different draft"))
+        XCTAssertThrowsError(try next.inspect().find(text: message))
+        XCTAssertEqual(CannedFeedURLProtocol.capturedRequests.count, 1)
+    }
 }

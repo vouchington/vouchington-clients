@@ -7,16 +7,8 @@ struct PostingLimitNotice {
     let canUpgrade: Bool
 
     init?(_ failure: ContributionAdmissionFailure, receivedAt: Date = Date()) {
-        let seconds: Int?
         guard let limit = failure.postingLimit else { return nil }
-        if let value = limit.retryAfterSeconds, value > 0 {
-            seconds = value
-        } else if let header = failure.retryAfter, header > 0 {
-            seconds = Int(exactly: header.rounded(.up))
-        } else {
-            seconds = nil
-        }
-        retryAt = seconds.flatMap(Int32.init(exactly:)).map { receivedAt.addingTimeInterval(TimeInterval($0)) }
+        retryAt = failure.postingRetryDeadline(receivedAt: receivedAt)
         canUpgrade = limit.code == "CONTRIBUTION_QUOTA_EXCEEDED" && limit.canUpgrade == true
     }
 
@@ -31,5 +23,18 @@ struct PostingLimitNotice {
             parameters: ["wait": wait],
             locale: locale
         )
+    }
+}
+
+extension NativeCommentThreadComposerSheet {
+    var admissionErrorMessage: String? {
+        guard case let .error(.api(_, code)) = viewModel?.mutationState else { return nil }
+        if let limit = viewModel?.replyLimit {
+            guard limit.draft == composer.id else { return nil }
+            return limit.notice.message(locale: nativeUiLocale)
+        }
+        return NativeContributionAdmissionPresentation.messageKey(code).map {
+            UiMessages.string($0, locale: nativeUiLocale)
+        }
     }
 }

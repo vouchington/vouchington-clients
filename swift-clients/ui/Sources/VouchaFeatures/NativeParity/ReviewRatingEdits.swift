@@ -80,7 +80,7 @@ final class ReviewRatingEdits {
             case let quota as ContributionAdmissionFailure
                 where quota.code == "CONTRIBUTION_QUOTA_EXCEEDED" && quota.statusCode == 429:
                 message = .sharedContributionRetryLater
-                retryAt = quota.ratingRetryDeadline()
+                retryAt = quota.postingRetryDeadline()
             case let VouchaError.api(409, code), let VouchaError.apiMessage(409, code, _):
                 message = .sharedRequestErrorPostWriteConflict
                 if code != "POST_WRITE_SERIALIZATION_CONFLICT" {
