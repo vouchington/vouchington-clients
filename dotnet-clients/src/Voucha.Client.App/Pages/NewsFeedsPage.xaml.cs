@@ -25,6 +25,7 @@ public partial class NewsFeedsPage : ContentPage
     this.sessionStore = sessionStore;
     this.serviceProvider = serviceProvider;
     AttachReaderViewport();
+    if (serviceProvider?.GetService<VouchaApiClient>() is { } client) viewModel.UseReaderLimits(client);
     this.emailRecovery = emailRecovery;
     AttachFeedPicker();
 #if WINDOWS

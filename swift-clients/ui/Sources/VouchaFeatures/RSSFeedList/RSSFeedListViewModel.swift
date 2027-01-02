@@ -42,6 +42,7 @@ public final class RSSFeedListViewModel {
     }
 
     public let contentType: ContentType
+    var readerPages = ReaderPageSettings()
     var inlineMode = false
     var articleHtml: [String: String] = [:]
     var articleReads: [String: Bool] = [:]

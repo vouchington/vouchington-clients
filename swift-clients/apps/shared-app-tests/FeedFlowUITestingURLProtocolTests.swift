@@ -10,13 +10,13 @@ final class FeedFlowUITestingURLProtocolTests: XCTestCase {
         XCTAssertFalse(fixture.title.isEmpty)
         try assertInvalidVideoMediaRejected(in: fixture.feed)
         let scenario = makeScenario(body: fixture.feed)
-        let first = load("/api/v1/feeds/rss_feed_items/any?limit=20&media_type=video", scenario: scenario)
+        let first = load("/api/v1/feeds/rss_feed_items/any?limit=25&media_type=video", scenario: scenario)
         XCTAssertEqual((first.error as? URLError)?.code, .notConnectedToInternet)
         XCTAssertNil(first.response)
         XCTAssertTrue(first.data.isEmpty)
         XCTAssertFalse(first.finished)
 
-        let retry = load("/api/v1/feeds/rss_feed_items/any?limit=20&media_type=video", scenario: scenario)
+        let retry = load("/api/v1/feeds/rss_feed_items/any?limit=25&media_type=video", scenario: scenario)
         XCTAssertNil(retry.error)
         XCTAssertEqual(retry.response?.statusCode, 200)
         XCTAssertEqual(retry.data, fixture.feed)
@@ -28,15 +28,15 @@ final class FeedFlowUITestingURLProtocolTests: XCTestCase {
         let identity = load("/api/v1/my/identity", scenario: scenario)
         XCTAssertTrue(identity.finished)
         for path in [
-            "/api/v1/feeds/rss_feed_items/any?limit=25&media_type=video",
-            "/api/v1/feeds/rss_feed_items/any?limit=20&media_type=article",
-            "/api/v1/feeds/rss_feed_items/any?limit=20&media_type=video&cursor=next"
+            "/api/v1/feeds/rss_feed_items/any?limit=20&media_type=video",
+            "/api/v1/feeds/rss_feed_items/any?limit=25&media_type=article",
+            "/api/v1/feeds/rss_feed_items/any?limit=25&media_type=video&cursor=next"
         ] {
             let rejected = load(path, scenario: scenario)
             XCTAssertEqual((rejected.error as? URLError)?.code, .unsupportedURL)
             XCTAssertFalse(rejected.finished)
         }
-        let video = load("/api/v1/feeds/rss_feed_items/any?limit=20&media_type=video", scenario: scenario)
+        let video = load("/api/v1/feeds/rss_feed_items/any?limit=25&media_type=video", scenario: scenario)
         XCTAssertEqual((video.error as? URLError)?.code, .notConnectedToInternet)
     }
 
@@ -45,7 +45,7 @@ final class FeedFlowUITestingURLProtocolTests: XCTestCase {
         let results = Results()
         DispatchQueue.concurrentPerform(iterations: 20) { _ in
             let client = self.load(
-                "/api/v1/feeds/rss_feed_items/any?limit=20&media_type=video", scenario: scenario
+                "/api/v1/feeds/rss_feed_items/any?limit=25&media_type=video", scenario: scenario
             )
             results.record(client)
         }
@@ -63,7 +63,7 @@ final class FeedFlowUITestingURLProtocolTests: XCTestCase {
         XCTAssertNil(client.response)
         XCTAssertTrue(client.data.isEmpty)
         XCTAssertFalse(client.finished)
-        let next = load("/api/v1/feeds/rss_feed_items/any?limit=20&media_type=video", scenario: scenario)
+        let next = load("/api/v1/feeds/rss_feed_items/any?limit=25&media_type=video", scenario: scenario)
         XCTAssertEqual((next.error as? URLError)?.code, .notConnectedToInternet)
     }
 
@@ -99,7 +99,7 @@ final class FeedFlowUITestingURLProtocolTests: XCTestCase {
         scenario: FeedFlowUITestingURLProtocol.Scenario, client: Client
     ) -> FeedFlowUITestingURLProtocol {
         let request = URLRequest(url: requestURL(
-            "/api/v1/feeds/rss_feed_items/any?limit=20&media_type=video"
+            "/api/v1/feeds/rss_feed_items/any?limit=25&media_type=video"
         ))
         let transport = FeedFlowUITestingURLProtocol(request: request, cachedResponse: nil, client: client)
         transport.scenario = scenario

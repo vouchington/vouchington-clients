@@ -63,26 +63,32 @@ struct FollowedListFeedSection: View {
 struct FollowedListFeedRows: View {
     @Environment(\.locale)
     private var locale
-    @State
-    private var inline = false
-    let feed: FollowedListFeed
+    @AccessibilityFocusState private var focusedCard: String?
+    @Bindable var feed: FollowedListFeed
     let showList: (FollowedListEntry) -> Void
     let navigate: (String) -> Void
 
     var body: some View {
         let pages = feed.pages
         return LazyVStack(alignment: .leading, spacing: Spacing.sm) {
-            Toggle(UiMessages.string(.sharedNewsReadingViewInline, locale: locale), isOn: $inline)
+            Toggle(UiMessages.string(.sharedNewsReadingViewInline, locale: locale), isOn: $feed.inline)
             ForEach(pages.items) { row in
                 Button { showList(row.entry) } label: { Text(verbatim: row.entry.listName) }
                 Button { navigate(row.entry.path) } label: { card(row) }
                     .buttonStyle(.plain)
-                if inline, case let .article(item) = row.content {
+                    .accessibilityFocused($focusedCard, equals: row.id)
+                if feed.inline, case let .article(item) = row.content {
                     NativeHtmlContent(html: row.articleHtml, fallback: item.displayDescription)
                 }
                 if row.read {
                     Button(UiMessages.string(.sharedReadBookmarkMarkUnread, locale: locale)) {
-                        Task { await feed.markUnread(row) }
+                        Task {
+                            await feed.markUnread(row)
+                            if feed.session.isCurrent,
+                               feed.pages.items.contains(where: { $0.id == row.id && !$0.read }) {
+                                focusedCard = row.id
+                            }
+                        }
                     }
                     .disabled(!feed.canEdit || feed.pending.contains(row.entry.entityId))
                     if feed.failures.contains(row.entry.entityId) {
@@ -112,11 +118,11 @@ struct FollowedListFeedRows: View {
         case let .article(item):
             RssFeedItemCard(
                 item: item,
-                variant: inline ? .expanded : .compact,
+                variant: feed.inline ? .expanded : .compact,
                 election: row.articleElection,
                 myVote: row.articleVote ?? row.articleElection?.myVote ?? item.election?.myVote,
                 canCreateVote: false,
-                showsDescription: !inline,
+                showsDescription: !feed.inline,
                 apiBaseURL: client.baseURL
             )
         case let .post(post):
@@ -124,7 +130,7 @@ struct FollowedListFeedRows: View {
                 post: post,
                 authorName: AccountNamePresentation.cardAuthor(of: post),
                 imageConfig: AppConfig(baseURL: client.baseURL, imageBaseURL: client.imageBaseURL),
-                variant: inline ? .expanded : .compact,
+                variant: feed.inline ? .expanded : .compact,
                 myVote: post.election?.myVote,
                 canCreateVote: false,
                 currentUserId: feed.session.viewerId

@@ -7,6 +7,7 @@ extension RSSFeedListViewModel {
             Endpoint.rssFeedItems(
                 feedType: contentType.feedType,
                 after: cursor,
+                limit: readerPages.pageSize(inline: inlineMode && contentType == .news),
                 mediaType: contentType.mediaType,
                 hasHackerNewsReferences: hasHackerNewsReferences && isHackerNewsFilterVisible ? true : nil,
                 unreadOnly: unreadOnly
@@ -14,6 +15,7 @@ extension RSSFeedListViewModel {
         case .all:
             Endpoint.allRssFeedItems(
                 after: cursor,
+                limit: readerPages.pageSize(inline: inlineMode && contentType == .news),
                 mediaType: contentType.mediaType,
                 hasHackerNewsReferences: hasHackerNewsReferences && isHackerNewsFilterVisible ? true : nil,
                 unreadOnly: unreadOnly
