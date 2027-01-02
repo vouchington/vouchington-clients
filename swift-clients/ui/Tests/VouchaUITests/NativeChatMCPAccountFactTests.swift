@@ -32,7 +32,7 @@ final class NativeChatMCPAccountFactTests: NativeRouteSurfaceViewModelTestCase {
             XCTAssertTrue(texts.contains(String(count)))
             XCTAssertEqual(texts.contains("More notifications are queued to be marked as read."), queued)
         }
-        for count in [DecodedJSONValue.integer(-1), .number(1.25), .string("1"), .integer(2147483648)] {
+        for count in [DecodedJSONValue.integer(-1), .number(1.25), .string("1"), .integer(2_147_483_648)] {
             XCTAssertNil(NativeChatMCPFact.make(
                 tool: "mark_notifications_read", option: .string("all"),
                 content: .object(["success": .bool(true), "marked_read": count, "has_more": .bool(false)])
