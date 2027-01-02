@@ -181,7 +181,8 @@
                     <ActivityIndicator IsRunning="{Binding IsLoadingAnalytics}" IsVisible="{Binding IsLoadingAnalytics}" />
                     <Label Text="{Binding SelectedPageAnalyticsError}" TextColor="#991B1B" Style="{StaticResource Body}" IsVisible="{Binding HasSelectedPageAnalyticsError}" />
                     <Label AutomationId="landing-pages-analytics-upgrade-required" Text="{DynamicResource native.swift.landingPages.analyticsPaidAccessRequired}" Style="{StaticResource Body}" IsVisible="{Binding IsAnalyticsPaidAccessRequired}" />
-                    <Button AutomationId="landing-pages-analytics-plans" Text="{DynamicResource native.dotnet.csharpTags.viewPlans}" Clicked="OnPlansClicked" IsVisible="{Binding IsAnalyticsPaidAccessRequired}" />
+                    <Label x:Name="PlansFailure" Text="{DynamicResource native.swift.membership.plansLoadFailure}" IsVisible="False" Style="{StaticResource Metadata}" />
+                    <Button x:Name="ViewPlansButton" AutomationId="landing-pages-analytics-plans" Text="{DynamicResource native.dotnet.csharpTags.viewPlans}" IsVisible="{Binding IsAnalyticsPaidAccessRequired}" />
                     <Label AutomationId="landing-pages-analytics-computing" Text="{DynamicResource shared.landingPageAnalytics.computing}" Style="{StaticResource Body}" IsVisible="{Binding IsAnalyticsComputing}" />
                     <Label AutomationId="landing-pages-analytics-still-computing" Text="{DynamicResource native.landingPages.analyticsStillComputing}" Style="{StaticResource Body}" IsVisible="{Binding IsAnalyticsStillComputing}" />
                     <Button AutomationId="landing-pages-analytics-reload" Text="{DynamicResource native.dotnet.common.refresh}" Clicked="OnReloadAnalyticsClicked" IsVisible="{Binding CanReloadAnalytics}" />

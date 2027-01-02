@@ -19,7 +19,7 @@ public sealed partial class TagManagementPage : ContentPage
   private readonly ScrollView pageScroll = new();
   private readonly HybridPaginationControl paginationControl = new() { PaginationId = "tag-relations" };
 
-  public TagManagementPage(TagManagementViewModel viewModel, ISessionStore sessionStore)
+  public TagManagementPage(TagManagementViewModel viewModel, ISessionStore sessionStore, VouchaApiClient apiClient)
   {
     this.viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
     this.sessionStore = sessionStore ?? throw new ArgumentNullException(nameof(sessionStore));
@@ -50,7 +50,7 @@ public sealed partial class TagManagementPage : ContentPage
     };
     searchForm.SetBinding(IsVisibleProperty, nameof(TagManagementViewModel.ShowTagSearch));
     searchResultsView.SetBinding(IsVisibleProperty, nameof(TagManagementViewModel.ShowTagSearch));
-    var tagLimitCta = BuildTagLimitCta();
+    var tagLimitCta = BuildTagLimitCta(apiClient);
     tagLimitCta.SetBinding(IsVisibleProperty, nameof(TagManagementViewModel.TagLimitReached));
     pageScroll.Content = new VerticalStackLayout
     {
@@ -163,22 +163,18 @@ public sealed partial class TagManagementPage : ContentPage
     return button;
   }
 
-  private static Border BuildTagLimitCta()
+  private Border BuildTagLimitCta(VouchaApiClient apiClient)
   {
     var title = UiCopy.Bind(new Label { FontAttributes = FontAttributes.Bold }, Label.TextProperty, UiMessageKey.NativeDotnetCsharpTagsLimitReachedTitle);
     var message = UiCopy.Bind(new Label(), Label.TextProperty, UiMessageKey.NativeDotnetCsharpTagsLimitReachedMessage);
     var viewPlans = UiCopy.Bind(new Button { AutomationId = "tag-limit-cta-view-plans" }, Button.TextProperty, UiMessageKey.NativeDotnetCsharpTagsViewPlans);
-    viewPlans.Clicked += async (_, _) =>
-    {
-      if (Shell.Current is AppShell appShell)
-      {
-        await appShell.OpenNativePathAsync("/plans").ConfigureAwait(true);
-      }
-    };
+    viewPlans.SetBinding(IsVisibleProperty, nameof(TagManagementViewModel.TagLimitReached));
+    var failure = UiCopy.Bind(new Label { IsVisible = false }, Label.TextProperty, UiMessageKey.NativeSwiftMembershipPlansLoadFailure);
+    _ = new MembershipPlansNavigation(this, apiClient, viewPlans, failure, () => viewModel.TagLimitReached);
     var content = new VerticalStackLayout
     {
       Spacing = 8,
-      Children = { title, message, viewPlans },
+      Children = { title, message, failure, viewPlans },
     };
     return IntegrityPageViews.Card(content, "tag-limit-cta");
   }
