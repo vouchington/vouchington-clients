@@ -13,10 +13,10 @@ public sealed record ContentLimitsResponse(
     ReaderLimits? Reader = null);
 
 public sealed record ReaderLimits(
-    [property: JsonPropertyName("empty_page_limit")] int EmptyPageLimit,
-    [property: JsonPropertyName("compact_page_size")] int CompactPageSize,
-    [property: JsonPropertyName("inline_page_size")] int InlinePageSize,
-    [property: JsonPropertyName("read_batch_size")] int ReadBatchSize,
-    [property: JsonPropertyName("read_delay_ms")] int ReadDelayMs,
-    [property: JsonPropertyName("scroll_window_ms")] int ScrollWindowMs,
-    [property: JsonPropertyName("max_jump_percent")] int MaxJumpPercent);
+    [property: JsonPropertyName("empty_page_limit")] int? EmptyPageLimit,
+    [property: JsonPropertyName("compact_page_size")] int? CompactPageSize,
+    [property: JsonPropertyName("inline_page_size")] int? InlinePageSize,
+    [property: JsonPropertyName("read_batch_size")] int? ReadBatchSize,
+    [property: JsonPropertyName("read_delay_ms")] int? ReadDelayMs,
+    [property: JsonPropertyName("scroll_window_ms")] int? ScrollWindowMs,
+    [property: JsonPropertyName("max_jump_percent")] int? MaxJumpPercent);

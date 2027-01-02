@@ -39,6 +39,25 @@ public sealed class ReaderPageSettingsTests
   }
 
   [Fact]
+  public async Task NullReaderFieldsLeaveOtherLimitsIntact()
+  {
+    var handler = new RecordingHandler([
+        new("""{"reader":{"empty_page_limit":2,"compact_page_size":17,"inline_page_size":7,"read_delay_ms":null}}"""),
+        new("""{"reader":{"empty_page_limit":null,"compact_page_size":17,"inline_page_size":null}}""")]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var client = new VouchaApiClient(http);
+    var settings = await ReaderPageSettings.LoadAsync(client, Token);
+    Assert.Equal(2, settings.EmptyPageLimit);
+    Assert.Equal(17, settings.PageSize(false));
+    Assert.Equal(7, settings.PageSize(true));
+
+    var partial = await ReaderPageSettings.LoadAsync(client, Token);
+    Assert.Equal(5, partial.EmptyPageLimit);
+    Assert.Equal(17, partial.PageSize(false));
+    Assert.Equal(10, partial.PageSize(true));
+  }
+
+  [Fact]
   public async Task BadOrUnavailableSettingsUsePerFieldFallbacks()
   {
     var handler = new RecordingHandler([
