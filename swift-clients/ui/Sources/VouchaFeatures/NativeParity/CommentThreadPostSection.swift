@@ -76,13 +76,11 @@ struct CommentThreadPostSection: View {
                             HStack(spacing: Spacing.xs) {
                                 PostAuthorAvatar(post: post, imageConfig: imageConfig)
                                 postTitle
-                                if isCollapsed, let directReplyCount {
-                                    Text(verbatim: UiMessages.postCount(
-                                        directReplyCount, capped: directReplyCountCapped, unit: "reply",
-                                        locale: nativeUiLocale
-                                    ))
-                                    .accessibilityIdentifier("comment-direct-reply-count")
-                                }
+                                CollapsedReplyCount(
+                                    isCollapsed: isCollapsed,
+                                    count: directReplyCount,
+                                    capped: directReplyCountCapped
+                                )
                             }
                         }
                         if isRoot, showsBodyContent, post.proofVerified == true,
@@ -149,13 +147,6 @@ struct CommentThreadPostSection: View {
 }
 
 private extension CommentThreadPostSection {
-    var showsBodyContent: Bool {
-        switch post.contentPresentation(viewerId: currentUserId, isStaffViewer: isStaffViewer) {
-        case .content, .underReviewForStaff: true
-        case .removedForAuthor, .unavailable: false
-        }
-    }
-
     var showsAuthorAvatar: Bool {
         post.deletedAt == nil && !post.isAnonymous && post.createdBy != nil
     }
