@@ -9,7 +9,7 @@ public sealed partial class SettingsViewModel
   private bool openingSubscriptions;
   private bool subscriptionLaunchFailed;
 
-  public bool IsWindows { private get; init; } = OperatingSystem.IsWindows();
+  public bool IsWindows { get; init; } = OperatingSystem.IsWindows();
 
   public bool ShowsMicrosoftSubscriptions => IsWindows && !membershipSnapshotIsStale &&
       managementOwner is { AccountId: not null } && managementOwner == sessionStore?.Current.MemberBinding &&

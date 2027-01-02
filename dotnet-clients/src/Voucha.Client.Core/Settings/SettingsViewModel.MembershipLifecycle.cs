@@ -74,7 +74,8 @@ public sealed partial class SettingsViewModel
               : UiText.Localized(UiMessageKey.NativeDotnetResidualBillingUnavailable),
           isCurrentPlan,
           BuildMembershipBenefitBullets(definition.Slug, benefitCatalog),
-          localization) { ShowPurchaseExplanation = isCurrentPlan || !ShowsMicrosoftSubscriptions };
+          localization)
+      { ShowPurchaseExplanation = isCurrentPlan || !ShowsMicrosoftSubscriptions };
     }).ToArray();
   }
 
