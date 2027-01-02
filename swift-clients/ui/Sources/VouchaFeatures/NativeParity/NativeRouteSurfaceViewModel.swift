@@ -132,6 +132,7 @@ public final class NativeRouteSurfaceViewModel {
     var productSignalsActive = true
     var productSurfaceVisible = false
     let productQueue: ProductEventQueue
+    var openedRssItemId: String?
     var recordedProductSignalKeys: Set<String> = []
     let client: APIClient?
     let destination: NativeRouteDestinationIdentifier?

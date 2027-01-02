@@ -24,6 +24,8 @@ final class ReaderLinkActivityTests: NativeRouteSurfaceViewModelTestCase {
         model.closeFocusedItemWithButton(id)
         await model.load()
         model.endProductSurfaceActivation()
+        model.beginProductSurfaceActivation()
+        await model.load()
         await settleProductSignals(model)
         XCTAssertNil(ProductEvent(closingRssItemWithButton: "invalid"))
         var returned = false

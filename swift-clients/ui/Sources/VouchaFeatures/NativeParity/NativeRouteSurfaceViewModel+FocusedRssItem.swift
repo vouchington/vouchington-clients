@@ -17,8 +17,9 @@ extension NativeRouteSurfaceViewModel {
     }
 
     func closeFocusedItemWithButton(_ id: String) {
-        guard focusedRssFeedItem?.id == id, recordedProductSignalKeys.contains("rss-item-open:\(id)") else { return }
-        recordProductSignalOnce("rss-item-close:\(id)", event: ProductEvent(closingRssItemWithButton: id))
+        guard focusedRssFeedItem?.id == id, openedRssItemId == id else { return }
+        openedRssItemId = nil
+        productQueue.enqueue(ProductEvent(closingRssItemWithButton: id))
     }
 
     func loadFocusedRssFeedItem(client: APIClient, id: String) async throws {
@@ -36,7 +37,8 @@ extension NativeRouteSurfaceViewModel {
         }
         // Batch the visit with the open even when fetching the item takes longer than the queue window.
         recordVisit()
-        if response.rssFeedItem.id == id, client.sessionEpoch == epoch, !Task.isCancelled {
+        if response.rssFeedItem.id == id, client.sessionEpoch == epoch, !Task.isCancelled, openedRssItemId != id {
+            openedRssItemId = id
             recordProductSignalOnce("rss-item-open:\(id)", event: ProductEvent(openingRssItem: id))
         }
         let thumbnailURL = VouchaURLResolver.absoluteString(
