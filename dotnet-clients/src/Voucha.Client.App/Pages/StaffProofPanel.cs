@@ -6,14 +6,19 @@ namespace Voucha.Client.App.Pages;
 
 internal sealed class StaffProofPanel(
     StaffProofViewModel model,
-    Func<byte[], Func<bool>, Task<bool>> save,
-    Func<Task> refresh) : VerticalStackLayout
+    Func<byte[], Func<bool>, Task<bool>>? save,
+    Func<Task> refresh,
+    Func<byte[], Action, View>? previewFactory = null) : VerticalStackLayout
 {
+  private View? preview;
+  private string? previewToken;
+
   internal bool Matches(Post? post) => model.Matches(post);
   internal Task LoadAsync() => RunAsync(model.LoadAsync);
 
   internal void Close()
   {
+    preview = null;
     model.Close();
     Children.Clear();
   }
@@ -30,9 +35,23 @@ internal sealed class StaffProofPanel(
     }
   }
 
+  private Task<bool> PreviewAsync(byte[] bytes, Func<bool> active)
+  {
+    if (!active() || previewFactory is null) return Task.FromResult(false);
+    previewToken = model.Status?.ProofId;
+    preview = previewFactory(bytes, () =>
+    {
+      preview = null;
+      model.RejectPreview();
+      Render();
+    });
+    return Task.FromResult(true);
+  }
+
   internal void Render()
   {
     Children.Clear();
+    if (!model.Active || !model.CanDownload) preview = null;
     if (!model.Active) return;
     if (model.Message is { } message)
     {
@@ -42,7 +61,10 @@ internal sealed class StaffProofPanel(
     if (!model.CanDownload) return;
     Add(UiCopy.Bind(new Label { FontAttributes = FontAttributes.Bold }, Label.TextProperty, UiMessageKey.SharedProofHeading));
     Add(UiCopy.Bind(new Label(), Label.TextProperty, UiMessageKey.SharedProofPrivacy));
-    Action(UiMessageKey.SharedProofDownload, () => model.DownloadAsync(save));
+    if (previewToken != model.Status?.ProofId) preview = null;
+    if (preview is not null) Add(preview);
+    Action(previewFactory is null ? UiMessageKey.SharedProofDownload : UiMessageKey.NativeDotnetCsharpEditorPreview,
+        () => model.DownloadAsync(save ?? PreviewAsync));
     if (model.MayVerify) Action(UiMessageKey.SharedProofVerify, () => model.VerifyAsync(refresh), model.CanVerify);
     if (model.NeedsRefresh) Action(UiMessageKey.SharedProofRefreshPostDetails, refresh);
   }

@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import ViewInspector
 import VouchaAPI
@@ -64,22 +65,38 @@ final class StaffProofPanelTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertNil(StaffProofTarget(thread: thread, admin: true, viewer: viewer))
     }
 
+    private func twoPages() throws -> Data {
+        let bytes = NSMutableData()
+        let consumer = try XCTUnwrap(CGDataConsumer(data: bytes))
+        var bounds = CGRect(x: 0, y: 0, width: 64, height: 96)
+        let context = try XCTUnwrap(CGContext(consumer: consumer, mediaBox: &bounds, nil))
+        for gray in [CGFloat(0), CGFloat(0.5)] {
+            context.beginPDFPage(nil)
+            context.setFillColor(gray: gray, alpha: 1)
+            context.fill(bounds)
+            context.endPDFPage()
+        }
+        context.closePDF()
+        return bytes as Data
+    }
+
     func testOnlySavedReviewWithMatchingRatingsCanSubmit() async throws {
         let thread = try thread()
         let model = try model(thread)
         let panel = StaffProofPanel(model: model)
         await model.load()
-        _ = try panel.inspect().find(button: "Download proof")
+        _ = try panel.inspect().find(button: "Preview")
+        XCTAssertThrowsError(try panel.inspect().find(button: "Download proof"))
         XCTAssertTrue(try panel.inspect().find(button: "Verify proof").isDisabled())
         await model.verify()
         XCTAssertEqual(CannedFeedURLProtocol.capturedMethods, ["GET"])
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
-        defer { try? FileManager.default.removeItem(at: folder) }
-        await model.download { try StaffProofPanel.save($0, to: folder) }
-        let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
-        XCTAssertEqual(files.map(\.pathExtension), ["pdf"])
-        XCTAssertEqual(try Data(contentsOf: XCTUnwrap(files.first)), Data("%PDF-file".utf8))
+        CannedFeedURLProtocol.handlers[path + "/file"] = try (twoPages(), 200)
+        await model.openPreview()
+        let preview = try XCTUnwrap(model.preview)
+        XCTAssertEqual(preview.count, 2)
+        model.selectPage(2)
+        XCTAssertEqual(preview.page, 2)
+        _ = try panel.inspect().find(ViewType.Image.self)
         XCTAssertFalse(try panel.inspect().find(button: "Verify proof").isDisabled())
         CannedFeedURLProtocol.requestHandlers["POST " + path + "/verify"] = (Data(), 204)
         await model.verify()
@@ -106,6 +123,15 @@ final class StaffProofPanelTests: NativeRouteSurfaceViewModelTestCase {
         _ = try panel.inspect().find(button: "Refresh post details before verifying")
         XCTAssertTrue(try panel.inspect().find(button: "Verify proof").isDisabled())
         XCTAssertFalse(CannedFeedURLProtocol.capturedMethods.contains("POST"))
+    }
+
+    func testCorruptPreviewCannotEnableVerification() async throws {
+        let model = try model(thread())
+        await model.load()
+        await model.openPreview()
+        XCTAssertNil(model.preview)
+        XCTAssertFalse(model.canVerify)
+        XCTAssertNotNil(model.failure)
     }
 
     func testLossOfViewerDuringDownloadPreventsWritingBytes() async throws {

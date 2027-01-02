@@ -83,6 +83,7 @@ public sealed class StaffProofTests
   }
 
   [Theory]
+  [InlineData("preview")]
   [InlineData("ratings")]
   [InlineData("own")]
   [InlineData("epoch")]
@@ -108,6 +109,7 @@ public sealed class StaffProofTests
       if (change == "epoch") session.Current = new(Admin) { NativeSessionEpoch = 1 };
       return Task.FromResult(current());
     });
+    if (change == "preview") model.RejectPreview();
     if (change == "replaced") handler.Status = handler.Status.Replace(StaffProofHandler.Token, Guid.NewGuid().ToString(), StringComparison.Ordinal);
     if (change == "changed") handler.Status = handler.Status.Replace("5546", "5547", StringComparison.Ordinal);
     if (change == "invalid") handler.Status = handler.Status.Replace("[null", "broken", StringComparison.Ordinal);

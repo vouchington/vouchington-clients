@@ -39,4 +39,34 @@ public sealed partial class PostDetailFocusedPermalinkTests
     panel.Close();
     Assert.Empty(panel.Children);
   }
+
+  [Fact]
+  public async Task StaffProofPreviewWithdrawsVerificationWhenAPageCannotRender()
+  {
+    PrepareCollapseResources();
+    using var copy = UiCopy.PushLocalization(UiLocalization.English);
+    using var handler = new StaffProofHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var session = new SessionStore(new(new User("admin", "admin", Roles: ["administrator"])));
+    var model = StaffProofViewModel.ForPost(StaffProofHandler.Post, session, new VouchaApiClient(http))!;
+    Action? reject = null;
+    var image = new Image();
+    var panel = new StaffProofPanel(model, null, () => Task.CompletedTask, (bytes, failed) =>
+    {
+      if (bytes.SequenceEqual(handler.File)) reject = failed;
+      return image;
+    });
+    await panel.LoadAsync();
+    Assert.DoesNotContain(panel.Children.OfType<Button>(), b => b.AutomationId == UiMessageKey.SharedProofDownload.Value);
+    var button = Assert.Single(panel.Children.OfType<Button>(), b => b.AutomationId == UiMessageKey.NativeDotnetCsharpEditorPreview.Value);
+    button.SendClicked();
+    await PageTestWait.WaitUntilAsync(() => !model.Busy);
+    Assert.Contains(image, panel.Children);
+    Assert.True(model.CanVerify);
+    Assert.NotNull(reject);
+    reject();
+    Assert.DoesNotContain(image, panel.Children);
+    Assert.False(model.CanVerify);
+    Assert.Equal(UiMessageKey.SharedProofLoadFailed, model.Message);
+  }
 }

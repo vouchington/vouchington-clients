@@ -64,6 +64,14 @@ public sealed class StaffProofViewModel
     catch (JsonException) { return false; }
   }
 
+  public void RejectPreview()
+  {
+    if (!Active) return;
+    savedToken = null;
+    Status = null;
+    Message = UiMessageKey.SharedProofLoadFailed;
+  }
+
   public void Close()
   {
     closed = true;

@@ -69,10 +69,31 @@ final class StaffProofModel {
         !busy && mayVerify && !needsRefresh && saved == token
     }
 
+    #if os(macOS)
+        private(set) var preview: StaffProofPreview?
+
+        func openPreview() async {
+            await download { preview = try StaffProofPreview(data: $0) }
+        }
+
+        func selectPage(_ page: Int) {
+            guard current, preview?.show(page) != true else { return }
+            clearReview()
+            failure = .sharedProofLoadFailed
+        }
+    #endif
+
+    private func clearReview() {
+        saved = nil
+        #if os(macOS)
+            preview = nil
+        #endif
+    }
+
     func close() {
         active = false
         status = nil
-        saved = nil
+        clearReview()
     }
 
     private func read(_ client: APIClient) async throws {
@@ -98,7 +119,11 @@ final class StaffProofModel {
             guard self.current else { return }
             try save(bytes)
             try await self.read(client)
-            if token == self.token, !self.needsRefresh { self.saved = token }
+            guard token == self.token else {
+                self.clearReview()
+                return
+            }
+            if !self.needsRefresh { self.saved = token }
         }
     }
 
@@ -125,7 +150,7 @@ final class StaffProofModel {
     private func perform(_ errorKey: UiMessageKey, action: (APIClient) async throws -> Void) async {
         guard current, !busy, let client = thread.client else { return }
         busy = true
-        saved = nil
+        clearReview()
         failure = nil
         defer { busy = false }
         do {
@@ -133,6 +158,7 @@ final class StaffProofModel {
         } catch {
             if current {
                 status = nil
+                clearReview()
                 failure = errorKey
             }
         }
