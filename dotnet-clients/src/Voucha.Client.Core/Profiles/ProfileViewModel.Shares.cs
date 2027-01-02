@@ -93,7 +93,8 @@ public sealed partial class ProfileViewModel
           .Where(item => item.Unavailable || item.EntityId is not { } id || page.Bookmarks?.GetValueOrDefault($"{id:D}")?.Hide != true)
           .Select(item => new ProfileShareRow(item, owner, localization)
           {
-            Card = item.Unavailable || item.EntityId is not { } id ? null : ReadingCard.From(page, item.EntityType, $"{id:D}", item.Title),
+            Card = item.Unavailable || item.EntityId is not { } id ? null :
+                ReadingCard.From(page, item.EntityType, $"{id:D}", item.Title, currentViewerUserId, currentViewerIsStaff),
           });
       ShareItems = MergeLatest(ShareItems, rows, after is not null, row => $"{row.Share.Id:D}");
       collectionPageInfo = page.PageInfo;

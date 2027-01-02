@@ -54,17 +54,17 @@ final class UserProfileSharesTests: XCTestCase {
         let detail = try fixture("native.comments.post-detail.capped-metrics")
         let list = try fixture("native.list-items.default")
         let postID = "70000000-0000-7000-8000-000000005400"
-        func share(_ id: String, type: String, path: String) -> [String: Any] {
+        func share(_ id: String, type: String) -> [String: Any] {
             [
-                "id": "share-\(id)", "entity_type": type, "entity_id": id, "path": path,
+                "id": "share-\(id)", "entity_type": type, "entity_id": id,
                 "title": "Fallback", "note": NSNull(), "shared_at": "2026-05-12T10:00:00Z"
             ]
         }
         let page: [String: Any] = try [
             "shares_visibility": "everyone", "page_info": ["has_next_page": false],
             "results": [
-                share(postID, type: "post", path: "/review/\(postID)"),
-                share("item-1", type: "rss_feed_item", path: "/news?rss_item=item-1")
+                share(postID, type: "post"),
+                share("item-1", type: "rss_feed_item")
             ],
             "posts": [postID: XCTUnwrap(detail["post"])],
             "rss_feed_items": XCTUnwrap(list["rss_feed_items"]),

@@ -16,6 +16,35 @@ public sealed partial class ProfileViewModelSafetyTests
   private static User ShareOwner => new("owner", "alice");
   private static Guid DistributionId => Guid.Parse("01900000-0000-7000-8000-000000000111");
 
+  [Theory]
+  [InlineData(false, "another", false)]
+  [InlineData(true, "owner", false)]
+  [InlineData(true, "another", true)]
+  public async Task RejectedShareCardsRequireStaffViewingAnotherAuthor(bool staff, string author, bool visible)
+  {
+    using var model = NewViewModel(ShareOwner);
+    using var handler = new ShareHandler();
+    using var http = ConfigureShared(model, handler, new ShareSession());
+    model.SetCurrentViewer("owner", "alice", isStaffViewer: staff);
+    var share = Share() with { EntityType = "post", PostType = "discussion" };
+    var id = share.EntityId!.Value.ToString("D");
+    var page = new ProfileSharesResponse("everyone", [share], new(null, false, null))
+    {
+      Posts = new Dictionary<string, Post>
+      {
+        [id] = new(id, "discussion", "Review", "Review text", author, ClearanceStatus: "rejected"),
+      },
+    };
+    handler.Pages.Enqueue(Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(page) }));
+    await model.LoadPublicScopeAsync("alice", SharesScope, TestContext.Current.CancellationToken);
+    var row = Assert.Single(model.ShareItems);
+    Assert.Equal(visible, row.Card is not null);
+    if (!visible) return;
+    Assert.Equal("Review text", row.Card!.Summary);
+    model.SetCurrentViewer("owner", "alice", isStaffViewer: false);
+    Assert.Empty(model.ShareItems);
+  }
+
   [Fact]
   public void SharesDecodePageSourcesAndViewerVoteAndMetrics()
   {

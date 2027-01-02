@@ -140,7 +140,7 @@ public sealed partial class ProfilePrivateMetricRenderingTests
       }
       var source = unavailable ? "\"unavailable\":true" :
           """
-          "entity_id":"01900000-0000-7000-8000-000000000112","entity_type":"post","path":"/post/test","title":"A post"
+          "entity_id":"01900000-0000-7000-8000-000000000112","entity_type":"post","post_type":"discussion","title":"A post"
           """;
       return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK)
       {
@@ -152,7 +152,7 @@ public sealed partial class ProfilePrivateMetricRenderingTests
            "results":[{"id":"01900000-0000-7000-8000-000000000111","shared_at":"2026-01-01T00:00:00Z",
            {{{source}}},"note":"A note"},
            {"id":"01900000-0000-7000-8000-000000000113","shared_at":"2026-01-01T00:00:00Z",
-           "entity_id":"01900000-0000-7000-8000-000000000114","entity_type":"post","path":"/post/other",
+           "entity_id":"01900000-0000-7000-8000-000000000114","entity_type":"post","post_type":"discussion",
            "title":"Another post"}]}
           """, System.Text.Encoding.UTF8, "application/json"),
       });

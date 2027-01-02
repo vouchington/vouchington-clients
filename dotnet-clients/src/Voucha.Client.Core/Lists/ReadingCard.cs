@@ -8,7 +8,8 @@ public sealed record ReadingCard(
     UiText Title, string? Html, string? Summary, PostRow? Post, int? Comments, bool CommentsCapped,
     RssFeedItemElection? ArticleElection, ElectionVoteChoice? ArticleChoice)
 {
-  internal static ReadingCard? From(ReadingCardEntities page, string? type, string? id, string? fallback)
+  internal static ReadingCard? From(
+      ReadingCardEntities page, string? type, string? id, string? fallback, string? viewerId = null, bool isStaffViewer = false)
   {
     if (string.IsNullOrWhiteSpace(id) || page.Bookmarks?.GetValueOrDefault(id)?.Hide == true) return null;
     UiText TitleText(string? title) =>
@@ -18,7 +19,11 @@ public sealed record ReadingCard(
 
     if (type == "post" && page.Posts?.GetValueOrDefault(id) is { DeletedAt: null } post && post.Id == id)
     {
-      var row = PostRows.From(post, page.PostElections, page.ElectionVotes, page.Bookmarks, page.PostLinkEmbeds);
+      var row = PostRows.From(post, page.PostElections, page.ElectionVotes, page.Bookmarks, page.PostLinkEmbeds) with
+      {
+        ViewerId = viewerId,
+        IsStaffViewer = isStaffViewer,
+      };
       if (!row.ShowBodyContent) return null;
       var metrics = page.PostsMetrics?.GetValueOrDefault(id);
       return new(TitleText(post.Title), row.BodyHtml, row.Body, row, metrics?.Count?.Descendants,
