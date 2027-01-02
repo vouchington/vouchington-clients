@@ -1,0 +1,144 @@
+using System.Net;
+using System.Text.Json;
+using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Navigation;
+using Voucha.Client.Core.Tags;
+using Voucha.Client.Core.Pagination;
+
+namespace Voucha.Client.Core.Lists;
+
+public sealed record FollowedFeedRow(
+    string Id, string ListId, UiText ListName, UiText Title, Uri Target, string EntityId, bool IsPost, bool InitiallyRead,
+    string? Html, string? Summary);
+
+public sealed class FollowedListFeed
+{
+  private readonly ListFollows library;
+  private readonly VouchaApiClient client;
+  private readonly CursorPaginationState<FollowedFeedRow, string> pages = new(row => row.Id);
+  private readonly HashSet<string> visited = new(StringComparer.Ordinal);
+  private readonly HashSet<string> unread = new(StringComparer.Ordinal);
+  private readonly HashSet<string> pending = new(StringComparer.Ordinal);
+  private readonly Dictionary<string, UiMessageKey> errors = new(StringComparer.Ordinal);
+
+  internal FollowedListFeed(ListFollows library, VouchaApiClient client)
+  {
+    this.library = library;
+    this.client = client;
+  }
+
+  public bool Active => library.Active && library.Feed == this;
+  public IReadOnlyList<FollowedFeedRow> Rows => Active ? pages.Items : [];
+  public bool Loading { get; private set; }
+  public bool HasMore => Active && pages.HasMore;
+  public UiMessageKey? LoadError { get; private set; }
+  public bool Started { get; private set; }
+
+  public async Task LoadAsync()
+  {
+    if (!HasMore || Loading) return;
+    Loading = Started = true;
+    LoadError = null;
+    var request = pages.BeginNextPage();
+    try
+    {
+      while (request is not null && Active)
+      {
+        var page = await client.SendAsync<FollowedListFeedResponse>(
+            library.Scoped(VouchaApiEndpoints.FollowedListFeed(request.Cursor))).ConfigureAwait(true);
+        if (!Active) return;
+        if (page is not { PageInfo: { } info, Results: not null, ListItems: not null, Bookmarks: not null,
+              RssFeedItems: not null, Posts: not null }) throw new InvalidDataException();
+        if (info.HasMorePages && (string.IsNullOrWhiteSpace(info.EndCursor) || !visited.Add(info.EndCursor)))
+          throw new InvalidDataException();
+        pages.Complete(request, Project(page), info.EndCursor, info.HasMorePages);
+        request = pages.ContinueThroughEmptyPage();
+      }
+    }
+    catch (Exception ex) when (Expected(ex))
+    {
+      if (request is not null) pages.Cancel(request);
+      if (Active) LoadError = Failure(ex);
+    }
+    finally { Loading = false; }
+  }
+
+  private static IEnumerable<FollowedFeedRow> Project(FollowedListFeedResponse page)
+  {
+    foreach (var reference in page.Results)
+    {
+      if (reference?.Id is not { Length: > 0 } id || !page.ListItems.TryGetValue(id, out var entry)
+          || entry is not { EntityId.Length: > 0, ListId.Length: > 0, ListName.Length: > 0, Path.Length: > 0 }
+          || entry.Id != id || entry.ItemType is not ("post" or "rss_feed_item")
+          || !entry.EntityId.All(ch => char.IsAsciiLetterOrDigit(ch) || ch is '-' or '_')
+          || page.Bookmarks.GetValueOrDefault(entry.EntityId)?.Hide == true
+          || !NotificationTargetPolicy.TryResolve(entry.Path, out var target) || !target.IsInternalAppLink) continue;
+      var isPost = entry.ItemType == "post";
+      var key = entry.EntityId;
+      string? title;
+      string? html;
+      string? summary;
+      if (isPost)
+      {
+        if (!TagManagementRoutes.PostTypes.Any(type => entry.Path == $"/{type}/{key}")
+            || page.Posts.GetValueOrDefault(key) is not { DeletedAt: null } post || post.Id != key) continue;
+        (title, html, summary) = (post.Title, post.Html, post.Markdown);
+      }
+      else
+      {
+        if (entry.Path != $"/news?rss_item={key}" || page.RssFeedItems.GetValueOrDefault(key) is not { } item
+            || item.Id != key) continue;
+        (title, html, summary) = (item.Data?.Title, page.RssFeedItemContentHtml?.GetValueOrDefault(key), item.Data?.Description);
+      }
+      if (string.IsNullOrWhiteSpace(title)) title = entry.EntityLabel;
+      yield return new(id, entry.ListId, UiText.UserContent(entry.ListName),
+          string.IsNullOrWhiteSpace(title) ? UiText.Localized(UiMessageKey.NativeSwiftModerationReportsReviewQueueUntitledPost)
+              : UiText.UserContent(title),
+          target.Uri, entry.EntityId, isPost, page.Bookmarks.GetValueOrDefault(entry.EntityId)?.Read ?? entry.IsRead, html, summary);
+    }
+  }
+
+  public bool IsRead(FollowedFeedRow row)
+  {
+    ArgumentNullException.ThrowIfNull(row);
+    return row.InitiallyRead && !unread.Contains(row.EntityId);
+  }
+
+  public bool Pending(FollowedFeedRow row)
+  {
+    ArgumentNullException.ThrowIfNull(row);
+    return pending.Contains(row.EntityId);
+  }
+
+  public UiMessageKey? Error(FollowedFeedRow row)
+  {
+    ArgumentNullException.ThrowIfNull(row);
+    return errors.TryGetValue(row.EntityId, out var error) ? error : null;
+  }
+
+  public async Task MarkUnreadAsync(FollowedFeedRow row)
+  {
+    ArgumentNullException.ThrowIfNull(row);
+    if (!Rows.Contains(row) || !IsRead(row) || !pending.Add(row.EntityId)) return;
+    errors.Remove(row.EntityId);
+    try
+    {
+      var endpoint = row.IsPost ? VouchaApiEndpoints.MarkPostUnread(row.EntityId)
+          : VouchaApiEndpoints.MarkRssFeedItemUnread(row.EntityId);
+      await client.SendAsync(library.Scoped(endpoint)).ConfigureAwait(true);
+      if (Active) unread.Add(row.EntityId);
+    }
+    catch (Exception ex) when (Expected(ex))
+    {
+      if (Active) errors[row.EntityId] = Failure(ex);
+    }
+    finally { pending.Remove(row.EntityId); }
+  }
+
+  private static bool Expected(Exception ex) => ex is HttpRequestException or IOException or JsonException
+      or OperationCanceledException or InvalidDataException or UnauthorizedAccessException;
+
+  private static UiMessageKey Failure(Exception ex) => ex is VouchaApiException { StatusCode: HttpStatusCode.TooManyRequests }
+      ? UiMessageKey.SharedRateLimitRetryLater : UiMessageKey.NativeDotnetCsharpActionFailed;
+}

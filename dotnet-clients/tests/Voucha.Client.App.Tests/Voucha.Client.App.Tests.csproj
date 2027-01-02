@@ -88,6 +88,7 @@
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/ListsPage.xaml" Link="Pages/ListsPage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ListsPage.xaml.cs" Link="Pages/ListsPage.xaml.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ListsPage.Follows.cs" Link="Pages/ListsPage.Follows.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/ListsPage.Feed.cs" Link="Pages/ListsPage.Feed.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ListsPageBinding.cs" Link="Pages/ListsPageBinding.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/TopicExperiencesPage.xaml" Link="Pages/TopicExperiencesPage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/TopicExperiencesPage.xaml.cs" Link="Pages/TopicExperiencesPage.xaml.cs" />

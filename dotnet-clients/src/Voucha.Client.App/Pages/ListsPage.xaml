@@ -82,7 +82,10 @@
         </Border>
 
         <ScrollView Grid.Row="3" MaximumHeightRequest="160">
-            <VerticalStackLayout x:Name="FollowControls" Spacing="6" />
+            <VerticalStackLayout Spacing="6">
+                <VerticalStackLayout x:Name="FollowControls" Spacing="6" />
+                <VerticalStackLayout x:Name="FollowedFeedControls" Spacing="6" />
+            </VerticalStackLayout>
         </ScrollView>
 
         <HorizontalStackLayout Grid.Row="4" Spacing="8">

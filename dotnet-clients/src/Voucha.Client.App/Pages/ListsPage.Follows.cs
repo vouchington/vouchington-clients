@@ -15,11 +15,14 @@ public partial class ListsPage
     removalRows.Clear();
     removalErrors.Clear();
     FollowControls.Children.Clear();
+    FollowedFeedControls.Children.Clear();
   }
 
   internal void LeaveFollows()
   {
     returningLibrary = follows is { ShouldResumeLibrary: true } ? follows : null;
+    inlineFeed = false;
+    expandedFeed = null;
     follows = null;
     ClearFollowControls();
   }
@@ -89,6 +92,7 @@ public partial class ListsPage
         AddActionError(model, row.Id);
       }
     }
+    RenderFeed(model);
     if (model.CanLoad)
     {
       var more = UiCopy.Bind(new Button(), Button.TextProperty,
@@ -148,6 +152,7 @@ public partial class ListsPage
     if (removalErrors.Remove(id, out var old)) FollowControls.Children.Remove(old);
     if (!model.Rows.Any(item => item.Id == id))
     {
+      RenderFeed(model);
       removalRows.Remove(id);
       FollowControls.Children.Remove(row);
       var number = 0;

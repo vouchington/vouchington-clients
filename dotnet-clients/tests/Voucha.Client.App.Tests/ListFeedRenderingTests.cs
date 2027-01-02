@@ -1,0 +1,71 @@
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.Dispatching;
+using Voucha.Client.App;
+using Voucha.Client.App.Pages;
+using Voucha.Client.Core.Auth;
+using Voucha.Client.Core.Lists;
+using Voucha.Client.Core.Localization;
+using Xunit;
+
+namespace Voucha.Client.App.Tests;
+
+public sealed partial class PublicEntityProvenanceRenderingTests
+{
+  private const string LibraryPage = """
+      {"results":[{"id":"list-1"}],"lists":{"list-1":{"id":"list-1","visibility":"public","owner_user_id":"other","name":"Reading"}},
+       "unavailable_list_ids":[],"page_info":{"has_next_page":false}}
+      """;
+
+  [Fact]
+  public async Task FeedDisclosureSeparatesAttributionOpenAndMarkUnreadAndClearsAfterRemoval()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    InstallPageStyles();
+    using var copy = UiCopy.PushLocalization(UiLocalization.English);
+    foreach (var key in UiMessageKey.All) Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
+    using var model = new ListsViewModel(Client(LibraryPage, Fixture("native.followed-list-feed.default"), "{}", "{}"));
+    var session = new MutableStaffSessionStore();
+    var page = new ListsPage(model, session);
+    await page.LoadFollowsAsync(session.Current);
+    var controls = page.FindByName<VerticalStackLayout>("FollowedFeedControls");
+    Button Find(string name) => Assert.Single(controls.Children.OfType<Button>(), button => button.Text == name);
+    var disclosure = UiCopy.Localize(UiMessageKey.NativeDotnetNewsFeedsYourFeed);
+    Assert.Single(controls.Children);
+    ((IButtonController)Find(disclosure)).SendClicked();
+    Assert.True(Find("Reading").IsEnabled);
+    Assert.True(Find("Saved article").IsEnabled);
+    Assert.Equal("✓", Assert.Single(controls.Children.OfType<Label>()).Text);
+    var unread = UiCopy.Localize(UiMessageKey.SharedReadBookmarkMarkUnread);
+    ((IButtonController)Find(unread)).SendClicked();
+    Assert.DoesNotContain(controls.Children.OfType<Button>(), button => button.Text == unread);
+    ((IButtonController)Find(disclosure)).SendClicked();
+    Assert.Single(controls.Children);
+    ((IButtonController)Find(disclosure)).SendClicked();
+    Assert.True(Find("Saved article").IsEnabled);
+    await page.ChangeAsync("list-1", false);
+    Assert.Single(controls.Children);
+    session.SetCurrentWithoutNotification(SessionSnapshot.Anonymous);
+    await page.LoadFollowsAsync(session.Current);
+    Assert.Empty(controls.Children);
+  }
+
+  [Fact]
+  public async Task MalformedPageShowsRetryAndTerminalEmptyDoesNotShowLoadMore()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    InstallPageStyles();
+    using var copy = UiCopy.PushLocalization(UiLocalization.English);
+    foreach (var key in UiMessageKey.All) Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
+    using var model = new ListsViewModel(Client(LibraryPage, "{}",
+        """{"results":[],"list_items":{},"posts":{},"rss_feed_items":{},"bookmarks":{},"page_info":{"has_next_page":false}}"""));
+    var session = new MutableStaffSessionStore();
+    var page = new ListsPage(model, session);
+    await page.LoadFollowsAsync(session.Current);
+    var controls = page.FindByName<VerticalStackLayout>("FollowedFeedControls");
+    ((IButtonController)Assert.Single(controls.Children.OfType<Button>())).SendClicked();
+    var retry = Assert.Single(controls.Children.OfType<Button>(), button => button.Text == UiCopy.Localize(UiMessageKey.NativeCommonRetry));
+    ((IButtonController)retry).SendClicked();
+    Assert.Single(controls.Children.OfType<Button>());
+    Assert.Equal(UiCopy.Localize(UiMessageKey.NativeDotnetListsEmptyItems), Assert.Single(controls.Children.OfType<Label>()).Text);
+  }
+}
