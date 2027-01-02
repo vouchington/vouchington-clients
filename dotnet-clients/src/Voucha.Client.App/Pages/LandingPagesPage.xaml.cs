@@ -9,13 +9,13 @@ namespace Voucha.Client.App.Pages;
 public partial class LandingPagesPage : ContentPage, IQueryAttributable
 {
   private readonly LandingPagesViewModel viewModel;
-  private readonly AppShell shell;
 
-  public LandingPagesPage(LandingPagesViewModel viewModel, AppShell shell)
+  public LandingPagesPage(LandingPagesViewModel viewModel, VouchaApiClient apiClient)
   {
     InitializeComponent();
-    this.shell = shell ?? throw new ArgumentNullException(nameof(shell));
     this.viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
+    _ = new MembershipPlansNavigation(this, apiClient, ViewPlansButton, PlansFailure,
+        () => viewModel.IsAnalyticsPaidAccessRequired);
     BindingContext = viewModel;
   }
 
@@ -81,9 +81,6 @@ public partial class LandingPagesPage : ContentPage, IQueryAttributable
 
   private async void OnReloadAnalyticsClicked(object? sender, EventArgs e) =>
       await viewModel.LoadAnalyticsAsync(viewModel.AnalyticsPage).ConfigureAwait(true);
-
-  private async void OnPlansClicked(object? sender, EventArgs e) =>
-      await shell.OpenNativePathAsync("/plans").ConfigureAwait(true);
 
   private async void OnCreateClicked(object? sender, EventArgs e)
   {

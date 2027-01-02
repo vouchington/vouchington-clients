@@ -5,6 +5,7 @@ using Voucha.Client.App.Pages;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.LandingPages;
 using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Tests.Api;
 using Xunit;
 
 namespace Voucha.Client.App.Tests;
@@ -176,8 +177,10 @@ public sealed class LandingPagesPageTests
   {
     var service = new Service();
     using var model = new LandingPagesViewModel(service);
-    var shell = new AppShell();
-    var page = CreatePage(model, shell: shell);
+    using var handler = new RecordingHandler(ApiFixtureLoader.LoadResponse("native.memberships.plans.default"));
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var page = CreatePage(model, client: new VouchaApiClient(http));
+    var navigation = new NavigationPage(page);
     await page.LoadForAppearanceAsync(TestContext.Current.CancellationToken);
     model.Title = "Unsaved";
     var list = Find<CollectionView>(page, "landing-pages-list");
@@ -193,7 +196,13 @@ public sealed class LandingPagesPageTests
     var plans = Find<Button>(page, "landing-pages-analytics-plans");
     Assert.True(plans.IsVisible);
     plans.SendClicked();
-    Assert.Equal("/plans", shell.LastOpenedPath);
+    var request = Assert.Single(handler.Requests);
+    Assert.Equal(HttpMethod.Get, request.Method);
+    Assert.Equal("/api/v1/memberships/plans", request.PathAndQuery);
+    var comparison = Assert.IsType<MembershipPlansPage>(navigation.CurrentPage);
+    Assert.Contains(Descendants<Label>(comparison), label => label.Text == "Contribution capacity: More");
+    await navigation.PopAsync();
+    Assert.Same(page, navigation.CurrentPage);
 
     await page.LoadForAppearanceAsync(TestContext.Current.CancellationToken);
     Assert.Equal("landing-page-2", service.LastAnalyticsId);
@@ -316,7 +325,7 @@ public sealed class LandingPagesPageTests
       LandingPagesViewModel viewModel,
       UiLocaleController? controller = null,
       UiLocalization? localization = null,
-      AppShell? shell = null)
+      VouchaApiClient? client = null)
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     controller ??= new UiLocaleController(new StubDeviceLanguageProvider("en"));
@@ -332,7 +341,8 @@ public sealed class LandingPagesPageTests
         ["UiLocalizedValue"] = new UiLocalizedValueConverter(localization),
       },
     };
-    return new LandingPagesPage(viewModel, shell ?? new AppShell());
+    return new LandingPagesPage(viewModel,
+        client ?? new VouchaApiClient(new HttpClient(new RecordingHandler([])) { BaseAddress = new Uri("https://api.test") }));
   }
 
   private static T Find<T>(Element root, string automationId) where T : Element =>
