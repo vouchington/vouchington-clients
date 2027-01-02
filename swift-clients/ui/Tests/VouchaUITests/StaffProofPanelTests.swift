@@ -106,6 +106,7 @@ final class StaffProofPanelTests: NativeRouteSurfaceViewModelTestCase {
         for response in [fixture, topic.replacingOccurrences(of: "Test Topic", with: " ")] {
             CannedFeedURLProtocol.handlers[topicPath] = (Data(response.utf8), 200)
             await review.load()
+            XCTAssertEqual(review.failure, .sharedProofLoadFailed)
             XCTAssertNil(review.experience)
             XCTAssertFalse(review.mayVerify)
         }

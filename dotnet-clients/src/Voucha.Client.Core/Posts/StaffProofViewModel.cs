@@ -109,7 +109,8 @@ public sealed class StaffProofViewModel
         if (!Active || !Guid.TryParseExact(id, "D", out _) || names.ContainsKey(id)) return;
         var request = VouchaApiEndpoints.Topic(id) with { ExpectedSessionEpoch = owner.Epoch };
         var topic = (await client.SendAsync<TopicResponse>(request).ConfigureAwait(true)).Topic;
-        if (!Active || topic?.Id != id || string.IsNullOrWhiteSpace(topic.Name)) return;
+        if (!Active) return;
+        if (topic?.Id != id || string.IsNullOrWhiteSpace(topic.Name)) throw new JsonException();
         names.Add(id, topic.Name);
       }
     }

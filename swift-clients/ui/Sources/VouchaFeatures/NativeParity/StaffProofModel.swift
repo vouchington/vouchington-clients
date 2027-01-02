@@ -120,8 +120,10 @@ final class StaffProofModel {
         for item in ids {
             guard current, case let .string(id) = item, UUID(uuidString: id) != nil, names[id] == nil else { return }
             let result: TopicDetailResponse = try await client.send(.topic(id: id), expectedSessionEpoch: target.epoch)
-            guard current, result.topic.id == id,
-                  !result.topic.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+            guard current else { return }
+            guard result.topic.id == id,
+                  !result.topic.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            else { throw URLError(.badServerResponse) }
             names[id] = result.topic.name
         }
         topicNames = names

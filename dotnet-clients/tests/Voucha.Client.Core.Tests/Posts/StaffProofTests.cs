@@ -80,8 +80,8 @@ public sealed class StaffProofTests
       await model.LoadAsync();
       Assert.Empty(model.Experience);
       Assert.False(model.MayVerify);
+      Assert.Equal(UiMessageKey.SharedProofLoadFailed, model.Message);
     }
-    Assert.Equal(UiMessageKey.SharedProofLoadFailed, model.Message);
     handler.TopicResponse = named;
     model.Close();
     Assert.Empty(model.Experience);
