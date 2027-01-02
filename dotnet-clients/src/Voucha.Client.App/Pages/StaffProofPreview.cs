@@ -1,6 +1,5 @@
 #if MACCATALYST
 using CoreGraphics;
-using nfloat = System.Runtime.InteropServices.NFloat;
 using Foundation;
 using ImageIO;
 using UIKit;
@@ -65,7 +64,7 @@ internal static class StaffProofPreview
     var sideways = page.RotationAngle % 180 != 0;
     var width = sideways ? crop.Height : crop.Width;
     var height = sideways ? crop.Width : crop.Height;
-    var scale = (nfloat)(Side / Math.Max((double)width, (double)height));
+    var scale = (System.Runtime.InteropServices.NFloat)(Side / Math.Max((double)width, (double)height));
     var pixelWidth = Math.Round((double)(width * scale));
     var pixelHeight = Math.Round((double)(height * scale));
     if (!(pixelWidth >= 1 && pixelWidth <= Side && pixelHeight >= 1 && pixelHeight <= Side))
