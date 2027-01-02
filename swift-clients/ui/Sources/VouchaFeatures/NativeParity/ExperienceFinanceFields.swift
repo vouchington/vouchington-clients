@@ -11,7 +11,7 @@ struct ExperienceFinanceFields: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            Picker(label(.sharedExperienceTemplateFormCurrency), selection: Binding(
+            Picker(label(ExperienceField.currency.label), selection: Binding(
                 get: { values.currency }, set: { values.changeCurrency($0) }
             )) {
                 ForEach(Currency.supported) { currency in
@@ -20,17 +20,11 @@ struct ExperienceFinanceFields: View {
             }
             .disabled(hasAmounts)
             if hasAmounts { Text(label(.sharedExperienceTemplateFormClearAmountToChangeCurrency)) }
-            choice(.sharedExperienceTemplateCreditScoreRangeLabel, $values.score, [
-                ("300-579", .sharedExperienceTemplateCreditScoreRangeRange300579),
-                ("580-669", .sharedExperienceTemplateCreditScoreRangeRange580669),
-                ("670-739", .sharedExperienceTemplateCreditScoreRangeRange670739),
-                ("740-799", .sharedExperienceTemplateCreditScoreRangeRange740799),
-                ("800-850", .sharedExperienceTemplateCreditScoreRangeRange800850)
-            ])
+            choice(.creditScoreRange, $values.score)
             Text(label(.sharedExperienceTemplateStatedIncomeRange))
             field(.sharedExperienceTemplateFormMinimum, $values.minimum)
             field(.sharedExperienceTemplateFormMaximum, $values.maximum)
-            yesNo(.sharedExperienceTemplateExistingRelationship, $values.relationship)
+            yesNo(ExperienceField.existingRelationship.label, $values.relationship)
             if template == .creditCard {
                 card
             } else {
@@ -49,32 +43,22 @@ struct ExperienceFinanceFields: View {
 
     @ViewBuilder
     private var card: some View {
-        choice(.sharedExperienceTemplateApplicationMethodLabel, $values.method, [
-            ("online", .sharedExperienceTemplateApplicationMethodOnline),
-            ("phone", .sharedExperienceTemplateApplicationMethodPhone),
-            ("in_branch", .sharedExperienceTemplateApplicationMethodInBranch),
-            ("pre_approved", .sharedExperienceTemplateApplicationMethodPreApproved)
-        ])
-        yesNo(.sharedExperienceTemplateIsBusinessApplication, $values.business)
-        field(.sharedExperienceTemplateHardInquiries12m, $values.inquiries)
-        field(.sharedExperienceTemplateCardsOpened24m, $values.opened)
-        field(.sharedExperienceTemplateYearsOfCreditHistory, $values.years)
-        field(.sharedExperienceTemplateTotalCreditLimitAllCards, $values.totalLimit)
-        field(.sharedExperienceTemplateCreditLimit, $values.creditLimit)
+        choice(.applicationMethod, $values.method)
+        yesNo(ExperienceField.isBusinessApplication.label, $values.business)
+        field(ExperienceField.hardInquiries12M.label, $values.inquiries)
+        field(ExperienceField.cardsOpened24M.label, $values.opened)
+        field(ExperienceField.yearsOfCreditHistory.label, $values.years)
+        field(ExperienceField.totalCreditLimitAllCards.label, $values.totalLimit)
+        field(ExperienceField.creditLimit.label, $values.creditLimit)
     }
 
     @ViewBuilder
     private var bank: some View {
-        choice(.sharedExperienceTemplateAccountTypeLabel, $values.accountType, [
-            ("checking", .sharedExperienceTemplateAccountTypeChecking),
-            ("savings", .sharedExperienceTemplateAccountTypeSavings),
-            ("cd", .sharedExperienceTemplateAccountTypeCd),
-            ("money_market", .sharedExperienceTemplateAccountTypeMoneyMarket)
-        ])
-        field(.sharedExperienceTemplateBonusAmount, $values.bonus)
-        field(.sharedExperienceTemplateMinimumBalanceRequirement, $values.balance)
-        yesNo(.sharedExperienceTemplateDirectDepositSetup, $values.deposit)
-        field(.sharedExperienceTemplateBonusRequirements, $values.requirements)
+        choice(.accountType, $values.accountType)
+        field(ExperienceField.bonusAmount.label, $values.bonus)
+        field(ExperienceField.minimumBalanceRequirement.label, $values.balance)
+        yesNo(ExperienceField.directDepositSetup.label, $values.deposit)
+        field(ExperienceField.bonusRequirements.label, $values.requirements)
     }
 
     private func field(_ key: UiMessageKey, _ value: Binding<String>) -> some View {
@@ -82,13 +66,12 @@ struct ExperienceFinanceFields: View {
     }
 
     private func choice(
-        _ key: UiMessageKey,
-        _ value: Binding<String>,
-        _ options: [(String, UiMessageKey)]
+        _ field: ExperienceField,
+        _ value: Binding<String>
     ) -> some View {
-        Picker(label(key), selection: value) {
+        Picker(label(field.label), selection: value) {
             Text(label(.sharedExperienceTemplateFormNotSpecified)).tag("")
-            ForEach(options, id: \.0) { option in
+            ForEach(field.options, id: \.0) { option in
                 Text(label(option.1)).tag(option.0)
             }
         }
