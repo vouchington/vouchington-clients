@@ -9,7 +9,7 @@ public sealed record ReadingCard(
     RssFeedItemElection? ArticleElection, ElectionVoteChoice? ArticleChoice)
 {
   internal static ReadingCard? From(
-      ReadingCardEntities page, string? type, string? id, string? fallback, string? viewerId = null, bool isStaffViewer = false)
+      ReadingCardEntities page, string? type, string? id, string? fallback, string? viewerId, bool isStaffViewer)
   {
     if (string.IsNullOrWhiteSpace(id) || page.Bookmarks?.GetValueOrDefault(id)?.Hide == true) return null;
     UiText TitleText(string? title) =>

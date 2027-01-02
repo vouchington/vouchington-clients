@@ -227,6 +227,30 @@ public sealed partial class PublicEntityProvenanceRenderingTests
   }
 
   [Fact]
+  public async Task ListCardsLoseStaffReviewContentOnDemotion()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    InstallPageStyles();
+    var items = JsonNode.Parse(Fixture("native.list-items.default"))!;
+    items["posts"]!["post-1"]!["clearance_status"] = "rejected";
+    var lists = Fixture("native.lists.default");
+    using var model = new ListsViewModel(Client(lists, items.ToJsonString(), lists, items.ToJsonString()));
+    var session = new MutableStaffSessionStore();
+    var binding = new ListsPageBinding(model, session);
+    binding.AttachSessionChanged();
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+    var post = Assert.Single(binding.Items, row => row.EntityId == "post-1").Card?.Post;
+    Assert.True(post?.IsStaffViewer);
+    Assert.Equal("staff-1", post?.ViewerId);
+    session.SetCurrentWithoutNotification(new SessionSnapshot(new User("staff-1", "staff", Roles: [])));
+
+    await binding.RefreshAfterSessionChangedAsync();
+
+    Assert.Null(Assert.Single(binding.Items, row => row.EntityId == "post-1").Card);
+    binding.DetachSessionChanged();
+  }
+
+  [Fact]
   public async Task ListsReattachPublishesCachedRowsUnderCurrentViewer()
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
