@@ -3,6 +3,13 @@ import VouchaCore
 
 extension MembershipPurchaseSession {
     func poll(id: String, provider: String) async throws -> NativeMembershipVerification {
+        let status = try await terminalVerification(id: id, provider: provider)
+        try await refreshMembership()
+        try transport.checkSession()
+        return status
+    }
+
+    func terminalVerification(id: String, provider: String) async throws -> NativeMembershipVerification {
         var attempt = 0
         while true {
             try transport.checkSession()
@@ -13,8 +20,6 @@ extension MembershipPurchaseSession {
                 throw MembershipPurchaseError.unexpectedResponse
             }
             if MembershipVerificationPolling.isTerminal(status: status.status, reasonCode: status.reasonCode) {
-                try await refreshMembership()
-                try transport.checkSession()
                 return status
             }
             try await signals.wait(

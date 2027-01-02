@@ -64,6 +64,25 @@ final class MembershipPurchaseSessionTests: XCTestCase {
         XCTAssertTrue(try harness.outbox.pending(scope: harness.transport.evidenceScope).isEmpty)
     }
 
+    func testRestoreWaitsForAcceptedVerificationsBeforeOneFinalMembershipRead() async throws {
+        let harness = try Harness(intent: .created(purchase("native.memberships.purchase-intent.apple.default")))
+        let pending = try verification("native.memberships.verification.pending.default")
+        let verified = try verification("native.memberships.verification-status.verified.default")
+        harness.transport.statuses = [pending, verified, verified]
+        harness.transport.onVerification = { XCTAssertEqual(harness.transport.membershipCalls, 0) }
+        let result = try await harness.session.finishAppleRestore([
+            .success(.created(pending)), .success(.replayed(verified)), .success(.replayed(pending))
+        ])
+        XCTAssertTrue(result.complete)
+        XCTAssertEqual(harness.clock.sleeps, [1])
+        XCTAssertTrue(harness.transport.statuses.isEmpty)
+        XCTAssertEqual(harness.transport.membershipCalls, 1)
+        XCTAssertTrue(harness.store.launches.isEmpty)
+        let foreign = try verification("native.memberships.verification-status.rejected.default")
+        let partial = try await harness.session.finishAppleRestore([.success(.created(foreign))])
+        XCTAssertFalse(partial.complete)
+    }
+
     func testRepeatedRestoreReplaysAcceptedEvidenceButForwardsARevocationSeparately() async throws {
         let harness = try Harness(intent: .created(purchase("native.memberships.purchase-intent.apple.default")))
         let accepted = try verification("native.memberships.verification.pending.default")

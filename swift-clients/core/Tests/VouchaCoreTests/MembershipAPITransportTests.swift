@@ -65,6 +65,15 @@ final class MembershipAPITransportTests: XCTestCase {
         try Reply(status: status, body: nativeMembershipFixture("native.memberships.\(name).default"))
     }
 
+    func testRestoreCancellationSkipsFinalRead() async throws {
+        let restore = try await session(client([identity()]))
+        do {
+            _ = try await restore.finishAppleRestore([.failure(CancellationError())])
+            XCTFail("Restore ignored cancellation")
+        } catch is CancellationError {}
+        XCTAssertEqual(wire.captured.count, 1)
+    }
+
     func testAppleObservationsSendOnlyTheOriginalPurchasersIntent() async throws {
         let accepted = try fixture("verification.pending", 202)
         let api = try client([identity(), accepted, accepted])

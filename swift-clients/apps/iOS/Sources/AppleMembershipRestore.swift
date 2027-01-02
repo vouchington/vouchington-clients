@@ -22,13 +22,8 @@ enum AppleMembershipRestore {
         } catch StoreKitError.userCancelled {
             throw CancellationError()
         }
-        let failed = submissions.contains { item in
-            if case .failure = item { return true }
-            return false
-        }
-        let refreshed = try await transport.membership()
-        try transport.checkSession()
-        if failed { return (.incomplete, refreshed) }
+        let (complete, refreshed) = try await session.finishAppleRestore(submissions)
+        guard complete else { return (.incomplete, refreshed) }
         return (submissions.isEmpty ? .empty : .submitted, refreshed)
     }
 }
