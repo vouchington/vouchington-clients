@@ -7,6 +7,7 @@ internal static partial class ApiFixtureCoverage
 {
   public static Dictionary<string, Type> WithNativeContentFixtures(this Dictionary<string, Type> registry)
   {
+    registry["native.comments.post-detail.capped-metrics"] = typeof(PostResponse);
     registry["native.comments.post-detail.default"] = typeof(PostResponse);
     registry["native.posts.author-proof.requested"] = typeof(PostProofStatus);
     registry["native.posts.author-proof.attached"] = typeof(PostProofStatus);

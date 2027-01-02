@@ -90,8 +90,10 @@ public sealed partial class PostDetailFocusedPermalinkTests
     Assert.Contains(card.GetVisualTreeDescendants().OfType<Label>(), value => value.IsVisible && value.Text == label);
   }
 
-  [Fact]
-  public async Task CollapsedServerRowUsesMetricCountWithNoLoadedChildrenAndRendersExpandControl()
+  [Theory]
+  [InlineData(12, false, "12")]
+  [InlineData(1000, true, "1K+ replies")]
+  public async Task CollapsedServerRowUsesMetricCountWithNoLoadedChildrenAndRendersExpandControl(int children, bool capped, string expected)
   {
     PrepareCollapseResources();
     var root = Post("root", null);
@@ -99,7 +101,7 @@ public sealed partial class PostDetailFocusedPermalinkTests
     var response = Response([hidden]) with
     {
       Bookmarks = new Dictionary<string, IReadOnlyDictionary<string, bool>> { [hidden.Id] = new Dictionary<string, bool> { ["hide"] = true } },
-      PostsMetrics = new Dictionary<string, PostMetrics> { [hidden.Id] = new(Count: new(99, Children: 12)) },
+      PostsMetrics = new Dictionary<string, PostMetrics> { [hidden.Id] = new(Count: new(2000, children), CountCapped: new(false, capped)) },
     };
     var service = new ThreadService(new PostResponse(root), response, Response([]));
     var binding = new PostDetailPageBinding(new CommentThreadViewModel(service, root.Id, "viewer"), new SessionStore(new(new User("viewer", "viewer"))));
@@ -107,8 +109,8 @@ public sealed partial class PostDetailFocusedPermalinkTests
     var row = Assert.Single(binding.CommentRows);
     Assert.True(row.IsCollapsed);
     Assert.True(row.HasChildren);
-    Assert.Equal(12, row.DirectReplyCount);
-    Assert.Equal("12", row.CollapsedReplyCountText);
+    Assert.Equal(children, row.DirectReplyCount);
+    Assert.Equal(expected, row.CollapsedReplyCountText);
     var card = CommentCard(binding, row);
     var button = Assert.Single(card.GetVisualTreeDescendants().OfType<Button>(), value => value.AutomationId == "comment-collapse");
     Assert.True(button.IsVisible);
@@ -116,7 +118,7 @@ public sealed partial class PostDetailFocusedPermalinkTests
     Assert.Equal("▸", button.Text);
     var count = Assert.Single(card.GetVisualTreeDescendants().OfType<Label>(), value => value.AutomationId == "comment-collapsed-reply-count");
     Assert.True(count.IsVisible);
-    Assert.Equal("12", count.Text);
+    Assert.Equal(expected, count.Text);
   }
 
   [Fact]

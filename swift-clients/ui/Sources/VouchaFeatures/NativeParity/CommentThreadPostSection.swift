@@ -30,6 +30,7 @@ struct CommentThreadPostSection: View {
     let onLock: (() -> Void)?
     let isSaved: Bool
     var directReplyCount: Int?
+    var directReplyCountCapped = false
     var collapseIsLoading = false
     var currentUserId: String?
     var isStaffViewer = false
@@ -48,7 +49,8 @@ struct CommentThreadPostSection: View {
             } else if post.isCommentPlaceholder {
                 CommentThreadPlaceholderHeader(
                     post: post, isRoot: isRoot, isCollapsed: isCollapsed,
-                    directReplyCount: directReplyCount, collapseIsLoading: collapseIsLoading,
+                    directReplyCount: directReplyCount, directReplyCountCapped: directReplyCountCapped,
+                    collapseIsLoading: collapseIsLoading,
                     onToggleCollapse: onToggleCollapse
                 )
             } else {
@@ -75,8 +77,11 @@ struct CommentThreadPostSection: View {
                                 PostAuthorAvatar(post: post, imageConfig: imageConfig)
                                 postTitle
                                 if isCollapsed, let directReplyCount {
-                                    Text(UiMessages.number(directReplyCount, locale: nativeUiLocale))
-                                        .accessibilityIdentifier("comment-direct-reply-count")
+                                    Text(verbatim: UiMessages.postCount(
+                                        directReplyCount, capped: directReplyCountCapped, unit: "reply",
+                                        locale: nativeUiLocale
+                                    ))
+                                    .accessibilityIdentifier("comment-direct-reply-count")
                                 }
                             }
                         }

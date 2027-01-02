@@ -188,6 +188,9 @@ let nativeModerationCoverage: [RegisteredFixture] = [
 ] + nativeModerationIntegrityCoverage + nativeCommunityReviewCoverage
 
 let nativeListMessageCoverage: [RegisteredFixture] = [
+    RegisteredFixture(id: "native.comments.post-detail.capped-metrics") {
+        try assertFixtureCoversDTO($0, as: DecodedJSONValue.self)
+    },
     RegisteredFixture(id: "native.comments.post-detail.default") {
         try assertFixtureCoversDTO($0, as: DecodedJSONValue.self)
     },
