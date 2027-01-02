@@ -13,6 +13,30 @@ public sealed partial class ListsViewModelTests
   private static string SavedFeed => ApiFixtureLoader.LoadResponse("native.followed-list-feed.default");
 
   [Fact]
+  public async Task FeedKeepsNestedCommentLinksWithoutBookmarksAndRejectsWrongRoots()
+  {
+    const string page = """
+        {"results":[{"id":"a"},{"id":"b"},{"id":"c"}],"list_items":{
+          "a":{"id":"a","item_type":"post","entity_id":"p","list_id":"one","list_name":"First","path":"/review/r/comment/p","is_read":true},
+          "b":{"id":"b","item_type":"post","entity_id":"p","list_id":"one","list_name":"First","path":"/review/s/comment/p"},
+          "c":{"id":"c","item_type":"post","entity_id":"p","list_id":"one","list_name":"First","path":"/review/r/comment/q"}},
+        "posts":{"p":{"id":"p","post_type":"comment","root_post_id":"r","markdown":"Text"}},
+        "rss_feed_items":{},"page_info":{"has_next_page":false}}
+        """;
+    using var handler = new RecordingHandler(page);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new ListsViewModel(new VouchaApiClient(http));
+    var session = new ListSession();
+    var feed = model.CreateFollows(session, session.Current)!.OpenFeed()!;
+    await feed.LoadAsync();
+    Assert.Null(feed.LoadError);
+    var row = Assert.Single(feed.Rows);
+    Assert.True(feed.IsRead(row));
+    Assert.Equal("voucha://review/r/comment/p", row.Target.AbsoluteUri);
+    Assert.Equal("Text", row.Summary);
+  }
+
+  [Fact]
   public async Task FeedBoundsEmptyContinuationRetriesAndHonorsBookmarkOverEntry()
   {
     using var handler = new RecordingHandler(Enumerable.Range(1, 5)

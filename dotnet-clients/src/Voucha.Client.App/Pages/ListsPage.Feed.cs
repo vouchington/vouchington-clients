@@ -9,7 +9,7 @@ public partial class ListsPage
   private bool inlineFeed;
   private FollowedListFeed? expandedFeed;
 
-  private void RenderFeed(ListFollows model)
+  private void RenderFeed(ListFollows model, FollowedFeedRow? marked = null)
   {
     if (follows != model) return;
     var controls = FollowedFeedControls.Children;
@@ -49,17 +49,27 @@ public partial class ListsPage
       {
         if (follows == model && feed.Active) AppLinkDispatcher.DispatchFireAndForget(row.Target);
       };
+      if (row == marked && !feed.IsRead(row))
+      {
+        void FocusOnce(object? sender, EventArgs args)
+        {
+          open.Loaded -= FocusOnce;
+          if (expandedFeed == feed && feed.Active && controls.Contains(open)) open.SetSemanticFocus();
+        }
+        open.Loaded += FocusOnce;
+      }
       controls.Add(open);
       if (row.Html is not null || row.Summary is not null)
         controls.Add(new NativeHtmlContentView { MaxLines = inlineFeed ? -1 : 3, Html = row.Html, Fallback = row.Summary });
-      if (row.Post is not null) controls.Add(PostDetails(row));
+      if (row.Post is not null || row.ArticleElection is not null || row.ArticleChoice is not null)
+        controls.Add(FeedDetails(row));
       if (feed.IsRead(row))
       {
         var unread = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.SharedReadBookmarkMarkUnread);
         unread.IsEnabled = !feed.Pending(row);
         unread.Clicked += (_, _) =>
         {
-          if (follows == model && expandedFeed == feed) _ = RefreshFeedAsync(model, feed.MarkUnreadAsync(row));
+          if (follows == model && expandedFeed == feed) _ = RefreshFeedAsync(model, feed.MarkUnreadAsync(row), row);
         };
         controls.Add(unread);
       }
@@ -82,11 +92,10 @@ public partial class ListsPage
     else controls.Add(new Label { Text = "✓" });
   }
 
-  private static VerticalStackLayout PostDetails(FollowedFeedRow row)
+  private static VerticalStackLayout FeedDetails(FollowedFeedRow row)
   {
     var details = new VerticalStackLayout();
-    var post = row.Post!;
-    details.Add(new Label { Text = UiCopy.Resolve(post.SubtitleText) });
+    if (row.Post is { } post) details.Add(new Label { Text = UiCopy.Resolve(post.SubtitleText) });
     void AddMetric(UiMessageKey name, string value)
     {
       var line = new HorizontalStackLayout { Spacing = 6 };
@@ -95,17 +104,17 @@ public partial class ListsPage
       details.Add(line);
     }
     if (row.Comments is { } comments) AddMetric(UiMessageKey.NativeSwiftCommentThreadComments, UiCopy.FormatNumber(comments));
-    if (post.VoteCountUp is { } up) AddMetric(UiMessageKey.NativeDotnetCsharpUp, UiCopy.FormatNumber(up));
-    if (post.VoteCountDown is { } down) AddMetric(UiMessageKey.NativeDotnetCsharpDown, UiCopy.FormatNumber(down));
-    if (post.CurrentVoteChoice is { } choice)
+    if ((row.Post?.VoteCountUp ?? row.ArticleElection?.VotesCountUp) is { } up) AddMetric(UiMessageKey.NativeDotnetCsharpUp, UiCopy.FormatNumber(up));
+    if ((row.Post?.VoteCountDown ?? row.ArticleElection?.VotesCountDown) is { } down) AddMetric(UiMessageKey.NativeDotnetCsharpDown, UiCopy.FormatNumber(down));
+    if ((row.Post?.CurrentVoteChoice ?? row.ArticleChoice) is { } choice)
       AddMetric(UiMessageKey.ExtractedVotesSemanticVoteVote, SemanticVoteActionSheet.Label(choice));
     return details;
   }
 
-  private async Task RefreshFeedAsync(ListFollows model, Task update)
+  private async Task RefreshFeedAsync(ListFollows model, Task update, FollowedFeedRow? marked = null)
   {
     if (!update.IsCompleted) RenderFeed(model);
     await update.ConfigureAwait(true);
-    RenderFeed(model);
+    RenderFeed(model, marked);
   }
 }

@@ -11,7 +11,8 @@ namespace Voucha.Client.Core.Lists;
 
 public sealed record FollowedFeedRow(
     string Id, string ListId, UiText ListName, UiText Title, Uri Target, string EntityId, bool IsPost, bool InitiallyRead,
-    string? Html, string? Summary, PostRow? Post, int? Comments);
+    string? Html, string? Summary, PostRow? Post, int? Comments,
+    RssFeedItemElection? ArticleElection, ElectionVoteChoice? ArticleChoice);
 
 public sealed class FollowedListFeed
 {
@@ -49,7 +50,7 @@ public sealed class FollowedListFeed
         var page = await client.SendAsync<FollowedListFeedResponse>(
             library.Scoped(VouchaApiEndpoints.FollowedListFeed(request.Cursor))).ConfigureAwait(true);
         if (!Active) return;
-        if (page?.PageInfo is not { } info || page.Results is null || page.ListItems is null || page.Bookmarks is null
+        if (page?.PageInfo is not { } info || page.Results is null || page.ListItems is null
             || page.RssFeedItems is null || page.Posts is null) throw new InvalidDataException();
         if (info.HasMorePages && (string.IsNullOrWhiteSpace(info.EndCursor) || !visited.Add(info.EndCursor)))
           throw new InvalidDataException();
@@ -65,6 +66,17 @@ public sealed class FollowedListFeed
     finally { Loading = false; }
   }
 
+  private static bool MatchesPost(Post post, string path)
+  {
+    var parts = path.Split('/');
+    if (parts.Length is not (3 or 5) || parts[0].Length != 0 || parts[^1] != post.Id
+        || !TagManagementRoutes.PostTypes.Contains(parts[1], StringComparer.Ordinal)) return false;
+    if (parts.Length == 3) return post.PostType != "comment";
+    return post.PostType is null or "comment" && parts[3] == "comment" && parts[2].Length > 0
+        && (post.RootId is null || parts[2] == post.RootId)
+        && parts[2].All(ch => char.IsAsciiLetterOrDigit(ch) || ch is '-' or '_');
+  }
+
   private static IEnumerable<FollowedFeedRow> Project(FollowedListFeedResponse page)
   {
     foreach (var reference in page.Results)
@@ -73,7 +85,7 @@ public sealed class FollowedListFeed
           || entry is not { EntityId.Length: > 0, ListId.Length: > 0, ListName.Length: > 0, Path.Length: > 0 }
           || entry.Id != id || entry.ItemType is not ("post" or "rss_feed_item")
           || !entry.EntityId.All(ch => char.IsAsciiLetterOrDigit(ch) || ch is '-' or '_')
-          || page.Bookmarks.GetValueOrDefault(entry.EntityId)?.Hide == true
+          || page.Bookmarks?.GetValueOrDefault(entry.EntityId)?.Hide == true
           || !NotificationTargetPolicy.TryResolve(entry.Path, out var target) || !target.IsInternalAppLink) continue;
       var isPost = entry.ItemType == "post";
       var key = entry.EntityId;
@@ -84,8 +96,8 @@ public sealed class FollowedListFeed
       int? comments = null;
       if (isPost)
       {
-        if (!TagManagementRoutes.PostTypes.Any(type => entry.Path == $"/{type}/{key}")
-            || page.Posts.GetValueOrDefault(key) is not { DeletedAt: null } post || post.Id != key) continue;
+        if (page.Posts.GetValueOrDefault(key) is not { DeletedAt: null } post || post.Id != key
+            || !MatchesPost(post, entry.Path)) continue;
         card = PostRows.From(post, page.PostElections, page.ElectionVotes, page.Bookmarks);
         if (!card.ShowBodyContent) continue;
         comments = page.PostsMetrics?.GetValueOrDefault(key)?.Count?.Descendants;
@@ -101,8 +113,9 @@ public sealed class FollowedListFeed
       yield return new(id, entry.ListId, UiText.UserContent(entry.ListName),
           string.IsNullOrWhiteSpace(title) ? UiText.Localized(UiMessageKey.NativeSwiftModerationReportsReviewQueueUntitledPost)
               : UiText.UserContent(title),
-          target.Uri, entry.EntityId, isPost, page.Bookmarks.GetValueOrDefault(entry.EntityId)?.Read ?? entry.IsRead,
-          html, summary, card, comments);
+          target.Uri, entry.EntityId, isPost, page.Bookmarks?.GetValueOrDefault(entry.EntityId)?.Read ?? entry.IsRead,
+          html, summary, card, comments, isPost ? null : page.RssFeedItemElections?.GetValueOrDefault(key),
+          isPost ? null : page.ElectionVotes?.GetValueOrDefault(key)?.Choice);
     }
   }
 

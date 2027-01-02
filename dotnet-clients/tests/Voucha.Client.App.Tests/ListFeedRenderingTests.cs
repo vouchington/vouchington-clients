@@ -18,6 +18,33 @@ public sealed partial class PublicEntityProvenanceRenderingTests
       """;
 
   [Fact]
+  public async Task ArticleCardShowsVotesAndMyChoiceWithoutABookmarkSidecar()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    InstallPageStyles();
+    using var copy = UiCopy.PushLocalization(UiLocalization.English);
+    foreach (var key in UiMessageKey.All) Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
+    const string feed = """
+        {"results":[{"id":"entry"}],"list_items":{
+          "entry":{"id":"entry","item_type":"rss_feed_item","entity_id":"a","list_id":"list-1","list_name":"Reading","path":"/news?rss_item=a"}},
+        "posts":{},"rss_feed_items":{"a":{"id":"a","data":{"title":"Article"}}},
+        "rss_feed_item_elections":{"a":{"id":"a","votes_count_up":18,"votes_count_down":4}},
+        "election_votes":{"a":{"entity_id":"a","choice":"like"}},"page_info":{"has_next_page":false}}
+        """;
+    using var model = new ListsViewModel(Client(LibraryPage, feed));
+    var session = new MutableStaffSessionStore();
+    var page = new ListsPage(model, session);
+    await page.LoadFollowsAsync(session.Current);
+    var controls = page.FindByName<VerticalStackLayout>("FollowedFeedControls");
+    ((IButtonController)Assert.Single(controls.Children.OfType<Button>())).SendClicked();
+    Assert.Contains(controls.Children.OfType<Button>(), button => button.Text == "Article");
+    var fields = VisualTreeElements.Descendants<Label>(controls).Select(label => label.Text).ToList();
+    Assert.Contains("18", fields);
+    Assert.Contains("4", fields);
+    Assert.Contains(UiCopy.Localize(UiMessageKey.ExtractedVotesSemanticVoteLike), fields);
+  }
+
+  [Fact]
   public async Task FeedDisclosureSeparatesAttributionOpenAndMarkUnreadAndClearsAfterRemoval()
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
