@@ -1,5 +1,8 @@
 import Foundation
 import ViewInspector
+import VouchaAPI
+import VouchaAuth
+import VouchaDesignSystem
 @testable import VouchaFeatures
 import VouchaLocalization
 import VouchaModels
@@ -9,6 +12,51 @@ import XCTest
 final class CommunityNewsTests: NativeRouteSurfaceViewModelTestCase {
     private let identity = "/api/v1/my/identity"
     private let bookmarks = "/api/v1/bookmarks/community/group"
+
+    func testDirectCommunityNewsRoutePreservesTheViewerPermissions() throws {
+        let client = try makeClient()
+        let playback = PodcastPlaybackController(client: client, sessionManager: SessionManager(client: client))
+        let route = CommunityNewsRoute(
+            client: client, playback: playback, userId: "reader", canVote: false, showSignIn: {}
+        )
+        let feed = try route.inspect().find(RSSFeedListView.self).actualView()
+        XCTAssertEqual(feed.viewModel.newsScope, .communities)
+        XCTAssertEqual(feed.currentUserId, "reader")
+        XCTAssertTrue(feed.isSignedIn)
+        XCTAssertFalse(feed.canVote)
+        XCTAssertTrue(feed.playbackController === playback)
+    }
+
+    func testWorkspaceExposesCommunityNewsOnlyToSignedInReaders() async throws {
+        let fixture = ApiFixtureLoader.data("web.communities.show.default")
+        var detail = try XCTUnwrap(JSONSerialization.jsonObject(with: fixture) as? [String: Any])
+        var community = try XCTUnwrap(detail["community"] as? [String: Any])
+        community["list_type"] = "mute"
+        detail["community"] = community
+        let client = try makeClient()
+        let model = CommunityDetailViewModel(client: client, slug: "test-community", currentUserId: "reader")
+        let data = try JSONSerialization.data(withJSONObject: detail)
+        CannedFeedURLProtocol.handlers["/api/v1/communities/test-community"] = (data, 200)
+        model.communityDetail = try await client.send(.community(idOrSlug: "test-community"))
+        let surface = CommunityWorkspaceSurface(viewModel: model)
+        let button = try surface.membershipAndTabs.inspect().find(CommunityNewsButton.self).actualView()
+        XCTAssertEqual(button.model.kind, .mute)
+        XCTAssertEqual(button.model.id, "community-1")
+        let guest = CommunityWorkspaceSurface(viewModel: model, isSignedIn: false)
+        XCTAssertThrowsError(try guest.membershipAndTabs.inspect().find(CommunityNewsButton.self))
+    }
+
+    func testFailedBookmarkReadOffersRetryWithoutAssumingTheBookmarkIsOff() async throws {
+        CannedFeedURLProtocol.handlers[identity] = (PrivateUserTestFixture.identityEnvelope(), 200)
+        CannedFeedURLProtocol.handlers[bookmarks] = (Data("{}".utf8), 503)
+        let model = try CommunityNewsBookmark(client: makeClient(), viewer: "user-1", id: "group", kind: .follow)
+        await model.load()
+        XCTAssertNil(model.active)
+        let retry = UiMessages.string(.nativeCommonRetry, locale: Locale.current)
+        XCTAssertNoThrow(try CommunityNewsButton(model: model).inspect().find(button: retry))
+        await model.toggle()
+        XCTAssertEqual(CannedFeedURLProtocol.capturedMethods, ["GET", "GET"])
+    }
 
     func testNewsScopeUsesCommunityFeedThroughPaginationAndResetsOnAccountChange() async throws {
         let model = try RSSFeedListViewModel(client: makeClient(), contentType: .news)
