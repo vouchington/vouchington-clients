@@ -20,6 +20,25 @@ final class MembershipPurchaseSessionTests: XCTestCase {
         XCTAssertTrue(try harness.outbox.pending(scope: harness.transport.evidenceScope).isEmpty)
     }
 
+    func testRepeatedRestoreReplaysAcceptedEvidenceButForwardsARevocationSeparately() async throws {
+        let harness = try Harness(intent: .created(purchase("native.memberships.purchase-intent.apple.default")))
+        let accepted = try verification("native.memberships.verification.pending.default")
+        harness.transport.submissions = [.created(accepted), .replayed(accepted), .created(accepted)]
+        for signature in ["fixture.active", "fixture.active", "fixture.revoked"] {
+            _ = try await harness.session.submitAppleObservation(
+                transactionID: 42, signedTransaction: signature, ownership: .familyShared
+            )
+            XCTAssertTrue(try harness.outbox.pending(scope: harness.transport.evidenceScope).isEmpty)
+        }
+        let bodies = harness.transport.verificationBodies
+        XCTAssertEqual(bodies.map(\.idempotencyKey), ["idem-1", "idem-1", "idem-3"])
+        let other = NativeMembershipVerificationSubmission(
+            evidence: bodies[0].evidence, idempotencyKey: "other", provider: "apple_app_store", purchaseIntentId: nil
+        )
+        let saved = try harness.outbox.save(other, transaction: "42", scope: "second-account")
+        XCTAssertEqual(saved.idempotencyKey, "other")
+    }
+
     func testPurchasedObservationReusesOriginalIntentAndOutboxKeyAfterInterruption() async throws {
         let harness = try Harness(intent: .created(purchase("native.memberships.purchase-intent.apple.default")))
         let token = UUID()
@@ -251,7 +270,7 @@ private final class Harness {
         MembershipEvidenceOutbox(storage: storage)
     }
 
-    let keys = MembershipQueueKeys(values: ["idem-1", "idem-2"])
+    let keys = MembershipQueueKeys(values: ["idem-1", "idem-2", "idem-3"])
     let clock = MembershipManualClock(now: Date(timeIntervalSince1970: 0))
     let signals = MembershipPurchaseSignals()
     let empty: NativeMembershipOverview
