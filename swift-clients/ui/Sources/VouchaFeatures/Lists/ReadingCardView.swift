@@ -41,6 +41,7 @@ struct ReadingCardView: View {
     let viewerId: String?
     let hideDownCount: Bool
     let isStaffViewer: Bool
+    var fallbackTitle: String?
 
     var body: some View {
         switch card {
@@ -48,17 +49,22 @@ struct ReadingCardView: View {
             Text(UiMessages.string(.sharedProfileItemUnavailable, locale: locale))
         case let .article(article, election, vote, thumbnail, html):
             let url = VouchaURLResolver.absoluteString(for: thumbnail, relativeTo: client.baseURL)
-            RssFeedItemCard(
-                item: article.replacingThumbnailURL(url),
-                variant: mode == .compact ? .compact : .expanded,
-                election: election,
-                myVote: vote ?? election?.myVote ?? article.election?.myVote,
-                canCreateVote: false,
-                showsDescription: mode != .inline,
-                apiBaseURL: client.baseURL
-            )
-            if mode == .inline {
-                NativeHtmlContent(html: html, fallback: article.displayDescription)
+            VStack(alignment: .leading, spacing: Spacing.sm) {
+                if article.title?.isEmpty != false, let fallbackTitle {
+                    Text(verbatim: fallbackTitle)
+                }
+                RssFeedItemCard(
+                    item: article.replacingThumbnailURL(url),
+                    variant: mode == .compact ? .compact : .expanded,
+                    election: election,
+                    myVote: vote ?? election?.myVote ?? article.election?.myVote,
+                    canCreateVote: false,
+                    showsDescription: mode != .inline,
+                    apiBaseURL: client.baseURL
+                )
+                if mode == .inline {
+                    NativeHtmlContent(html: html, fallback: article.displayDescription)
+                }
             }
         case let .post(source, metrics, election, vote):
             let post = source.hydrated(

@@ -37,6 +37,13 @@ final class SavedLabelsPresentationTests: NativeRouteSurfaceViewModelTestCase {
             XCTAssertEqual(card.item.id, "item-1")
             XCTAssertEqual(card.variant, mode == .compact ? .compact : .expanded)
             XCTAssertEqual(card.showsDescription, mode != .inline)
+            if mode == .inline {
+                let column = try row.inspect().vStack()
+                XCTAssertNoThrow(try column.view(RssFeedItemCard.self, 1))
+                XCTAssertNoThrow(try column.view(NativeHtmlContent.self, 2))
+            } else {
+                XCTAssertThrowsError(try row.inspect().find(NativeHtmlContent.self))
+            }
             let rendered = ReadingCardView(
                 card: post, mode: mode, client: client, viewerId: nil, hideDownCount: false, isStaffViewer: false
             )
@@ -46,6 +53,32 @@ final class SavedLabelsPresentationTests: NativeRouteSurfaceViewModelTestCase {
             XCTAssertFalse(postCard.hideDownCount)
             XCTAssertFalse(postCard.isStaffViewer)
         }
+    }
+
+    func testListKeepsContinuationPastHiddenItemsAndUsesArticleFallbackTitle() async throws {
+        let path = "/api/v1/lists/list-1/items"
+        var page = try XCTUnwrap(JSONSerialization.jsonObject(
+            with: ApiFixtureLoader.data("native.list-items.default")
+        ) as? [String: Any])
+        page["bookmarks"] = ["item-1": ["hide": true], "post-1": ["hide": true]]
+        page["page_info"] = ["has_next_page": true, "end_cursor": "continue"]
+        CannedFeedURLProtocol.handlers[path] = try (JSONSerialization.data(withJSONObject: page), 200)
+        let model = try ListsViewModel(client: makeClient(), publicListId: "list-1")
+        await model.loadItems()
+        XCTAssertTrue(model.items.isEmpty)
+        let view = SelectedListItems(viewModel: model, isStaffViewer: false)
+        XCTAssertThrowsError(try view.inspect().find(ReadingCardPicker.self))
+        XCTAssertNoThrow(try view.inspect().find(button: "Load more"))
+
+        page["page_info"] = ["has_next_page": false]
+        page["bookmarks"] = ["post-1": ["hide": true]]
+        var articles = try XCTUnwrap(page["rss_feed_items"] as? [String: [String: Any]])
+        articles["item-1"]?["data"] = ["description": "Article without a title"]
+        page["rss_feed_items"] = articles
+        CannedFeedURLProtocol.handlers[path] = try (JSONSerialization.data(withJSONObject: page), 200)
+        await model.loadMoreItems()
+        XCTAssertEqual(model.items.map(\.id), ["list-item-1"])
+        XCTAssertNoThrow(try view.inspect().find(text: "Saved article"))
     }
 
     func testSavedListRowsRenderFixtureLabelAndLocalizedUntitledPost() throws {

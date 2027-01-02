@@ -65,7 +65,7 @@ struct SelectedListItems: View {
                     await viewModel.loadItems()
                 }
             default:
-                if viewModel.items.isEmpty {
+                if viewModel.items.isEmpty, !viewModel.itemPagination.hasMore {
                     EmptyStateView(
                         icon: "tray",
                         title: .message(.nativeSwiftEmptyStateNoListItems),
@@ -81,7 +81,8 @@ struct SelectedListItems: View {
                                 ReadingCardView(
                                     card: card, mode: mode, client: viewModel.client,
                                     viewerId: listViewerId ?? viewModel.followed?.session.viewerId,
-                                    hideDownCount: hideDownCount, isStaffViewer: isStaffViewer || listStaffViewer
+                                    hideDownCount: hideDownCount, isStaffViewer: isStaffViewer || listStaffViewer,
+                                    fallbackTitle: item.entityLabel
                                 )
                             } else {
                                 ListsItemRow(item: item)
@@ -90,7 +91,8 @@ struct SelectedListItems: View {
                         HybridPaginationControl(
                             hasMore: viewModel.itemPagination.hasLoadedPage && viewModel.itemPagination.hasMore,
                             isLoading: viewModel.itemPagination.isLoading,
-                            hasError: viewModel.itemPagination.lastError != nil
+                            hasError: viewModel.itemPagination.lastError != nil,
+                            automaticLoadingPaused: viewModel.itemPagination.needsManualContinuation
                         ) {
                             await viewModel.loadMoreItems()
                         }
