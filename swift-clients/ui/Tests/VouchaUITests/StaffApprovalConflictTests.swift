@@ -50,10 +50,17 @@ final class StaffApprovalConflictTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertNotNil(model.detailError)
         XCTAssertFalse(model.canApprove(item))
         await model.approve(item)
+        CannedFeedURLProtocol.handlers[path] = (
+            Support.envelope(Support.appeal(id: "appeal-other", publicResponse: "Wrong")), 200
+        )
+        await model.loadDetail(id: item.id)
+        XCTAssertEqual(model.detailError, .message(.nativeSwiftModerationAppealsGenericError))
+        XCTAssertFalse(model.canApprove(item))
+        await model.approve(item)
         CannedFeedURLProtocol.handlers[path] = (Support.envelope(Support.appeal(publicResponse: "New")), 200)
         await model.loadDetail(id: item.id)
 
-        XCTAssertEqual(CannedFeedURLProtocol.capturedMethods, ["GET", "POST", "GET", "GET"])
+        XCTAssertEqual(CannedFeedURLProtocol.capturedMethods, ["GET", "POST", "GET", "GET", "GET"])
         XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.last?.query, "consistency=primary")
         XCTAssertEqual(model.drafts[item.id], "New")
         let current = try XCTUnwrap(model.appeals.first)
@@ -125,10 +132,17 @@ final class StaffApprovalConflictTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertNotNil(model.detailError)
         XCTAssertFalse(model.canApprove(item))
         await model.approve(item)
+        CannedFeedURLProtocol.handlers[path] = (
+            Support.envelope(Support.dispute(id: "dispute-other", publicResponse: "Wrong")), 200
+        )
+        await model.loadDetail(id: item.id)
+        XCTAssertEqual(model.detailError, .message(.nativeSwiftReviewDisputesGenericError))
+        XCTAssertFalse(model.canApprove(item))
+        await model.approve(item)
         CannedFeedURLProtocol.handlers[path] = (Support.envelope(Support.dispute(publicResponse: "New")), 200)
         await model.loadDetail(id: item.id)
 
-        XCTAssertEqual(CannedFeedURLProtocol.capturedMethods, ["GET", "POST", "GET", "GET"])
+        XCTAssertEqual(CannedFeedURLProtocol.capturedMethods, ["GET", "POST", "GET", "GET", "GET"])
         XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.last?.query, "consistency=primary")
         XCTAssertEqual(model.publicResponseDrafts[item.id], "New")
         let current = try XCTUnwrap(model.disputes.first)

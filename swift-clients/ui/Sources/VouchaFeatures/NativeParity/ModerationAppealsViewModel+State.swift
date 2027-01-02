@@ -46,6 +46,7 @@ extension ModerationAppealsViewModel {
     }
 
     func message(for error: Error) -> UiVerbatimText {
+        if error is StaffApprovalError { return .message(.nativeSwiftModerationAppealsGenericError) }
         if let error = error as? VouchaError {
             return error.errorDescription.map(UiVerbatimText.verbatim)
                 ?? .message(.nativeSwiftModerationAppealsGenericError)
