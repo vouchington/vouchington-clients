@@ -108,7 +108,8 @@ public sealed partial class ListsViewModelTests
           "b":{"id":"b","item_type":"post","entity_id":"p","list_id":"two","list_name":"Second","path":"/review/p","is_read":true},
           "unsafe":{"id":"unsafe","item_type":"post","entity_id":"p","list_id":"one","list_name":"First","path":"https://external.test"}},
         "posts":{"p":{"id":"p","title":"Hydrated","post_type":"review"}},"rss_feed_items":{},"bookmarks":{},
-        "posts_metrics":{"p":{"count":{"descendants":17,"children":3}}},
+        "posts_metrics":{"p":{"count":{"descendants":17,"children":3},
+          "count_capped":{"children":true,"descendants":false},"bookmarks_capped":{"follow":false,"save":false}}},
         "post_elections":{"p":{"id":"p","votes_count_up":12,"votes_count_down":4,"votes_score_net":8}},
         "election_votes":{"p":{"entity_id":"p","user_id":"reader","choice":"like"}},
         "page_info":{"has_next_page":false}}
@@ -124,6 +125,7 @@ public sealed partial class ListsViewModelTests
     Assert.All(feed.Rows, row =>
     {
       Assert.Equal(17, row.Comments);
+      Assert.False(row.CommentsCapped);
       Assert.Equal(12, row.Post?.VoteCountUp);
       Assert.Equal(4, row.Post?.VoteCountDown);
       Assert.Equal(ElectionVoteChoice.Like, row.Post?.CurrentVoteChoice);

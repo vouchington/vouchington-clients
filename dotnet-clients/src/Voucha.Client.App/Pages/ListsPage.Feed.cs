@@ -145,7 +145,12 @@ public partial class ListsPage
       line.Add(new Label { Text = value });
       details.Add(line);
     }
-    if (row.Comments is { } comments) AddMetric(UiMessageKey.NativeSwiftCommentThreadComments, UiCopy.FormatNumber(comments));
+    if (row.Comments is { } comments)
+    {
+      var count = UiCopy.CurrentLocalization.PostCount(comments, row.CommentsCapped, "comment");
+      if (row.CommentsCapped) details.Add(new Label { Text = count });
+      else AddMetric(UiMessageKey.NativeSwiftCommentThreadComments, count);
+    }
     if ((row.Post?.VoteCountUp ?? row.ArticleElection?.VotesCountUp) is { } up) AddMetric(UiMessageKey.NativeDotnetCsharpUp, UiCopy.FormatNumber(up));
     if ((row.Post?.VoteCountDown ?? row.ArticleElection?.VotesCountDown) is { } down) AddMetric(UiMessageKey.NativeDotnetCsharpDown, UiCopy.FormatNumber(down));
     if ((row.Post?.CurrentVoteChoice ?? row.ArticleChoice) is { } choice)
