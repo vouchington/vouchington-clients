@@ -23,9 +23,7 @@ extension PostsListView {
     private var filterPicker: some View {
         Picker(
             UiMessages.string(.nativeSwiftListsFilter, locale: nativeUiLocale),
-            selection: $viewModel.filter.recordingFilter(
-                .tab, feed: .posts, queue: filterQueue
-            ) { $0.rawValue }
+            selection: $viewModel.filter
         ) {
             ForEach(PostFilter.allCases) { filter in
                 Text(UiMessages.string(filter.titleKey, locale: nativeUiLocale)).tag(filter)

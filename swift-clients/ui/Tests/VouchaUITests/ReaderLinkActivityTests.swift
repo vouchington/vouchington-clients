@@ -19,8 +19,8 @@ final class ReaderLinkActivityTests: NativeRouteSurfaceViewModelTestCase {
         )
         let prefix = String(repeating: "x", count: 499) + "🚆"
         let value = prefix + "tail"
-        XCTAssertNil(ProductEvent(feed: .posts, filter: .tab, value: ""))
-        model.productQueue.enqueue(ProductEvent(feed: .posts, filter: .tab, value: value))
+        XCTAssertNil(ProductEvent(feed: .posts, filter: .feedType, value: ""))
+        model.productQueue.enqueue(ProductEvent(feed: .posts, filter: .feedType, value: value))
         await settleProductSignals(model)
         let body = try XCTUnwrap(CannedFeedURLProtocol.capturedRequests.first?.body)
         let events = try JSONDecoder().decode([String: [[String: String]]].self, from: Data(body.utf8))
