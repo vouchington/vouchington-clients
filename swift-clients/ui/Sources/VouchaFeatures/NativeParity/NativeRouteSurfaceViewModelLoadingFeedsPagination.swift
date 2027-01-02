@@ -20,7 +20,7 @@ extension NativeRouteSurfaceViewModel {
                 declaredLanguage: post.declaredLanguage,
                 detectedLanguage: post.linguaRsDetectedLanguage
             )
-            return forwardRow(
+            var resultRow = forwardRow(
                 id: result.id,
                 icon: postTypeIcon(for: post.postType),
                 title: title?.text ?? post.slug.map(rawText) ?? postTypeText(post.postType),
@@ -31,6 +31,8 @@ extension NativeRouteSurfaceViewModel {
                 staffProvenance: post.staffProvenance,
                 showsProofBadge: post.showsProofBadge
             )
+            resultRow.row.impressionItemId = post.id
+            return resultRow
         }
         return NativeForwardPage(rows: rows, pageInfo: response.pageInfo)
     }
@@ -70,7 +72,7 @@ extension NativeRouteSurfaceViewModel {
             guard let item = response.rssFeedItems[result.entityId ?? result.id] else { return nil }
             let title = item.title ?? item.data?.title ?? item.rssFeed?.title
                 ?? URL(string: item.url?.url ?? "")?.host
-            return forwardRow(
+            var resultRow = forwardRow(
                 id: result.id,
                 icon: itemIcon(for: item.mediaType),
                 title: title.map(rawText) ?? appText(.nativeSwiftRouteSurfaceRssItem),
@@ -79,6 +81,8 @@ extension NativeRouteSurfaceViewModel {
                     references: response.rssFeedItemHackerNewsReferences?[item.id]
                 )
             )
+            resultRow.row.impressionItemId = item.id
+            return resultRow
         }
         return NativeForwardPage(rows: rows, pageInfo: response.pageInfo)
     }

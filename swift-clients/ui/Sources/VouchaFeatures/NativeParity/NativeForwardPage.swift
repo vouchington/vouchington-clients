@@ -3,7 +3,7 @@ import VouchaModels
 
 struct NativeForwardRow: Identifiable {
     let id: String
-    let row: NativeRouteDestinationRow
+    var row: NativeRouteDestinationRow
 }
 
 struct NativeForwardPage {

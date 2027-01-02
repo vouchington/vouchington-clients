@@ -39,7 +39,7 @@ struct CommunityBrowseSurface: View {
 
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Spacing.sm) {
-                    ForEach(viewModel.rows) { row in
+                    ForEach(Array(viewModel.rows.enumerated()), id: \.element.id) { position, row in
                         HStack(alignment: .top, spacing: Spacing.sm) {
                             CommunityPlacementAvatar(
                                 placement: row.profileImagePlacement,
@@ -56,6 +56,7 @@ struct CommunityBrowseSurface: View {
                                 PersonalCommunityBanButton(onNavigate: onNavigate)
                             }
                         }
+                        .readerItem(row.id, position: position)
                     }
 
                     HybridPaginationControl(
@@ -68,6 +69,8 @@ struct CommunityBrowseSurface: View {
                 }
             }
         }
+        .trackingImpressions(.communities, query: [viewModel.sort.rawValue, viewModel.submittedQuery])
+        .readerActivity(client: isSignedIn ? viewModel.client : nil)
         .task(id: isStaffViewer) { await viewModel.load() }
     }
 }

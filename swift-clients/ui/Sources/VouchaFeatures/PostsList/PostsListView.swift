@@ -67,6 +67,10 @@ public struct PostsListView: View {
             }
         }
         .navigationTitle(UiMessages.string(titleKey, locale: nativeUiLocale))
+        .trackingImpressions(viewModel.isFeed ? .feedPosts : .posts, query: [
+            currentUserId, viewModel.feedType, viewModel.filter.rawValue, viewModel.timeRange?.rawValue,
+            String(viewModel.hasHackerNewsReferences)
+        ])
         .environment(\.readerQueue, filterQueue)
         .task { await viewModel.refreshHackerNewsReferencesVisibility() }
         .task(id: Self.reloadIdentity(accountId: currentUserId, isStaffViewer: isStaffViewer)) {
@@ -83,7 +87,7 @@ public struct PostsListView: View {
         List {
             postFilters
                 .listRowSeparator(.hidden)
-            ForEach(viewModel.pagination.items) { delivery in
+            ForEach(Array(viewModel.pagination.items.enumerated()), id: \.element.id) { position, delivery in
                 let post = delivery.post
                 if let share = delivery.share {
                     FeedShareByline(
@@ -118,6 +122,7 @@ public struct PostsListView: View {
                     isStaffViewer: isStaffViewer,
                     onViewAppeals: onNavigate.map { navigate in { navigate("/my/appeals") } }
                 )
+                .readerItem(post.id, position: position)
                 if let onNavigate {
                     ExperienceSeriesLatestLinks(
                         post: post, viewerId: currentUserId, isStaffViewer: isStaffViewer, onNavigate: onNavigate
@@ -150,6 +155,7 @@ public struct PostsListView: View {
             }
             .listRowSeparator(.hidden)
         }
+        .readerViewport()
         .listStyle(.plain)
     }
 

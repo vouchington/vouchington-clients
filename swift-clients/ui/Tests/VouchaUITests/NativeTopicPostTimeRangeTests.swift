@@ -20,6 +20,7 @@ final class NativeTopicPostTimeRangeTests: NativeRouteSurfaceViewModelTestCase {
             """.utf8), 200)
             let browse = try NativeRouteSurfaceViewModel(entry: entry(for: .topicsBrowse), client: client)
             await browse.load()
+            XCTAssertEqual(browse.rows.first?.impressionItemId, "loaded-id")
             var selected: NativeRouteMatch?
             let rows = NativeRowsSurface(
                 rows: browse.rows, state: browse.state, retry: nil,
@@ -34,6 +35,8 @@ final class NativeTopicPostTimeRangeTests: NativeRouteSurfaceViewModelTestCase {
             for route in [match, external.match] {
                 let model = NativeRouteSurfaceViewModel(entry: external.entry, client: client, routeMatch: route)
                 await model.load()
+                let id = try XCTUnwrap(model.topicDetailId)
+                XCTAssertEqual(model.readingList, .topicPosts(id))
             }
             let urls = CannedFeedURLProtocol.capturedURLs.dropFirst(offset)
             XCTAssertEqual(urls.map(\.path), ["/api/v1/posts", "/api/v1/topics/swift", "/api/v1/posts"])

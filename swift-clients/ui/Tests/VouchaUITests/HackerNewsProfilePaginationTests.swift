@@ -23,6 +23,8 @@ final class HackerNewsProfilePaginationTests: NativeRouteSurfaceViewModelTestCas
         let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: "/user/alice/posts"))
         let model = try NativeRouteSurfaceViewModel(entry: route.entry, client: makeClient(), routeMatch: route.match)
         await model.load()
+        let id = try XCTUnwrap(model.userProfile.header?.user.id)
+        XCTAssertEqual(model.readingList, .profilePosts(id))
         return model
     }
 

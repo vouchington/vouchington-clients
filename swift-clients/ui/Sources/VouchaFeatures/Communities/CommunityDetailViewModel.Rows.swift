@@ -4,6 +4,15 @@ import VouchaLocalization
 import VouchaModels
 
 extension CommunityDetailViewModel {
+    var impressionList: ProductEvent.ReadingList? {
+        guard let id = communityDetail?.community.id else { return nil }
+        switch loadedContentTab {
+        case .posts: return .communityPosts(id)
+        case .news: return .communityNews(id)
+        default: return nil
+        }
+    }
+
     func loadRows(
         client: APIClient,
         after: String?,

@@ -19,6 +19,12 @@ public struct ProductEvent: Encodable, Sendable {
     private let groupMemberId: String?
 
     private var method: String?
+    private var listKind: String?
+    private var listId: String?
+    private var itemKind: String?
+    private var itemId: String?
+    private var position: Int?
+
     private var searchKind: Feed?
     private var filterName: Filter?
     private var filterValue: String?
@@ -33,6 +39,22 @@ public struct ProductEvent: Encodable, Sendable {
         case hackerNews = "hacker_news"
         case timeRange = "time_range"
         case tab, provider, mapping
+    }
+
+    public init?(impression list: ReadingList, itemId: String, position: Int) {
+        guard position >= 0, UUID(uuidString: itemId) != nil else { return nil }
+        if let id = list.id, UUID(uuidString: id) == nil { return nil }
+        type = "impression"
+        listKind = list.kind
+        listId = list.id
+        itemKind = list.itemKind
+        self.itemId = itemId
+        self.position = position
+        pageKind = nil
+        pageId = nil
+        targetKind = nil
+        targetId = nil
+        groupMemberId = nil
     }
 
     public init?(feed: Feed, filter: Filter, value: String) {

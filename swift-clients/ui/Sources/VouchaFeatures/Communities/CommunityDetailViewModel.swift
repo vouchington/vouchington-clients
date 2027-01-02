@@ -8,9 +8,11 @@ import VouchaModels
 @Observable
 @MainActor
 final class CommunityDetailViewModel {
+    var loadedContentTab: CommunitySurfaceTab?
     var selectedTab: CommunitySurfaceTab {
         didSet {
             guard selectedTab != oldValue else { return }
+            loadedContentTab = nil
             dismissInviteCode()
             communityLoadRevision += 1
             rowPagination.invalidateRequestsPreservingPage()

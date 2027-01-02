@@ -68,6 +68,8 @@ struct NativeListSurface: View {
                     navigateToTopicPosts: navigateToTopicPosts,
                     isStaffViewer: viewModel.isStaffViewer
                 )
+                .trackingImpressions(viewModel.readingList, query: viewModel.readingQuery)
+                .environment(\.readerQueue, viewModel.productQueue)
                 if viewModel.pendingLandingAnalytics?.gaveUp == true {
                     landingAnalyticsRetryButton
                 }

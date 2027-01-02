@@ -26,6 +26,9 @@ struct NativeTopicExperiencesSurface: View {
             }
             list
         }
+        .trackingImpressions(viewModel.topicId.map(ProductEvent.ReadingList.topicPosts), query: [
+            viewModel.timeRange.rawValue, String(viewModel.hot), viewModel.search
+        ])
         .task(id: topic) { await viewModel.show(topic: topic) }
     }
 
@@ -67,7 +70,10 @@ struct NativeTopicExperiencesSurface: View {
             } else {
                 TopicExperienceTimelineView(timeline: .init(rows: pagination.items), open: open)
                 LazyVStack(alignment: .leading, spacing: Spacing.sm) {
-                    ForEach(pagination.items) { TopicExperienceRowView(row: $0, open: open) }
+                    ForEach(Array(pagination.items.enumerated()), id: \.element.id) { position, row in
+                        TopicExperienceRowView(row: row, open: open)
+                            .readerItem(row.id, position: position)
+                    }
                 }
             }
             HybridPaginationControl(

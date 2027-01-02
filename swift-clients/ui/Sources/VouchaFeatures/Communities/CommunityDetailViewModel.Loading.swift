@@ -102,6 +102,7 @@ private extension CommunityDetailViewModel {
         rows: [NativeRouteDestinationRow]
     ) {
         if !hasApplicationDraft { applicationRecipientID = detail.community.id }
+        loadedContentTab = selectedTab
         summary = CommunityWorkspaceSummary(
             title: .verbatim(detail.community.name),
             detail: .verbatim(detail.community.markdown ?? detail.community.slug),
