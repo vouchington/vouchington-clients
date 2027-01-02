@@ -55,8 +55,14 @@ UUID for the idempotency key, the intent id, and `app_account_token`. The client
 idempotency key. It copies `app_account_token` from the launch payload after the response.
 
 The secure outbox holds unsent evidence in the Keychain, the Android encrypted store, or MAUI
-`SecureStorage`. It is removed after `202` or replay `200`. Evidence, purchase tokens, and Store ID
-keys are not written to logs or ordinary preferences.
+`SecureStorage`. After `202` or a replay `200`, the client removes the request and remembers its
+accepted key. A new signature for the same Apple transaction and intent gets its own key even
+when the earlier submission is still pending. An interrupted submission keeps its original key.
+
+There is one exception for a refused Apple submission with a purchase intent. If the server returns
+`422 INVALID_INPUT`, Swift checks the current session and removes that request from the account’s
+outbox. It reports the failure without recording acceptance or finishing the StoreKit transaction.
+Evidence, purchase tokens and Store ID keys stay out of logs and ordinary preferences.
 
 A launch whose `kind` is `stripe_checkout` is not opened. Native clients do not post `provider:
 stripe`. A `409` whose destination is `billing_portal` shows `eligible_at` and does not start a

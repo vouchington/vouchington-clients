@@ -16,16 +16,17 @@ that source becomes effective. The client does not promote `is_effective: false`
 
 ## Pending, interrupted, and offline recovery
 
-| Situation                                                      | Client behavior                                                                                                                                            |
-| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Store approval pending (Ask to Buy, unexpected Play `PENDING`) | Show pending. Submit the pending Play token, using the nested token for `PendingPurchaseUpdate`. Submit Apple evidence only after a transaction exists.    |
-| Store UI cancelled                                             | Clear the in-flight sheet. Keep the last `memberships/me`.                                                                                                 |
-| Network or store outage before payment                         | Keep the purchase-intent idempotency key and retry the launch.                                                                                             |
-| Evidence not accepted                                          | Keep the secure outbox and retry the same verification idempotency key.                                                                                    |
-| App relaunch or new device                                     | Walk unfinished Apple transactions, current entitlements, Play purchases, and the Microsoft collection. Submit missing evidence. Refresh `memberships/me`. |
-| Backend delay                                                  | Show the verification `pending` state; keep the default backoff.                                                                                           |
-| Refund, revocation, or renewal                                 | Submit the new observation. Render the next `memberships/me` source status.                                                                                |
-| Expired Microsoft keys                                         | Mint a new pair and submit a new verification.                                                                                                             |
+| Situation                                                      | Client behavior                                                                                                                                         |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Store approval pending (Ask to Buy, unexpected Play `PENDING`) | Show pending. Submit the pending Play token, using the nested token for `PendingPurchaseUpdate`. Submit Apple evidence only after a transaction exists. |
+| Store UI cancelled                                             | Clear the in-flight sheet. Keep the last `memberships/me`.                                                                                              |
+| Network or store outage before payment                         | Keep the purchase-intent idempotency key and retry the launch.                                                                                          |
+| Apple intent refused with `422 INVALID_INPUT`                  | Remove that request from the current account’s outbox. Report failure and leave the StoreKit transaction unfinished.                                    |
+| Other submission failure                                       | Keep the secure outbox entry and retry with its original verification key.                                                                              |
+| App relaunch or new device                                     | Refresh `memberships/me`. Apple and Play recovery require an explicit Restore action and test products. Check the Microsoft collection on Windows.      |
+| Backend delay                                                  | Show the verification `pending` state; keep the default backoff.                                                                                        |
+| Refund, revocation, or renewal                                 | Submit the new observation. Render the next `memberships/me` source status.                                                                             |
+| Expired Microsoft keys                                         | Mint a new pair and submit a new verification.                                                                                                          |
 
 The last successful `memberships/me` may stay on screen during an outage, labeled as the last
 confirmed server snapshot. It is not a newly granted plan.
