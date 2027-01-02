@@ -11,6 +11,16 @@ public interface IMicrosoftStoreKeyProvider
   Task<string> GetCustomerPurchaseIdAsync(string ticket, string publisherUserId, CancellationToken cancellationToken);
 }
 
+/// <summary>The replacement service tickets also expired before both Store calls could start.</summary>
+public sealed class MicrosoftServiceTicketsExpiredException : Exception
+{
+  public MicrosoftServiceTicketsExpiredException() : base("Microsoft Store service tickets expired.") { }
+
+  public MicrosoftServiceTicketsExpiredException(string message) : base(message) { }
+
+  public MicrosoftServiceTicketsExpiredException(string message, Exception innerException) : base(message, innerException) { }
+}
+
 public sealed partial class ApiMembershipPurchaseTransport
 {
   private sealed class TicketEnvelope
@@ -28,6 +38,20 @@ public sealed partial class ApiMembershipPurchaseTransport
 
   /// <summary>Mint evidence for a catalog-validated Windows launch using the account lifetime token.</summary>
   public async Task<JsonElement> CreateMicrosoftEvidenceAsync(
+      JsonElement launch, IMicrosoftStoreKeyProvider store, TimeProvider clock, CancellationToken accountLifetime)
+  {
+    try
+    {
+      return await ExchangeTicketPairAsync(launch, store, clock, accountLifetime).ConfigureAwait(false);
+    }
+    catch (MicrosoftServiceTicketsExpiredException)
+    {
+      // Refresh once. Keys from different ticket pairs must never be combined.
+      return await ExchangeTicketPairAsync(launch, store, clock, accountLifetime).ConfigureAwait(false);
+    }
+  }
+
+  private async Task<JsonElement> ExchangeTicketPairAsync(
       JsonElement launch, IMicrosoftStoreKeyProvider store, TimeProvider clock, CancellationToken accountLifetime)
   {
     ArgumentNullException.ThrowIfNull(store);
@@ -64,7 +88,7 @@ public sealed partial class ApiMembershipPurchaseTransport
     async Task<string> ExchangeAsync(string ticket, Func<string, string, CancellationToken, Task<string>> exchange)
     {
       accountLifetime.ThrowIfCancellationRequested();
-      if (clock.GetUtcNow() >= tickets.ExpiresAt) throw InvalidResponse(response);
+      if (clock.GetUtcNow() >= tickets.ExpiresAt) throw new MicrosoftServiceTicketsExpiredException();
       string key;
       try
       {
