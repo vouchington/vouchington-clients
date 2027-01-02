@@ -129,17 +129,6 @@ public sealed record PostHashtag(
     [property: JsonPropertyName("display_token")] string DisplayToken,
     [property: JsonPropertyName("topic_id")] string? TopicId);
 
-public sealed record PostMetricCounts(
-    [property: JsonPropertyName("descendants")] int Descendants,
-    [property: JsonPropertyName("children")] int Children = 0);
-
-public sealed record PostMetrics(
-    [property: JsonPropertyName("__entity_type")] string? EntityType = null,
-    [property: JsonPropertyName("id")] string? Id = null,
-    [property: JsonPropertyName("count")] PostMetricCounts Count = null!,
-    [property: JsonPropertyName("updated_at")] DateTimeOffset? UpdatedAt = null,
-    [property: JsonPropertyName("bookmarks")] IReadOnlyDictionary<string, int>? Bookmarks = null);
-
 public sealed record PostsFeedResponse(
     [property: JsonPropertyName("results")] IReadOnlyList<EntityReference> Results,
     [property: JsonPropertyName("page_info")] PageInfo PageInfo,

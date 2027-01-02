@@ -435,7 +435,8 @@ final class NativeCommentThreadViewModelTests: XCTestCase {
             "can_lock": true
           },
           "html": "<p>Root body</p>",
-          "post_metrics": { "count": { "descendants": 2, "children": 1 } },
+          "post_metrics": { "count": { "descendants": 2, "children": 1 },
+            "count_capped":{"children":false,"descendants":false},"bookmarks_capped":{"follow":false,"save":false} },
           "post_election": { "votes_score_net": 0, "votes_count_up": 0, "votes_count_down": 0 },
           "election_vote": null,
           "bookmarks": { "root-1": { "save": false } }
@@ -536,8 +537,10 @@ final class NativeCommentThreadViewModelTests: XCTestCase {
             }
           },
           "posts_metrics": {
-            "comment-a": { "count": { "descendants": 1, "children": 1 } },
-            "comment-b": { "count": { "descendants": 0, "children": 0 } }
+            "comment-a": { "count": { "descendants": 1, "children": 1 },
+            "count_capped":{"children":false,"descendants":false},"bookmarks_capped":{"follow":false,"save":false} },
+            "comment-b": { "count": { "descendants": 0, "children": 0 },
+            "count_capped":{"children":false,"descendants":false},"bookmarks_capped":{"follow":false,"save":false} }
           },
           "post_elections": {
             "comment-a": { "votes_score_net": 3, "votes_count_up": 3, "votes_count_down": 0 },
@@ -614,7 +617,8 @@ final class NativeCommentThreadViewModelTests: XCTestCase {
             }
           },
           "posts_metrics": {
-            "comment-a": { "count": { "descendants": 1, "children": 1 } }
+            "comment-a": { "count": { "descendants": 1, "children": 1 },
+            "count_capped":{"children":false,"descendants":false},"bookmarks_capped":{"follow":false,"save":false} }
           },
           "markdown_to_html": {
             "comment-a": "<p>First reply</p>"

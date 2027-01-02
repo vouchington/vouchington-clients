@@ -10,6 +10,7 @@ struct CommentThreadPlaceholderHeader: View {
     let isRoot: Bool
     let isCollapsed: Bool
     let directReplyCount: Int?
+    var directReplyCountCapped = false
     let collapseIsLoading: Bool
     let onToggleCollapse: () -> Void
 
@@ -27,12 +28,24 @@ struct CommentThreadPlaceholderHeader: View {
                     : .nativeSwiftPresentationValuesDeleted,
                 locale: nativeUiLocale
             ))
-            if isCollapsed, let directReplyCount {
-                Text(UiMessages.number(directReplyCount, locale: nativeUiLocale))
-                    .accessibilityIdentifier("comment-direct-reply-count")
-            }
+            CollapsedReplyCount(isCollapsed: isCollapsed, count: directReplyCount, capped: directReplyCountCapped)
         }
         .accessibilityIdentifier("comment-placeholder")
     }
 
+}
+
+struct CollapsedReplyCount: View {
+    @Environment(\.locale)
+    private var locale
+    let isCollapsed: Bool
+    let count: Int?
+    let capped: Bool
+
+    var body: some View {
+        if isCollapsed, let count {
+            Text(verbatim: UiMessages.postCount(count, capped: capped, unit: "reply", locale: locale))
+                .accessibilityIdentifier("comment-direct-reply-count")
+        }
+    }
 }

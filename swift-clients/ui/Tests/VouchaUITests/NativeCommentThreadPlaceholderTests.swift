@@ -67,24 +67,38 @@ final class NativeCommentThreadPlaceholderTests: XCTestCase {
         for state in [nil, "deleted", "unmoderated"] as [String?] {
             let post = try placeholder(state)
             let model = NativeCommentThreadNode(post: post)
-            let metrics = try JSONDecoder.vouchaFixtureDecoder.decode(
-                PostMetrics.self,
-                from: Data(#"{"count":{"children":42,"descendants":84}}"#.utf8)
+            let detail = try JSONDecoder.vouchaFixtureDecoder.decode(
+                PostEnvelope.self, from: ApiFixtureLoader.data("native.comments.post-detail.capped-metrics")
             )
-            let view = NativeCommentThreadNodeView(
-                node: model, rootPostId: "root", rootPostType: "discussion", depth: 0,
-                collapsedIds: [post.id], isSignedIn: true, canCreateVote: true,
-                showSignIn: {}, currentUserId: "staff", hideDownCount: false,
-                inFlightVotePostIds: [], bookmarksByPostId: [:], postEmbedsByPostId: [:],
-                voteChoiceByPostId: [:], postMetricsById: [post.id: metrics],
-                onToggleCollapse: { _ in }, onVote: { _, _ in }, onReply: { _ in },
-                onQuote: { _ in }, onSave: { _ in }, onReport: { _ in }, onEdit: { _ in },
-                onDelete: { _ in }, onLock: { _ in }
+            let metrics = try XCTUnwrap(detail.postMetrics)
+            XCTAssertTrue(metrics.bookmarksCapped.follow)
+            XCTAssertTrue(metrics.bookmarksCapped.save)
+            XCTAssertTrue(metrics.countCapped.descendants)
+            XCTAssertTrue(metrics.countCapped.children)
+            try assertCollapsedCount(post, model, metrics, expected: "1K+ replies")
+            let exact = try JSONDecoder.vouchaFixtureDecoder.decode(
+                PostEnvelope.self, from: ApiFixtureLoader.data("native.comments.post-detail.default")
             )
-            XCTAssertNoThrow(try view.inspect().find(text: "42"))
-            XCTAssertThrowsError(try view.inspect().find(text: "84"))
-            XCTAssertThrowsError(try view.inspect().find(text: "Secret body"))
+            try assertCollapsedCount(post, model, XCTUnwrap(exact.postMetrics), expected: "2")
         }
+    }
+
+    private func assertCollapsedCount(
+        _ post: Post, _ model: NativeCommentThreadNode, _ metrics: PostMetrics, expected: String
+    ) throws {
+        let view = NativeCommentThreadNodeView(
+            node: model, rootPostId: "root", rootPostType: "discussion", depth: 0,
+            collapsedIds: [post.id], isSignedIn: true, canCreateVote: true,
+            showSignIn: {}, currentUserId: "staff", hideDownCount: false,
+            inFlightVotePostIds: [], bookmarksByPostId: [:], postEmbedsByPostId: [:],
+            voteChoiceByPostId: [:], postMetricsById: [post.id: metrics],
+            onToggleCollapse: { _ in }, onVote: { _, _ in }, onReply: { _ in },
+            onQuote: { _ in }, onSave: { _ in }, onReport: { _ in }, onEdit: { _ in },
+            onDelete: { _ in }, onLock: { _ in }
+        )
+        XCTAssertNoThrow(try view.inspect().find(text: expected))
+        XCTAssertThrowsError(try view.inspect().find(text: "1,000"))
+        XCTAssertThrowsError(try view.inspect().find(text: "Secret body"))
     }
 
     func testPlaceholderDescendantKeepsItsVisibleRepliesInTree() throws {

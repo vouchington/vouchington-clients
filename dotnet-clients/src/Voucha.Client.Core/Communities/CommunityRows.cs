@@ -51,6 +51,7 @@ public sealed record CommunityPostRow(
     bool HasAuthoredTitle = false,
     StaffContentProvenance? StaffProvenance = null)
 {
+  public bool ReplyCountCapped { get; init; }
   private IReadOnlyList<ExperienceSeriesMember>? SeriesPreview { get; init; }
 
   public IReadOnlyList<ExperienceSeriesLinkRow> SeriesLatest =>
@@ -95,6 +96,7 @@ public sealed record CommunityPostRow(
         HasAuthoredTitle: TrimmedText.NonEmpty(post.Title) is not null,
         StaffProvenance: post.StaffProvenance)
     {
+      ReplyCountCapped = metrics?.CountCapped.Descendants == true,
       ProofVerified = post is { ProofVerified: true, DeletedAt: null, PlaceholderState: null, ClearanceStatus: not "rejected" },
       SeriesPreview = post is { DeletedAt: null, PlaceholderState: null, ClearanceStatus: not "rejected" }
           ? post.ExperienceSeriesPreview

@@ -171,13 +171,14 @@ public sealed record PostDetailPageRow(
   public bool IsPlaceholder => CommentPlaceholder.IsPlaceholder(Post);
   public bool ShowAuthor => !IsPlaceholder;
   public bool ShowActions => !IsPlaceholder && !IsCollapsed;
+  public bool DirectReplyCountCapped { get; init; }
   public int DirectReplyCount { get; init; }
   public bool CanToggleCollapse { get; init; } = true;
   public bool HasMoreSubtree { get; init; }
   public bool HasSubtreeError { get; init; }
   public bool CanSharePermalink { get; init; } = true;
   public bool ShowCollapsedReplyCount => IsCollapsed;
-  public string CollapsedReplyCountText => Localization.FormatNumber(DirectReplyCount);
+  public string CollapsedReplyCountText => Localization.PostCount(DirectReplyCount, DirectReplyCountCapped, "reply");
   public string SubtreePaginationLabel => Localization.Localize(HasSubtreeError
       ? UiMessageKey.NativeCommonRetry
       : UiMessageKey.NativeSwiftCommonLoadMore);

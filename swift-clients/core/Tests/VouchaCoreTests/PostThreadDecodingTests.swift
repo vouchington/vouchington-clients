@@ -9,6 +9,15 @@ final class PostThreadDecodingTests: XCTestCase {
     private let commentB = "70000000-0000-7000-8000-000000005402"
     private let commentC = "70000000-0000-7000-8000-000000005403"
 
+    func testCappedPostMetrics() throws {
+        let detail = try decoder.decode(PostEnvelope.self, from: fixture("native.comments.post-detail.capped-metrics"))
+        let metrics = try XCTUnwrap(detail.postMetrics)
+        XCTAssertTrue(metrics.countCapped.children)
+        XCTAssertTrue(metrics.countCapped.descendants)
+        XCTAssertTrue(metrics.bookmarksCapped.follow)
+        XCTAssertTrue(metrics.bookmarksCapped.save)
+    }
+
     func testDecodesNativeCommentThreadFixtures() throws {
         let detail = try decoder.decode(PostEnvelope.self, from: fixture("native.comments.post-detail.default"))
         XCTAssertEqual(detail.post.id, rootId)

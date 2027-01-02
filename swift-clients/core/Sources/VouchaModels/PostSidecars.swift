@@ -6,11 +6,23 @@ public struct PostMetrics: Codable, Sendable {
     public let updatedAt: Date?
     public let bookmarks: [String: Int]?
     public let count: PostMetricCounts
+    public let countCapped: PostCountCaps
+    public let bookmarksCapped: PostBookmarkCaps
 
     private enum CodingKeys: String, CodingKey {
         case entityType = "__entityType"
-        case id, updatedAt, bookmarks, count
+        case id, updatedAt, bookmarks, count, countCapped, bookmarksCapped
     }
+}
+
+public struct PostCountCaps: Codable, Sendable {
+    public let descendants: Bool
+    public let children: Bool
+}
+
+public struct PostBookmarkCaps: Codable, Sendable {
+    public let follow: Bool
+    public let save: Bool
 }
 
 public struct PostMetricCounts: Codable, Sendable {

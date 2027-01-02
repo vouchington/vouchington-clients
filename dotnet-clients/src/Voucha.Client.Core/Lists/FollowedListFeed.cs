@@ -11,7 +11,7 @@ namespace Voucha.Client.Core.Lists;
 
 public sealed record FollowedFeedRow(
     string Id, string ListId, UiText ListName, UiText Title, Uri Target, string EntityId, bool IsPost, bool InitiallyRead,
-    string? Html, string? Summary, PostRow? Post, int? Comments,
+    string? Html, string? Summary, PostRow? Post, int? Comments, bool CommentsCapped,
     RssFeedItemElection? ArticleElection, ElectionVoteChoice? ArticleChoice);
 
 public sealed class FollowedListFeed
@@ -101,14 +101,14 @@ public sealed class FollowedListFeed
       string? html;
       string? summary;
       PostRow? card = null;
-      int? comments = null;
+      PostMetrics? metrics = null;
       if (isPost)
       {
         if (page.Posts.GetValueOrDefault(key) is not { DeletedAt: null } post || post.Id != key
             || !MatchesPost(post, entry.Path)) continue;
         card = PostRows.From(post, page.PostElections, page.ElectionVotes, page.Bookmarks);
         if (!card.ShowBodyContent) continue;
-        comments = page.PostsMetrics?.GetValueOrDefault(key)?.Count?.Descendants;
+        metrics = page.PostsMetrics?.GetValueOrDefault(key);
         (title, html, summary) = (post.Title, card.BodyHtml, card.Body);
       }
       else
@@ -122,7 +122,8 @@ public sealed class FollowedListFeed
           string.IsNullOrWhiteSpace(title) ? UiText.Localized(UiMessageKey.NativeSwiftModerationReportsReviewQueueUntitledPost)
               : UiText.UserContent(title),
           target.Uri, entry.EntityId, isPost, page.Bookmarks?.GetValueOrDefault(entry.EntityId)?.Read ?? entry.IsRead,
-          html, summary, card, comments, isPost ? null : page.RssFeedItemElections?.GetValueOrDefault(key),
+          html, summary, card, metrics?.Count?.Descendants, metrics?.CountCapped.Descendants == true,
+          isPost ? null : page.RssFeedItemElections?.GetValueOrDefault(key),
           isPost ? null : page.ElectionVotes?.GetValueOrDefault(key)?.Choice);
     }
   }
