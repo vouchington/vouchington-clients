@@ -35,6 +35,7 @@ struct CommunitySlotSheet: View {
                     if let readNotice = model.readNotice {
                         Text(UiMessages.string(readNotice, locale: locale))
                     }
+                    if model.evalsEnabled { PersonalEvalControl(client: model.client, slug: model.slug) }
                     if let slot = model.slot { controls(slot) }
                     Button(UiMessages.string(.moderationPenaltyReviewsRefresh, locale: locale)) {
                         Task { await model.refresh() }

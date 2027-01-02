@@ -11,6 +11,7 @@ public sealed record ClassifierSlotDecision(ClassifierSlotChange Change, Communi
 public sealed partial class CommunityDetailViewModel
 {
   private int classifierSlotRevision;
+  public string? PersonalEvalCommunity { get; private set; }
   public CommunityClassifierSlot? ClassifierSlot { get; private set; }
   public ClassifierSlotDecision? SlotConfirmation { get; private set; }
   public UiMessageKey? ClassifierSlotNotice { get; private set; }
@@ -24,8 +25,9 @@ public sealed partial class CommunityDetailViewModel
 
   public void DismissClassifierSlot()
   {
-    if (ClassifierSlot is null && ClassifierSlotNotice is null && !IsClassifierSlotBusy) return;
+    if (PersonalEvalCommunity is null && ClassifierSlot is null && ClassifierSlotNotice is null && !IsClassifierSlotBusy) return;
     classifierSlotRevision++;
+    PersonalEvalCommunity = null;
     ClassifierSlot = null;
     SlotConfirmation = null;
     ClassifierSlotNotice = null;
@@ -79,6 +81,7 @@ public sealed partial class CommunityDetailViewModel
         community, context, owner, CommunityDetailSurfaceSection.AgentPrompts, session);
     var previousOutcome = ClassifierSlot is null ? ClassifierSlotNotice : null;
     IsClassifierSlotBusy = true;
+    PersonalEvalCommunity = null;
     ClassifierSlot = null;
     SlotConfirmation = null;
     ClassifierSlotNotice = null;
@@ -112,6 +115,7 @@ public sealed partial class CommunityDetailViewModel
       if (!Current()) return;
       var result = await service.FetchClassifierSlotAsync(community, token).ConfigureAwait(true);
       if (!Current()) return;
+      if (CanModerateCommunity && !IsArchived && result.PersonalEvalsEnabled == true) PersonalEvalCommunity = community;
       if (CanModerateCommunity && !IsArchived && result.ClassifierSlot is { MoveSources: not null } slot)
       {
         ClassifierSlot = slot;
