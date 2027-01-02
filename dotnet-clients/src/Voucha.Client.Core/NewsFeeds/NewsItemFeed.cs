@@ -11,8 +11,13 @@ public sealed record NewsItemFeed(string FeedType, UiMessageKey LabelKey)
 
   public static NewsItemFeed People { get; } = new("follow_users", UiMessageKey.ExtractedLibFeedRouteConfigDataPeople7db20897);
 
+  public static NewsItemFeed Communities { get; } = new("follow_communities", UiMessageKey.NativeDotnetCsharpCommunitiesCommunities);
+
   /// <summary>The switcher's options, in the web's order.</summary>
-  public static IReadOnlyList<NewsItemFeed> All { get; } = [Following, Topics, People];
+  private static readonly NewsItemFeed[] Media = [Following, Topics, People];
+  private static readonly NewsItemFeed[] News = [.. Media, Communities];
+
+  public static IReadOnlyList<NewsItemFeed> For(NewsFeedKind kind) => kind == NewsFeedKind.News ? News : Media;
 }
 
 public static class NewsItemFeedExtensions
@@ -23,6 +28,7 @@ public static class NewsItemFeedExtensions
       {
         NewsFeedScope.YourFeed or NewsFeedScope.YourPodcasts or NewsFeedScope.YourVideos => NewsItemFeed.Following,
         NewsFeedScope.TopicsFeed or NewsFeedScope.TopicsPodcasts or NewsFeedScope.TopicsVideos => NewsItemFeed.Topics,
+        NewsFeedScope.CommunitiesFeed => NewsItemFeed.Communities,
         NewsFeedScope.PeopleFeed or NewsFeedScope.PeoplePodcasts or NewsFeedScope.PeopleVideos => NewsItemFeed.People,
         _ => null,
       };
@@ -30,6 +36,8 @@ public static class NewsItemFeedExtensions
   public static NewsFeedScope GetItemFeedScope(this NewsFeedKind kind, NewsItemFeed feed)
   {
     if (feed == NewsItemFeed.Following) return kind.GetAuthenticatedScope();
+    if (feed == NewsItemFeed.Communities)
+      return kind == NewsFeedKind.News ? NewsFeedScope.CommunitiesFeed : throw new ArgumentOutOfRangeException(nameof(feed));
     var people = feed == NewsItemFeed.People;
     return kind switch
     {

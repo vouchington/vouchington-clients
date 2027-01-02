@@ -13,7 +13,7 @@ public static partial class NativeRouteCatalog
         "Feed news",
         NativeRouteDestinationId.FeedNews,
         "/feed/news",
-        ["/feed/news", "/news", "/feed/news/friends", "/feed/news/sources", "/feed/news/topics"]),
+        ["/feed/news", "/news", "/feed/news/communities", "/feed/news/friends", "/feed/news/sources", "/feed/news/topics"]),
     Included(
         "Feed podcasts",
         NativeRouteDestinationId.FeedPodcasts,

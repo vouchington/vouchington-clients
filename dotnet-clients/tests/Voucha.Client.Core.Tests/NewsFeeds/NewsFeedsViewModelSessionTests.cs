@@ -15,6 +15,7 @@ public sealed class NewsFeedsViewModelSessionTests
   [InlineData(NewsFeedScope.YourVideos, NewsFeedScope.AllVideos)]
   [InlineData(NewsFeedScope.YourVideoSources, NewsFeedScope.AllVideoSources)]
   [InlineData(NewsFeedScope.PeopleFeed, NewsFeedScope.AllNews)]
+  [InlineData(NewsFeedScope.CommunitiesFeed, NewsFeedScope.AllNews)]
   [InlineData(NewsFeedScope.TopicsPodcasts, NewsFeedScope.AllPodcasts)]
   [InlineData(NewsFeedScope.PeopleVideos, NewsFeedScope.AllVideos)]
   public async Task ReloadAfterSessionChangedAsyncSwitchesSignedOutScopes(

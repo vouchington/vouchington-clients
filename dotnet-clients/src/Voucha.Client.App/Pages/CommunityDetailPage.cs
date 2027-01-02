@@ -24,6 +24,7 @@ public sealed partial class CommunityDetailPage : ContentPage
   private readonly Label errorLabel = new() { TextColor = Colors.Red };
   private readonly Button loadButton = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.NativeDotnetCsharpLoad);
   private readonly Button bansButton = CommunityBanLink.Create();
+  private readonly Button newsButton = new() { AutomationId = "community-news-action" };
   private readonly Button joinButton = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.NativeDotnetCsharpCommunitiesJoin);
   private readonly Button leaveButton = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.NativeDotnetCsharpCommunitiesLeave);
   private readonly Button archiveButton = UiCopy.Bind(new Button(), Button.TextProperty, UiMessageKey.NativeDotnetCsharpCommunitiesArchive);
@@ -44,13 +45,12 @@ public sealed partial class CommunityDetailPage : ContentPage
     BindingContext = viewModel;
     SetDynamicResource(TitleProperty, UiMessageKey.NativeDotnetCsharpCommunitiesCommunities.Value);
     viewModel.PropertyChanged += OnViewModelPropertyChanged;
-
     loadButton.Clicked += async (_, _) => await LoadCurrentSlugAsync().ConfigureAwait(true);
+    newsButton.Clicked += async (_, _) => await MutateAsync(viewModel.ToggleNewsAsync).ConfigureAwait(true);
     joinButton.Clicked += async (_, _) => await MutateAsync(viewModel.JoinAsync).ConfigureAwait(true);
     leaveButton.Clicked += async (_, _) => await MutateAsync(viewModel.LeaveAsync).ConfigureAwait(true);
     archiveButton.Clicked += async (_, _) => await MutateAsync(viewModel.ArchiveAsync).ConfigureAwait(true);
     unarchiveButton.Clicked += async (_, _) => await MutateAsync(viewModel.UnarchiveAsync).ConfigureAwait(true);
-
     Content = new ScrollView
     {
       Content = new VerticalStackLayout
@@ -68,6 +68,7 @@ public sealed partial class CommunityDetailPage : ContentPage
           staffVerificationLabel,
           statusLabel,
           metricsLabel,
+          newsButton,
           errorLabel,
           new HorizontalStackLayout
           {
@@ -83,7 +84,6 @@ public sealed partial class CommunityDetailPage : ContentPage
     };
     Render();
   }
-
   public string? Slug
   {
     get => slug;
@@ -119,7 +119,6 @@ public sealed partial class CommunityDetailPage : ContentPage
     {
       return;
     }
-
     lastLoadedViewerId = sessionStore.Current.Identity?.Id;
     var requestedAsStaff = IsStaffViewer();
     await viewModel.LoadAsync(nextSlug).ConfigureAwait(true);
@@ -173,6 +172,9 @@ public sealed partial class CommunityDetailPage : ContentPage
         : string.Empty;
     errorLabel.Text = viewModel.ErrorMessage ?? string.Empty;
     errorLabel.IsVisible = viewModel.HasError;
+    newsButton.Text = viewModel.NewsAction;
+    newsButton.IsVisible = viewModel.NewsAction is not null;
+    newsButton.IsEnabled = viewModel.CanChangeNews;
     joinButton.IsVisible = viewModel.CanJoin;
     bansButton.IsVisible = viewModel.HasActiveBan;
     leaveButton.IsVisible = viewModel.CanLeave;

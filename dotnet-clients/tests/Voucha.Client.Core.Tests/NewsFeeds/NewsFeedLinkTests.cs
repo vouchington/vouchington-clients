@@ -10,6 +10,7 @@ public sealed class NewsFeedLinkTests
   [Theory]
   [InlineData(NewsFeedKind.News, "/feed/news", "/api/v1/feeds/rss_feed_items/any?limit=20&media_type=article")]
   [InlineData(NewsFeedKind.News, "/feed/news/friends", "/api/v1/feeds/rss_feed_items/follow_users?limit=20&media_type=article")]
+  [InlineData(NewsFeedKind.News, "/feed/news/communities", "/api/v1/feeds/rss_feed_items/follow_communities?limit=20&media_type=article")]
   [InlineData(NewsFeedKind.News, "/feed/news/topics", "/api/v1/feeds/rss_feed_items/follow_topics?limit=20&media_type=article")]
   [InlineData(NewsFeedKind.Podcasts, "/feed/podcasts/friends", "/api/v1/feeds/rss_feed_items/follow_users?limit=20&media_type=audio")]
   [InlineData(NewsFeedKind.Podcasts, "/feed/podcasts/topics", "/api/v1/feeds/rss_feed_items/follow_topics?limit=20&media_type=audio")]
@@ -29,6 +30,7 @@ public sealed class NewsFeedLinkTests
 
   [Theory]
   [InlineData(NewsFeedKind.News, "/feed/news/friends", "/api/v1/rss-feed-items?limit=20&media_type=article")]
+  [InlineData(NewsFeedKind.News, "/feed/news/communities", "/api/v1/rss-feed-items?limit=20&media_type=article")]
   [InlineData(NewsFeedKind.Podcasts, "/feed/podcasts/topics", "/api/v1/rss-feed-items?limit=20&media_type=audio")]
   [InlineData(NewsFeedKind.Videos, "/feed/videos/friends", "/api/v1/rss-feed-items?limit=20&media_type=video")]
   public async Task SignedOutLinkShowsThePublicFeedUntilSomeoneSignsIn(NewsFeedKind kind, string path, string request)
@@ -109,12 +111,13 @@ public sealed class NewsFeedLinkTests
     var handler = new FeedRequests();
     using var model = Model(handler, kind);
 
-    Assert.Equal(["Following", "Topics", "People"], model.ItemFeedLabels);
-    foreach (var feed in NewsItemFeed.All)
+    string[] labels = kind == NewsFeedKind.News ? ["Following", "Topics", "People", "Communities"] : ["Following", "Topics", "People"];
+    Assert.Equal(labels, model.ItemFeedLabels);
+    foreach (var feed in NewsItemFeed.For(kind))
     {
       await model.SelectItemFeedAsync(feed, TestContext.Current.CancellationToken);
 
-      Assert.Equal(NewsItemFeed.All.ToList().IndexOf(feed), model.SelectedItemFeedIndex);
+      Assert.Equal(NewsItemFeed.For(kind).ToList().IndexOf(feed), model.SelectedItemFeedIndex);
       Assert.True(model.IsYourFeedSelected);
       Assert.Equal($"/api/v1/feeds/rss_feed_items/{feed.FeedType}?limit=20&media_type={mediaType}", handler.Paths[^1]);
     }

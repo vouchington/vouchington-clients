@@ -6,6 +6,7 @@ public static class NewsFeedRoute
   public static NewsFeedScope? ScopeFromPath(NewsFeedKind kind, string? path) => (kind, path) switch
   {
     (NewsFeedKind.News, "/feed/news") => NewsFeedScope.YourFeed,
+    (NewsFeedKind.News, "/feed/news/communities") => NewsFeedScope.CommunitiesFeed,
     (NewsFeedKind.News, "/feed/news/friends") => NewsFeedScope.PeopleFeed,
     (NewsFeedKind.News, "/feed/news/topics") => NewsFeedScope.TopicsFeed,
     (NewsFeedKind.Podcasts, "/feed/podcasts") => NewsFeedScope.YourPodcasts,

@@ -29,6 +29,7 @@ public sealed partial class CommunityDetailViewModel
     bool IsCurrent() =>
         loadRevision == Volatile.Read(ref communityLoadRevision) &&
         (viewer is null || string.Equals(viewer, sessionStore?.Current.Identity?.Id, StringComparison.Ordinal));
+    newsBookmark = null;
     BeginLoad();
     try
     {
@@ -59,6 +60,8 @@ public sealed partial class CommunityDetailViewModel
       ApplyPosts(postsResponse);
       ApplyInitialCommunityPagination(membersResponse, postsResponse);
       ListItemCounts = counts;
+      await ReadNewsAsync(loadRevision, cancellationToken).ConfigureAwait(true);
+      if (!IsCurrent()) return SettleReplacedLoad(loadRevision);
       CompleteLoad();
     }
     catch (OperationCanceledException)

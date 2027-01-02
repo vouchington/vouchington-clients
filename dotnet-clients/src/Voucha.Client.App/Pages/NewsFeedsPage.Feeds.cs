@@ -52,7 +52,7 @@ public partial class NewsFeedsPage
   {
     var index = FeedPicker.SelectedIndex;
     if (syncingFeedPicker || index < 0 || index == viewModel.SelectedItemFeedIndex) return;
-    serviceProvider.RecordFilter(ReaderFilter.Feed(viewModel.FeedKind, NewsItemFeed.All[index]));
-    await viewModel.SelectItemFeedAsync(NewsItemFeed.All[index]);
+    serviceProvider.RecordFilter(ReaderFilter.Feed(viewModel.FeedKind, NewsItemFeed.For(viewModel.FeedKind)[index]));
+    await viewModel.SelectItemFeedAsync(NewsItemFeed.For(viewModel.FeedKind)[index]);
   }
 }

@@ -20,4 +20,5 @@ public enum NewsFeedScope
   TopicsPodcasts,
   PeopleVideos,
   TopicsVideos,
+  CommunitiesFeed,
 }
