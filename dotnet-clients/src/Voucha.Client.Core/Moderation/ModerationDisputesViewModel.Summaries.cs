@@ -23,7 +23,7 @@ public sealed partial class ModerationDisputesViewModel
     var revision = Volatile.Read(ref loadRevision);
     var mutationRevision = Volatile.Read(ref mutationOutcomeRevision);
     var original = Disputes.FirstOrDefault(row => row.Id == id);
-    var response = await service.FetchDisputeAsync(id, cancellationToken).ConfigureAwait(true);
+    var response = await service.FetchDisputeAsync(id, cancellationToken: cancellationToken).ConfigureAwait(true);
     cancellationToken.ThrowIfCancellationRequested();
     if (!CanAccess || revision != Volatile.Read(ref loadRevision) ||
         mutationRevision != Volatile.Read(ref mutationOutcomeRevision) ||

@@ -1,11 +1,20 @@
+using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Api;
 
 namespace Voucha.Client.App.Pages;
 
 internal sealed partial class ModerationDisputeCardView
 {
+  private readonly Button refreshApproval = UiCopy.Bind(
+      new Button { AutomationId = "dispute-refresh-approval" },
+      Button.TextProperty,
+      UiMessageKey.NativeDotnetCommonRefresh);
+
   private void ConfigureActions()
   {
+    Children.Add(refreshApproval);
+    refreshApproval.Clicked += async (_, _) => await WithDispute((dispute, token) =>
+        viewModel.RefreshApprovalAsync(dispute.Id, token)).ConfigureAwait(true);
     save.Clicked += async (_, _) => await WithDispute(async (dispute, token) =>
     {
       _ = await viewModel.SavePublicResponseAsync(dispute, token).ConfigureAwait(true);

@@ -35,6 +35,7 @@ public sealed class ReportJudgementPendingPageTests
       Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
     var page = new ModerationReportsPage(model);
     var labels = VisualTreeElements.Descendants<Label>(page).Select(label => label.Text).ToArray();
+    Assert.Single(labels, text => text?.Contains("3 reports on this target in this view", StringComparison.Ordinal) == true);
     Assert.Contains($"Reporter: {name}", labels);
     Assert.Contains($"Resolved by {name}", labels);
     Assert.Contains(labels, text => text?.EndsWith($"source {name}", StringComparison.Ordinal) == true);
@@ -87,6 +88,9 @@ public sealed class ReportJudgementPendingPageTests
       Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
     var page = new ModerationReportsPage(model);
     await page.ReloadAsync();
+    var summaries = VisualTreeElements.Descendants<Label>(page).Select(label => label.Text).ToArray();
+    Assert.Contains("2 reports · 2 reporters", summaries);
+    Assert.DoesNotContain(summaries, summary => summary?.Contains("on this target", StringComparison.Ordinal) == true);
     Assert.Contains(VisualTreeElements.Descendants<Label>(page), label => label.Text == "About community moderator");
     Buttons(page, "Only reports about community moderators").Single().SendClicked();
     await PageTestWait.WaitUntilAsync(() => model.HasError);

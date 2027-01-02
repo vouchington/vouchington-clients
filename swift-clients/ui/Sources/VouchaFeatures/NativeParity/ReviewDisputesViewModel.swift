@@ -21,6 +21,7 @@ final class ReviewDisputesViewModel {
     var detailReviewDispute: ReviewDispute?
     var isLoadingDetail = false
     var detailError: UiVerbatimText?
+    var approvalConflicts = Set<String>()
     var detailRevision = 0
     var selectedDetailId: String?
 
@@ -113,7 +114,7 @@ final class ReviewDisputesViewModel {
     }
 
     func canMutate(_ dispute: ReviewDispute) -> Bool {
-        canAccess && dispute.status == .pending && !isMutating
+        canAccess && dispute.status == .pending && !isMutating && !approvalConflicts.contains(dispute.id)
             && !ambiguousDisputeIds.contains(dispute.id)
     }
 

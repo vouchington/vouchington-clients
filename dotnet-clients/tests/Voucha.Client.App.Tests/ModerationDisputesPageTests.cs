@@ -397,6 +397,7 @@ public sealed class ModerationDisputesPageTests
 
     public Task<ModerationDisputeResponse> FetchDisputeAsync(
         string id,
+        bool primary = false,
         CancellationToken cancellationToken = default) =>
         Task.FromResult(new ModerationDisputeResponse(Current));
 

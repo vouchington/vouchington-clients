@@ -24,6 +24,6 @@ extension ModerationAppealsViewModel {
     }
 
     func canMutate(_ appeal: ModerationAppeal) -> Bool {
-        canAccess && appeal.status == .pending && !isMutating
+        canAccess && appeal.status == .pending && !isMutating && !approvalConflicts.contains(appeal.id)
     }
 }

@@ -142,7 +142,7 @@ public sealed partial class ModerationAppealsViewModel :
         (action != ModerationAppealAction.Accept || IsAdministrator || appeal.UserSuspensionId is null);
   }
 
-  private bool CanMutate(ModerationAppeal appeal) => CanAccess && appeal.IsStaffDetail && appeal.Status == ModerationAppealStatus.Pending && !IsMutating;
+  private bool CanMutate(ModerationAppeal appeal) => CanAccess && !NeedsApprovalRefresh(appeal.Id) && appeal.IsStaffDetail && appeal.Status == ModerationAppealStatus.Pending && !IsMutating;
 
   private static string ServerDraftFor(ModerationAppeal appeal) =>
       appeal.PublicResponse ?? appeal.AiPublicResponse ?? string.Empty;

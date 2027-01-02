@@ -68,10 +68,26 @@ extension StaffModerationReportCard {
         }
     }
 
-    func reportCountText(_ count: Int) -> String {
-        UiMessages.string(UiMessage(
-            .nativeSwiftModerationReportsReportCount,
-            numberParameters: ["count": Double(count)]
-        ), locale: nativeUiLocale)
+    @ViewBuilder
+    var reportSummary: some View {
+        let date = UiMessages.abbreviatedDateTime(report.createdAt, locale: nativeUiLocale)
+        if isGrouped {
+            Text(UiMessages.string(
+                .nativeSwiftModerationReportsReason,
+                parameters: ["reason": report.reason],
+                locale: nativeUiLocale
+            ))
+            Text(date)
+        } else {
+            let total = UiMessages.string(UiMessage(
+                .sharedReportsTargetTotal,
+                numberParameters: ["count": Double(report.reportCount)]
+            ), locale: nativeUiLocale)
+            Text(UiMessages.string(
+                .nativeSwiftModerationReportsReportSummary,
+                parameters: ["reports": total, "reason": report.reason, "date": date],
+                locale: nativeUiLocale
+            ))
+        }
     }
 }

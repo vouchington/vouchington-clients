@@ -92,15 +92,18 @@ public sealed partial class ModerationReportsPage
     AddAuthoredContent(content, cluster.TargetContent);
     AddTargetLink(content, cluster.TargetPath ?? cluster.AdminActionPath);
     content.Children.Add(ClusterActions(cluster.Id));
-    foreach (var report in reports) content.Children.Add(StaffReportCard(report));
+    foreach (var report in reports) content.Children.Add(StaffReportCard(report, grouped: true));
     return CardBorder(content);
   }
 
-  private View StaffReportCard(StaffModerationReport report)
+  private View StaffReportCard(StaffModerationReport report, bool grouped = false)
   {
     var content = CardStack(
         Target(report.TargetLabel, report.EntityType, report.EntityId),
-        ReportSummary(report.Status, report.ReportCount, report.CreatedAt),
+        grouped
+            ? UiText.Verbatim(StatusLabel(report.Status))
+            : ReportSummary(report.Status, report.ReportCount, report.CreatedAt, UiMessageKey.SharedReportsTargetTotal),
+        grouped ? UiText.Verbatim(UiCopy.FormatDateTime(report.CreatedAt)) : null,
         UiText.Localized(UiMessageKey.NativeSwiftModerationReportsReason, ("reason", report.Reason)),
         report.TargetAvailable == false
             ? UiText.Localized(UiMessageKey.NativeDotnetModerationRebasedTargetUnavailable)
@@ -143,7 +146,7 @@ public sealed partial class ModerationReportsPage
   {
     var content = CardStack(
         Target(report.TargetLabel, report.EntityType, report.EntityId),
-        ReportSummary(report.Status, report.ReportCount, report.CreatedAt),
+        ReportSummary(report.Status, report.ReportCount, report.CreatedAt, UiMessageKey.NativeSwiftModerationReportsReportCount),
         UiText.Localized(UiMessageKey.NativeSwiftModerationReportsReason, ("reason", report.Reason)),
         report.TargetAvailable == false
             ? UiText.Localized(UiMessageKey.NativeDotnetModerationRebasedTargetUnavailable)

@@ -44,12 +44,7 @@ public sealed partial class ModerationDisputesViewModel
             cancellationToken).ConfigureAwait(true)).Dispute;
         Replace(current);
       }
-      var approved = await service.ApproveAsync(
-          dispute.Id,
-          draft,
-          cancellationToken).ConfigureAwait(true);
-      ambiguousMutationIds.Remove(dispute.Id);
-      Replace(approved.Dispute);
+      await ApproveReviewedResponseAsync(dispute.Id, draft, cancellationToken).ConfigureAwait(true);
     }, cancellationToken, marksAmbiguous: true);
   }
 
@@ -104,7 +99,7 @@ public sealed partial class ModerationDisputesViewModel
         if (!TryGetPendingRerun(dispute.Id, out var pending) || pending.Token != reserved.Token) return;
         var refreshed = (await service.FetchDisputeAsync(
             dispute.Id,
-            cancellationToken).ConfigureAwait(true)).Dispute;
+            cancellationToken: cancellationToken).ConfigureAwait(true)).Dispute;
         cancellationToken.ThrowIfCancellationRequested();
         if (!CanAccess || refreshed.Id != dispute.Id) return;
         if (SettlesRerun(pending, refreshed))
@@ -138,19 +133,19 @@ public sealed partial class ModerationDisputesViewModel
     }
     catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
     {
-      if (marksAmbiguous) ambiguousMutationIds.Add(id);
+      if (marksAmbiguous && !NeedsApprovalRefresh(id)) ambiguousMutationIds.Add(id);
       throw;
     }
     catch (Exception ex) when (ex is not OperationCanceledException)
     {
-      if (marksAmbiguous && IsAmbiguous(ex)) ambiguousMutationIds.Add(id);
+      if (marksAmbiguous && !NeedsApprovalRefresh(id) && IsAmbiguous(ex)) ambiguousMutationIds.Add(id);
       LastMutationError = ex;
       SetError(PresentationErrorFor(ex));
       return false;
     }
     catch (OperationCanceledException ex)
     {
-      if (marksAmbiguous) ambiguousMutationIds.Add(id);
+      if (marksAmbiguous && !NeedsApprovalRefresh(id)) ambiguousMutationIds.Add(id);
       LastMutationError = ex;
       SetError(UiMessageKey.NativeSwiftModerationReportsActionFailed);
       return false;

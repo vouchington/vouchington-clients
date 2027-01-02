@@ -2,8 +2,8 @@ namespace Voucha.Client.Core.Api;
 
 public static partial class VouchaApiEndpoints
 {
-  public static ApiRequest Dispute(string id) =>
-      Get($"/api/v1/disputes/{Path(id)}");
+  public static ApiRequest Dispute(string id, bool primary = false) =>
+      Get($"/api/v1/disputes/{Path(id)}", Query(("consistency", primary ? "primary" : null)));
 
   public static ApiRequest UpdateDispute(
       string id,

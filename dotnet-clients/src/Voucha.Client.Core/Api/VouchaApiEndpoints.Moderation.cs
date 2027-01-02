@@ -7,7 +7,8 @@ public static partial class VouchaApiEndpoints
           "/api/v1/appeals",
           Query(("limit", limit), ("status", AppealStatusValue(status)), ("after", after), ("mine", mine ? "true" : null)));
 
-  public static ApiRequest Appeal(string id) => Get($"/api/v1/appeals/{Path(id)}");
+  public static ApiRequest Appeal(string id, bool primary = false) =>
+      Get($"/api/v1/appeals/{Path(id)}", Query(("consistency", primary ? "primary" : null)));
 
   public static ApiRequest SubmitAppeal(ModerationAppealSubmissionRequest request)
   {

@@ -15,8 +15,9 @@ public sealed partial class VouchaApiClient
 
   public Task<ModerationAppealResponse> FetchAppealAsync(
       string id,
+      bool primary = false,
       CancellationToken cancellationToken = default) =>
-      SendAsync<ModerationAppealResponse>(VouchaApiEndpoints.Appeal(id), cancellationToken);
+      SendAsync<ModerationAppealResponse>(VouchaApiEndpoints.Appeal(id, primary), cancellationToken);
 
   public Task<ModerationAppealResponse> UpdateAppealPublicResponseAsync(
       string id,

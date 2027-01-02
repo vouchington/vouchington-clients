@@ -51,8 +51,12 @@ public extension Endpoint {
         return Endpoint(.GET, path: "/api/v1/appeals", queryItems: items)
     }
 
-    static func appeal(id: String) -> Endpoint {
-        Endpoint(.GET, path: "/api/v1/appeals/\(pathSegment(id))")
+    static func appeal(id: String, primary: Bool = false) -> Endpoint {
+        Endpoint(
+            .GET,
+            path: "/api/v1/appeals/\(pathSegment(id))",
+            queryItems: primary ? [.init(name: "consistency", value: "primary")] : []
+        )
     }
 
     static func submitAppeal(

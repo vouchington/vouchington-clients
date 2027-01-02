@@ -14,6 +14,72 @@ namespace Voucha.Client.App.Tests;
 [Collection(MauiPageTestCollection.Name)]
 public sealed class ModerationModalActionTests
 {
+  [Fact]
+  public async Task AppealConflictAllowsOnlyRefreshUntilTheCurrentResponseIsVisible()
+  {
+    Prepare();
+    var service = new ModerationModalAppealsService();
+    service.Current = service.Current with { PublicResponse = "Reviewed", ApprovedAt = null, SentAt = null };
+    using var model = new ModerationAppealsViewModel(service, new NavigationViewer(true, ["administrator"]));
+    var page = new ModerationDetailPage<ModerationAppeal>(token => model.FetchDetailAsync(service.Current.Id, token),
+        (detail, token) => new ModerationAppealCardView(model, () => token) { BindingContext = detail });
+    Lifecycle(page, "OnAppearing");
+    var card = Assert.Single(VisualTreeElements.Descendants<ModerationAppealCardView>(page));
+    Loaded(card);
+    var approve = Find<Button>(page, "moderation-appeal-approve");
+    var refresh = Find<Button>(page, "appeal-refresh-approval");
+    Assert.False(refresh.IsVisible);
+    service.Mode = "conflict";
+
+    approve.SendClicked();
+
+    await WaitUntilAsync(() => !model.IsMutating);
+    Assert.True(refresh.IsVisible);
+    Assert.False(approve.IsEnabled);
+    service.Mode = "normal";
+    service.Current = service.Current with { PublicResponse = "New response" };
+    refresh.SendClicked();
+
+    Assert.False(refresh.IsVisible);
+    Assert.True(approve.IsEnabled);
+    Assert.Equal("New response", card.Children.OfType<Editor>().First().Text);
+    Assert.Equal(UiCopy.Localize(UiMessageKey.SharedModerationApprovalConflict), model.ErrorMessage);
+    Lifecycle(page, "OnDisappearing");
+  }
+
+  [Fact]
+  public async Task DisputeConflictAllowsOnlyRefreshUntilTheCurrentResponseIsVisible()
+  {
+    Prepare();
+    var service = new ModerationModalDisputesService();
+    service.Current = service.Current with { PublicResponse = "Reviewed", ApprovedAt = null, SentAt = null };
+    using var model = new ModerationDisputesViewModel(service, new NavigationViewer(true, ["administrator"]));
+    var page = new ModerationDetailPage<ModerationDispute>(token => model.FetchDetailAsync(service.Current.Id, token),
+        (detail, token) => new ModerationDisputeCardView(model, () => token) { BindingContext = detail });
+    Lifecycle(page, "OnAppearing");
+    var card = Assert.Single(VisualTreeElements.Descendants<ModerationDisputeCardView>(page));
+    Loaded(card);
+    var approve = Find<Button>(page, "review-dispute-approve");
+    var refresh = Find<Button>(page, "dispute-refresh-approval");
+    Assert.False(refresh.IsVisible);
+    service.Mode = "conflict";
+
+    approve.SendClicked();
+
+    await WaitUntilAsync(() => !model.IsMutating);
+    Assert.True(refresh.IsVisible);
+    Assert.False(approve.IsEnabled);
+    service.Mode = "normal";
+    service.Current = service.Current with { PublicResponse = "New response" };
+    refresh.SendClicked();
+
+    Assert.False(refresh.IsVisible);
+    Assert.True(approve.IsEnabled);
+    Assert.Equal("New response", card.Children.OfType<Editor>().First().Text);
+    Assert.Equal(UiCopy.Localize(UiMessageKey.SharedModerationApprovalConflict), model.ErrorMessage);
+    Lifecycle(page, "OnDisappearing");
+  }
+
   [Theory]
   [InlineData("save")]
   [InlineData("approve")]

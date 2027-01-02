@@ -151,6 +151,8 @@ internal sealed partial class ModerationDisputeCardView : VerticalStackLayout
     responseLength.Text = responseLength.IsVisible ? UiCopy.Resolve(viewModel.PublicResponseLengthHint(dispute)) : string.Empty;
     if (responseLength.IsVisible && !save.IsEnabled) responseLength.TextColor = Colors.IndianRed;
     else responseLength.ClearValue(Label.TextColorProperty);
+    refreshApproval.IsVisible = viewModel.NeedsApprovalRefresh(dispute.Id);
+    refreshApproval.IsEnabled = !viewModel.IsMutating;
     approve.IsEnabled = viewModel.CanApprove(dispute);
     deliver.IsEnabled = viewModel.CanDeliver(dispute);
     rerun.IsEnabled = viewModel.CanRerun(dispute);

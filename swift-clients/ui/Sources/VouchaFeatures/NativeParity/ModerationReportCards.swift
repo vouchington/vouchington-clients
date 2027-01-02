@@ -11,6 +11,7 @@ struct StaffModerationReportCard: View {
     var viewModel: ModerationReportsViewModel
     let onNavigate: (String) -> Void
     let onConfirm: (ModerationReportsConfirmation) -> Void
+    var isGrouped = false
     @State
     private var warningPresented = false
 
@@ -34,18 +35,7 @@ struct StaffModerationReportCard: View {
                         onNavigate: onNavigate
                     )
                 }
-                Text(UiMessages.string(
-                    .nativeSwiftModerationReportsReportSummary,
-                    parameters: [
-                        "reports": reportCountText(report.reportCount),
-                        "reason": report.reason,
-                        "date": UiMessages.abbreviatedDateTime(
-                            report.createdAt,
-                            locale: nativeUiLocale
-                        )
-                    ],
-                    locale: nativeUiLocale
-                ))
+                reportSummary
                 if let content = report.targetContent,
                    let text = NormalizedAuthoredText(
                        text: content.text,

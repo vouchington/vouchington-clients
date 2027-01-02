@@ -14,6 +14,7 @@ internal abstract class ModerationModalActionService
 
   protected async Task<T> RespondAsync<T>(T response, CancellationToken token)
   {
+    if (Mode == "conflict") throw new HttpRequestException("Changed", null, HttpStatusCode.Conflict);
     if (Mode == "reject") throw new HttpRequestException("The server rejected this edited response.", null, HttpStatusCode.BadRequest);
     if (Mode != "block") return response;
     Started.TrySetResult();
@@ -46,7 +47,7 @@ internal sealed class ModerationModalAppealsService : ModerationModalActionServi
 
   public int DetailFetches { get; private set; }
 
-  public Task<ModerationAppealResponse> FetchAppealAsync(string id, CancellationToken cancellationToken = default)
+  public Task<ModerationAppealResponse> FetchAppealAsync(string id, bool primary = false, CancellationToken cancellationToken = default)
   {
     DetailFetches++;
     return Mode is "seed-ai" or "seed-delivery"
@@ -95,7 +96,7 @@ internal sealed class ModerationModalDisputesService : ModerationModalActionServ
     return Task.FromResult(Pages.Count > 0 ? Pages.Dequeue() : new StaffModerationDisputeListResponse([], new PageInfo(null, false, null)));
   }
 
-  public Task<ModerationDisputeResponse> FetchDisputeAsync(string id, CancellationToken cancellationToken = default) =>
+  public Task<ModerationDisputeResponse> FetchDisputeAsync(string id, bool primary = false, CancellationToken cancellationToken = default) =>
       RespondAsync(new ModerationDisputeResponse(Current), cancellationToken);
 
   public Task<ModerationDisputeResponse> UpdatePublicResponseAsync(string id, string response, CancellationToken cancellationToken = default) =>
