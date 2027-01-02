@@ -53,7 +53,7 @@ extension NativeUserProfileSurface {
                 if let card, let client = viewModel.client {
                     ReadingCardView(
                         card: card, mode: shareMode, client: client,
-                        viewerId: currentUserId, hideDownCount: hideDownCount
+                        viewerId: currentUserId, hideDownCount: hideDownCount, isStaffViewer: isStaffViewer
                     )
                 } else {
                     Text(verbatim: source.title)

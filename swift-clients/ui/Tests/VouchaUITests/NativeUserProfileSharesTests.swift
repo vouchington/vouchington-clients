@@ -53,7 +53,8 @@ final class NativeUserProfileSharesTests: NativeRouteSurfaceViewModelTestCase {
     }
 
     private func load(
-        _ data: Data, viewer: String? = nil, restricted: Bool = false, hideDownCount: Bool = false,
+        _ data: Data, viewer: String? = nil, restricted: Bool = false,
+        isStaffViewer: Bool = false, hideDownCount: Bool = false,
         navigate: @escaping (String) -> Void = { _ in }
     ) async throws -> NativeUserProfileSurface {
         let name = restricted ? "restricted" : "alice"
@@ -68,7 +69,8 @@ final class NativeUserProfileSharesTests: NativeRouteSurfaceViewModelTestCase {
         await model.load()
         return NativeUserProfileSurface(
             entry: route.entry, viewModel: model, isSignedIn: viewer != nil, currentUserId: viewer,
-            hideDownCount: hideDownCount, turnstileSiteKey: nil, showSignIn: {}, onNavigate: navigate
+            isStaffViewer: isStaffViewer, hideDownCount: hideDownCount,
+            turnstileSiteKey: nil, showSignIn: {}, onNavigate: navigate
         )
     }
 
@@ -81,12 +83,15 @@ final class NativeUserProfileSharesTests: NativeRouteSurfaceViewModelTestCase {
         hydrated["id"] = post
         wire["posts"] = [post: hydrated]
         var target: String?
-        let surface = try await load(JSONSerialization.data(withJSONObject: wire), hideDownCount: true) { target = $0 }
+        let surface = try await load(
+            JSONSerialization.data(withJSONObject: wire), viewer: "moderator", isStaffViewer: true, hideDownCount: true
+        ) { target = $0 }
         let rendered = try surface.inspect()
         XCTAssertNoThrow(try rendered.find(text: "Worth reading"))
         let card = try rendered.find(PostCard.self)
         XCTAssertEqual(try card.actualView().post.title, "Comment thread fixture")
         XCTAssertTrue(try card.actualView().hideDownCount)
+        XCTAssertTrue(try card.actualView().isStaffViewer)
         try card.find(ViewType.Button.self, relation: .parent).tap()
         XCTAssertEqual(target, "/review/\(post)")
     }

@@ -149,6 +149,8 @@ public struct NativeRouteDestinationView: View {
             }
         }
         .environment(\.hideListDownCount, hideDownCount)
+        .environment(\.listStaffViewer, isAdministrator || isSiteModerator)
+        .environment(\.listViewerId, currentUserId)
         .id(routeIdentity)
     }
 }

@@ -40,6 +40,7 @@ struct ReadingCardView: View {
     let client: APIClient
     let viewerId: String?
     let hideDownCount: Bool
+    let isStaffViewer: Bool
 
     var body: some View {
         switch card {
@@ -70,7 +71,7 @@ struct ReadingCardView: View {
                 variant: mode == .compact ? .compact : .expanded,
                 showFullBody: mode == .inline,
                 myVote: post.election?.myVote, canCreateVote: false,
-                hideDownCount: hideDownCount, currentUserId: viewerId
+                hideDownCount: hideDownCount, currentUserId: viewerId, isStaffViewer: isStaffViewer
             )
         }
     }

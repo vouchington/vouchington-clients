@@ -29,9 +29,15 @@ extension ListsView {
 
 extension EnvironmentValues {
     @Entry var hideListDownCount = true
+    @Entry var listStaffViewer = false
+    @Entry var listViewerId: String?
 }
 
 struct SelectedListItems: View {
+    @Environment(\.listStaffViewer)
+    private var listStaffViewer
+    @Environment(\.listViewerId)
+    private var listViewerId
     @Environment(\.hideListDownCount)
     private var hideDownCount
     @Environment(\.locale)
@@ -74,7 +80,8 @@ struct SelectedListItems: View {
                             if let card = item.card {
                                 ReadingCardView(
                                     card: card, mode: mode, client: viewModel.client,
-                                    viewerId: viewModel.followed?.session.viewerId, hideDownCount: hideDownCount
+                                    viewerId: listViewerId ?? viewModel.followed?.session.viewerId,
+                                    hideDownCount: hideDownCount, isStaffViewer: isStaffViewer || listStaffViewer
                                 )
                             } else {
                                 ListsItemRow(item: item)
