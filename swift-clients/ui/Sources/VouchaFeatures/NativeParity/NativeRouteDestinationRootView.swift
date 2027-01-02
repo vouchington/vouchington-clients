@@ -122,6 +122,7 @@ public struct NativeRouteDestinationView: View {
                     client: client, isSignedIn: isSignedIn, viewerId: currentUserId,
                     isStaffViewer: isAdministrator || isSiteModerator, showSignIn: showSignIn
                 )
+                .environment(\.openFollowedItem) { onNavigateToTargetPath($0) }
             } else {
                 NativeRouteDestinationSurface(
                     entry: entry,

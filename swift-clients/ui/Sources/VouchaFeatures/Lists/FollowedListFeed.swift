@@ -1,0 +1,135 @@
+import Foundation
+import Observation
+import VouchaAPI
+import VouchaCore
+import VouchaModels
+
+struct FollowedFeedRow: Identifiable {
+    enum Content {
+        case article(RssFeedItem)
+        case post(Post)
+    }
+
+    var id: String {
+        entry.id
+    }
+
+    let articleHtml: String?
+    let entry: FollowedListEntry
+    let content: Content
+    var read: Bool
+
+    init?(_ id: String, page: FollowedListFeedResponse, baseURL: URL) {
+        guard let entry = page.listItems[id], entry.id == id else { return nil }
+        let key = entry.entityId
+        guard !key.isEmpty, key.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }),
+              page.bookmarks[key]?["hide"] != true else { return nil }
+        articleHtml = page.rssFeedItemContentHtml[key]
+        self.entry = entry
+        read = page.bookmarks[key]?["read"] ?? entry.isRead
+        switch entry.itemType {
+        case .rssFeedItem:
+            guard entry.path == "/news?rss_item=\(key)", let item = page.rssFeedItems[key],
+                  item.id == key else { return nil }
+            let url = VouchaURLResolver.absoluteString(for: page.rssFeedItemThumbnailUrl[key], relativeTo: baseURL)
+            content = .article(item.applyingEmbed(page.rssFeedItemEmbeds[key]).replacingThumbnailURL(url))
+        case .post:
+            guard NativeRouteCatalogPatterns.postTypes.contains(where: { entry.path == "/\($0)/\(key)" }),
+                  let post = page.posts[key], post.id == key else { return nil }
+            content = .post(post)
+        }
+    }
+}
+
+@Observable
+@MainActor
+final class FollowedListFeed {
+    let session: ListFollowSession
+    private(set) var pages = CursorPaginationState<FollowedFeedRow>()
+    private(set) var canEdit = false
+    private(set) var pending = Set<String>()
+    private(set) var failures = Set<String>()
+    private var unread = Set<String>()
+
+    init(session: ListFollowSession) {
+        self.session = session
+    }
+
+    func reload() async {
+        pages.reset()
+        failures.removeAll()
+        unread.removeAll()
+        await loadMore()
+    }
+
+    func loadMore() async {
+        guard var request = pages.beginNextPage() else { return }
+        do {
+            let enabled = try await session.verify()
+            guard pages.isCurrent(request) else { return }
+            canEdit = enabled
+            repeat {
+                let page: FollowedListFeedResponse = try await session.client.send(
+                    .followedListFeed(after: request.cursor), expectedSessionEpoch: session.epoch
+                )
+                guard pages.isCurrent(request) else { return }
+                guard session.isCurrent else { throw VouchaError.sessionExpired }
+                try Task.checkCancellation()
+                var seen = Set(pages.items.map(\.id))
+                let rows = page.results.compactMap { ref -> FollowedFeedRow? in
+                    guard seen.insert(ref.id).inserted,
+                          var row = FollowedFeedRow(ref.id, page: page, baseURL: session.client.baseURL)
+                    else { return nil }
+                    if unread.contains(row.entry.entityId) { row.read = false }
+                    return row
+                }
+                let cursor = page.pageInfo.endCursor
+                pages.complete(
+                    request,
+                    items: rows,
+                    endCursor: cursor,
+                    hasNextPage: page.pageInfo.hasNextPage && cursor?.isEmpty == false && cursor != request
+                        .cursor
+                )
+                guard let next = pages.continueThroughEmptyPage() else { return }
+                request = next
+            } while true
+        } catch {
+            if !session.isCurrent {
+                pages.reset()
+            } else if Task.isCancelled {
+                pages.cancel(request)
+            } else {
+                pages.fail(request, error: error as? VouchaError ?? .api(statusCode: 0, preconditionCode: nil))
+            }
+        }
+    }
+
+    func markUnread(_ row: FollowedFeedRow) async {
+        let id = row.entry.entityId
+        guard canEdit, session.isCurrent, pages.items.contains(where: { $0.id == row.id && $0.read }),
+              pending.insert(id).inserted else { return }
+        defer { pending.remove(id) }
+        failures.remove(id)
+        do {
+            guard try await session.verify() else {
+                canEdit = false
+                return
+            }
+            let endpoint: Endpoint = row.entry.itemType == .post
+                ? .markPostUnread(postId: id) : .markRssFeedItemUnread(rssFeedItemId: id)
+            let _: EmptyResponse = try await session.client.send(
+                endpoint.withHeaders(["X-Expected-Viewer-Id": session.viewerId]), expectedSessionEpoch: session.epoch
+            )
+            guard session.isCurrent else { return }
+            unread.insert(id)
+            pages.replaceItems(pages.items.map { original in
+                var updated = original
+                if updated.entry.entityId == id { updated.read = false }
+                return updated
+            })
+        } catch {
+            if session.isCurrent { failures.insert(id) }
+        }
+    }
+}

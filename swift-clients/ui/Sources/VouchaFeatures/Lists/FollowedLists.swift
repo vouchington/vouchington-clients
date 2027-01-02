@@ -24,6 +24,7 @@ final class FollowedLists {
     private(set) var canUnfollow = false
     private(set) var removing = Set<String>()
     private(set) var removalFailures = Set<String>()
+    private(set) var feedVersion = 0
     private var number = 0
     private var removed = Set<String>()
 
@@ -33,6 +34,7 @@ final class FollowedLists {
 
     func reload() async {
         guard removing.isEmpty else { return }
+        feedVersion += 1
         pages.reset()
         removed.removeAll()
         number = 0
@@ -80,6 +82,7 @@ final class FollowedLists {
         defer { removing.remove(id) }
         do {
             try await session.setFollowing(false, id: id)
+            feedVersion += 1
             removed.insert(id)
             pages.remove { $0.id == id }
         } catch {
@@ -90,6 +93,7 @@ final class FollowedLists {
     func applyDetailChange(_ list: UserList, following: Bool) {
         guard session.isCurrent else { return }
         removalFailures.remove(list.id)
+        feedVersion += 1
         if following {
             removed.remove(list.id)
             guard !pages.items.contains(where: { $0.id == list.id }) else { return }
