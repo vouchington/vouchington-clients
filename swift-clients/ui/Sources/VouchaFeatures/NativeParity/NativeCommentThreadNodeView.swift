@@ -65,7 +65,8 @@ struct NativeCommentThreadNodeView: View {
                 onDelete: canDelete(post: post) ? { onDelete(post) } : nil,
                 onLock: canLock(post: post) ? { onLock(post) } : nil,
                 isSaved: bookmarksByPostId[post.id]?["save"] ?? false,
-                directReplyCount: postMetricsById[post.id]?.count.children ?? post.metrics?.count.children,
+                directReplyCount: replyMetrics?.count.children,
+                directReplyCountCapped: replyMetrics?.countCapped.children == true,
                 collapseIsLoading: inFlightCollapseIds.contains(post.id),
                 currentUserId: currentUserId,
                 isStaffViewer: isStaffViewer,
@@ -122,10 +123,15 @@ struct NativeCommentThreadNodeView: View {
         .padding(.leading, depth > 0 ? Spacing.md : 0)
     }
 
+    private var replyMetrics: PostMetrics? {
+        postMetricsById[node.id] ?? node.post.metrics
+    }
+
     private var descendantPagination: CursorPaginationState<Post>? {
         if let pagination = subtreePagination[node.id] { return pagination }
-        let replyCount = postMetricsById[node.id]?.count.children ?? node.post.metrics?.count.children ?? 0
-        return replyCount > node.children.count ? CursorPaginationState<Post>() : nil
+        guard let replyMetrics,
+              replyMetrics.countCapped.children || replyMetrics.count.children > node.children.count else { return nil }
+        return CursorPaginationState<Post>()
     }
 
     private func canEdit(post: Post) -> Bool {

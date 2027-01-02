@@ -28,6 +28,8 @@ skip {
 }
 
 dependencies {
+    implementation("com.android.billingclient:billing:9.1.0")
+    testImplementation("junit:junit:4.13.2")
     implementation("com.google.mlkit:genai-prompt:1.0.0-beta2")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
     // Match the pinned SkipKeychain 0.3.2 encrypted preference format for checked cookie commits.

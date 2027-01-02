@@ -35,7 +35,9 @@ public sealed class VouchaApiClientCommentThreadTests
           "post_metrics": {
             "__entity_type": "post_metrics",
             "id": "root-1",
-            "count": { "descendants": 2 }
+            "count": { "descendants": 2 },
+            "count_capped": { "children": false, "descendants": false },
+            "bookmarks_capped": { "follow": false, "save": false }
           },
           "post_election": {
             "__entity_type": "post_election",
@@ -102,7 +104,9 @@ public sealed class VouchaApiClientCommentThreadTests
           "posts_metrics": {
             "comment-1": {
               "id": "comment-1",
-              "count": { "descendants": 1 }
+              "count": { "descendants": 1 },
+              "count_capped": { "children": false, "descendants": false },
+              "bookmarks_capped": { "follow": false, "save": false }
             }
           },
           "post_elections": {

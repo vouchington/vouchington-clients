@@ -12,6 +12,8 @@ final class CommunityNewsTests: NativeRouteSurfaceViewModelTestCase {
 
     func testNewsScopeUsesCommunityFeedThroughPaginationAndResetsOnAccountChange() async throws {
         let model = try RSSFeedListViewModel(client: makeClient(), contentType: .news)
+        let limits = "/api/v1/content-limits"
+        CannedFeedURLProtocol.handlers[limits] = (ApiFixtureLoader.data("native.content-limits.default"), 200)
         let following = "/api/v1/feeds/rss_feed_items/any"
         let communities = "/api/v1/feeds/rss_feed_items/follow_communities"
         let data = ApiFixtureLoader.data("native.rss-feed-items.hacker-news.list")
@@ -26,7 +28,10 @@ final class CommunityNewsTests: NativeRouteSurfaceViewModelTestCase {
         await model.selectNewsScope(.communities)
         await model.selectNewsScope(.communities)
         XCTAssertFalse(model.items.isEmpty)
-        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.map(\.path), [following, communities, communities])
+        XCTAssertEqual(
+            CannedFeedURLProtocol.capturedURLs.map(\.path),
+            [limits, following, limits, communities, communities]
+        )
         XCTAssertTrue(CannedFeedURLProtocol.capturedURLs.last?.query?.contains("after=next") == true)
         await model.load(for: .signedIn(userId: "second"))
         XCTAssertEqual(model.newsScope, .following)

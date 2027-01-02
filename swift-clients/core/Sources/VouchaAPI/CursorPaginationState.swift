@@ -35,6 +35,11 @@ public struct CursorPaginationState<Item: Identifiable & Sendable>: Sendable
     private var inFlightRequest: CursorPageRequest?
     private var loadedPage: Bool
     public private(set) var consecutiveEmptyPages = 0
+    public private(set) var emptyPageLimit = CursorPaginationLimits.maxConsecutiveEmptyPages
+
+    public mutating func applyReaderSettings(_ settings: ReaderPageSettings) {
+        emptyPageLimit = settings.emptyPageLimit
+    }
 
     public init(items: [Item] = []) {
         self.items = Self.unique(items)

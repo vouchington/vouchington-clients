@@ -63,7 +63,7 @@
             )
             XCTAssertEqual(session.currentUserId, expectedIdentity.identity.id)
             let feed: Feed = try await client.send(Endpoint(path: "/api/v1/feeds/rss_feed_items/any", queryItems: [
-                URLQueryItem(name: "limit", value: "20"), URLQueryItem(name: "media_type", value: "video")
+                URLQueryItem(name: "limit", value: "25"), URLQueryItem(name: "media_type", value: "video")
             ]))
             let canonical = try JSONDecoder().decode(Feed.self, from: fixture("swift.rss-feed-items.feed.default"))
             XCTAssertEqual(feed.results.map(\.id), canonical.results.map(\.id))

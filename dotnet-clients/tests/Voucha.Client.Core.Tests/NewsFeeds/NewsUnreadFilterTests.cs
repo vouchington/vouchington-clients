@@ -32,7 +32,7 @@ public sealed class NewsUnreadFilterTests
     Assert.Equal(["second", "third"], model.Items.Select(item => item.Id));
     await model.SetUnreadOnlyAsync(false, Token);
     Assert.Equal("fourth", Assert.Single(model.Items).Id);
-    var query = $"{path}?limit=20&media_type={media}&has_hacker_news_references=true";
+    var query = $"{path}?limit=25&media_type={media}&has_hacker_news_references=true";
     Assert.Collection(handler.Requests,
         request => ApiQueryAssertions.Equal(query, request.PathAndQuery),
         request => ApiQueryAssertions.Equal(query + "&read=false", request.PathAndQuery),
@@ -58,7 +58,7 @@ public sealed class NewsUnreadFilterTests
     Assert.False(model.HasMore);
     Assert.Equal(cap + 1, handler.Requests.Count);
     for (var i = 0; i <= cap; i++)
-      ApiQueryAssertions.Equal("/api/v1/feeds/rss_feed_items/any?limit=20&media_type=article&read=false" +
+      ApiQueryAssertions.Equal("/api/v1/feeds/rss_feed_items/any?limit=25&media_type=article&read=false" +
           (i == 0 ? "" : $"&after=cursor-{i}"), handler.Requests[i].PathAndQuery);
   }
 
@@ -81,7 +81,7 @@ public sealed class NewsUnreadFilterTests
     await model.LoadAsync(Token);
     await model.ReloadAfterSessionChangedAsync(false, Token);
     Assert.False(model.CanFilterUnread);
-    const string query = "/api/v1/rss-feed-items?limit=20&media_type=article";
+    const string query = "/api/v1/rss-feed-items?limit=25&media_type=article";
     Assert.Collection(handler.Requests,
         request => ApiQueryAssertions.Equal(query + "&read=false", request.PathAndQuery),
         request => ApiQueryAssertions.Equal(query, request.PathAndQuery),

@@ -102,6 +102,7 @@ public sealed partial class PostDetailPageBinding
     {
       HackerNewsReferences = post.Id == viewModel.RootPost?.Id ? viewModel.RootHackerNewsReferences : null,
       DirectReplyCount = viewModel.DirectReplyCount(post.Id),
+      DirectReplyCountCapped = viewModel.DirectReplyCountCapped(post.Id),
       CanToggleCollapse = !viewModel.IsCollapseBusy(post.Id),
       HasMoreSubtree = !isRoot && !collapsed && viewModel.HasMoreSubtree(post.Id),
       HasSubtreeError = viewModel.HasSubtreeError(post.Id),

@@ -9,9 +9,13 @@ public sealed partial class CommentThreadViewModel
   private readonly Dictionary<string, bool> collapseOverrides = new(StringComparer.Ordinal);
   private readonly Dictionary<string, CursorPaginationState<EntityReference, string>> subtreePages = new(StringComparer.Ordinal);
 
-  public int DirectReplyCount(string postId) =>
-      descendantsResponse?.PostsMetrics?.GetValueOrDefault(postId)?.Count.Children ??
-      ancestorsResponse?.PostsMetrics?.GetValueOrDefault(postId)?.Count.Children ?? 0;
+  private PostMetrics? MetricsFor(string postId) =>
+      descendantsResponse?.PostsMetrics?.GetValueOrDefault(postId) ??
+      ancestorsResponse?.PostsMetrics?.GetValueOrDefault(postId);
+
+  public int DirectReplyCount(string postId) => MetricsFor(postId)?.Count.Children ?? 0;
+
+  public bool DirectReplyCountCapped(string postId) => MetricsFor(postId)?.CountCapped.Children == true;
 
   public bool IsCollapseBusy(string postId) => collapseMutations.Contains(postId) ||
       subtreePages.GetValueOrDefault(postId)?.IsLoading == true;
@@ -19,7 +23,7 @@ public sealed partial class CommentThreadViewModel
       descendantsResponse?.Posts.ContainsKey(postId) == true &&
       (subtreePages.TryGetValue(postId, out var pages)
           ? pages.HasMore
-          : DirectReplyCount(postId) > descendantsResponse.Posts.Values.Count(post => post.ParentId == postId));
+          : DirectReplyCountCapped(postId) || DirectReplyCount(postId) > descendantsResponse.Posts.Values.Count(post => post.ParentId == postId));
   public bool HasSubtreeError(string postId) => subtreePages.GetValueOrDefault(postId)?.LastError is not null;
 
   public bool SetViewer(string? viewerId)

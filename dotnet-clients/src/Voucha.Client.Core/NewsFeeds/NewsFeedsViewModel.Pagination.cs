@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Pagination;
 
 namespace Voucha.Client.Core.NewsFeeds;
@@ -8,6 +9,10 @@ public sealed partial class NewsFeedsViewModel
   private readonly CursorPaginationState<NewsFeedItem, string> feedPages = new(item => item.FeedRowId);
 
   public Analytics.ReaderContext? DisplayedList { get; private set; }
+  private VouchaApiClient? readerClient;
+  private ReaderPageSettings readerSettings = new();
+
+  public void UseReaderLimits(VouchaApiClient client) => readerClient = client;
 
   public bool HasMore => feedPages.HasLoadedPage && feedPages.HasMore;
 
@@ -54,6 +59,16 @@ public sealed partial class NewsFeedsViewModel
     bool? hackerNewsReferences = null;
     try
     {
+      if (replace)
+      {
+        var settings = readerClient is not null && !scope.IsSourcesScope()
+            ? await ReaderPageSettings.LoadAsync(readerClient, cancellationToken).ConfigureAwait(true)
+            : new ReaderPageSettings();
+        if (!IsCurrentFeedRequest(requestId, scope, sourceFeedType)) return;
+        cancellationToken.ThrowIfCancellationRequested();
+        readerSettings = settings;
+        feedPages.SetEmptyPageLimit(settings.EmptyPageLimit);
+      }
       // Follows has_next_page through pages that add no rows (bounded by EmptyPageContinuation), so an
       // empty or fully filtered page does not strand the feed on its empty state.
       while (true)

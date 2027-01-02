@@ -25,7 +25,7 @@ public partial class ListsPage
     {
       if (follows != model || !model.Active) return;
       expandedFeed = expandedFeed is { Active: true } ? null : model.OpenFeed();
-      if (expandedFeed is { Started: false } opened) _ = RefreshFeedAsync(model, opened.LoadAsync());
+      if (expandedFeed is { Started: false } opened) _ = RefreshFeedAsync(model, opened.LoadAsync(inlineFeed));
       else RenderFeed(model);
     };
     return toggle;
@@ -128,7 +128,7 @@ public partial class ListsPage
   private async Task LoadMoreAsync(ListFollows model, FollowedListFeed feed)
   {
     var before = feed.Rows.Count;
-    var load = feed.LoadAsync();
+    var load = feed.LoadAsync(inlineFeed);
     if (!load.IsCompleted) RenderFeed(model);
     await load.ConfigureAwait(true);
     if (expandedFeed == feed) RenderFeed(model, firstNew: before);
@@ -145,7 +145,12 @@ public partial class ListsPage
       line.Add(new Label { Text = value });
       details.Add(line);
     }
-    if (row.Comments is { } comments) AddMetric(UiMessageKey.NativeSwiftCommentThreadComments, UiCopy.FormatNumber(comments));
+    if (row.Comments is { } comments)
+    {
+      var count = UiCopy.CurrentLocalization.PostCount(comments, row.CommentsCapped, "comment");
+      if (row.CommentsCapped) details.Add(new Label { Text = count });
+      else AddMetric(UiMessageKey.NativeSwiftCommentThreadComments, count);
+    }
     if ((row.Post?.VoteCountUp ?? row.ArticleElection?.VotesCountUp) is { } up) AddMetric(UiMessageKey.NativeDotnetCsharpUp, UiCopy.FormatNumber(up));
     if ((row.Post?.VoteCountDown ?? row.ArticleElection?.VotesCountDown) is { } down) AddMetric(UiMessageKey.NativeDotnetCsharpDown, UiCopy.FormatNumber(down));
     if ((row.Post?.CurrentVoteChoice ?? row.ArticleChoice) is { } choice)

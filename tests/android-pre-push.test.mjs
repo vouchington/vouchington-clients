@@ -16,10 +16,10 @@ const gradleSettingsPath = join(
   'swift-clients/apps/android/Android/settings.gradle.kts',
 )
 
-test('builds only the Android app and instrumentation Gradle task closures', async () => {
+test('builds the app and instrumentation APKs and runs Android JVM tests', async () => {
   const prePush = await readFile(prePushPath, 'utf8')
   const qualifiedAssemble = prePush.indexOf(
-    'gradle_tasks=(:app:assembleDebug :app:assembleDebugAndroidTest)',
+    'gradle_tasks=(:app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest)',
   )
   const unqualifiedAssemble = prePush.indexOf('./gradlew assembleDebug')
   const nativeTestBuild = prePush.indexOf('skip android build \\')
@@ -47,7 +47,7 @@ test('uses the materialized Swift SDK NDK for the Gradle and Skip test builds', 
     'ANDROID_NDK_ROOT="${SKIP_NDK_SENTINEL%/.extraction-complete}"',
   )
   const gradleBuild = prePush.indexOf(
-    'gradle_tasks=(:app:assembleDebug :app:assembleDebugAndroidTest)',
+    'gradle_tasks=(:app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest)',
   )
   const skipTest = prePush.indexOf('skip android test \\')
 

@@ -77,7 +77,7 @@ internal sealed class CatalystAuthNewsHandler : HttpMessageHandler
             JsonSerializer.Serialize(userId) + ""","session":{"uid":""" + JsonSerializer.Serialize(userId) + "}}}"
           : """{"session":{"dt":"catalyst-bootstrap-device","st":"catalyst-bootstrap-session","dte":3600,"ste":3600}}""");
     if (request.Method == HttpMethod.Get && path == "/api/v1/feeds/rss_feed_items/any" && HasIssuedSession(request) &&
-        request.RequestUri?.Query == "?limit=20&media_type=article") return Json(news);
+        request.RequestUri?.Query == "?limit=25&media_type=article") return Json(news);
     if (request.Method == HttpMethod.Get && path == "/api/v1/feature-flags")
       return Json("""{"flags":{},"overrides":{}}""");
     if (request.Method == HttpMethod.Get && path == "/api/v1/auth/oauth/providers")

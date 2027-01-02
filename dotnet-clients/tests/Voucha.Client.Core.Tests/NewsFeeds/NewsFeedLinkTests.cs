@@ -8,14 +8,14 @@ namespace Voucha.Client.Core.Tests.NewsFeeds;
 public sealed class NewsFeedLinkTests
 {
   [Theory]
-  [InlineData(NewsFeedKind.News, "/feed/news", "/api/v1/feeds/rss_feed_items/any?limit=20&media_type=article")]
-  [InlineData(NewsFeedKind.News, "/feed/news/friends", "/api/v1/feeds/rss_feed_items/follow_users?limit=20&media_type=article")]
-  [InlineData(NewsFeedKind.News, "/feed/news/communities", "/api/v1/feeds/rss_feed_items/follow_communities?limit=20&media_type=article")]
-  [InlineData(NewsFeedKind.News, "/feed/news/topics", "/api/v1/feeds/rss_feed_items/follow_topics?limit=20&media_type=article")]
-  [InlineData(NewsFeedKind.Podcasts, "/feed/podcasts/friends", "/api/v1/feeds/rss_feed_items/follow_users?limit=20&media_type=audio")]
-  [InlineData(NewsFeedKind.Podcasts, "/feed/podcasts/topics", "/api/v1/feeds/rss_feed_items/follow_topics?limit=20&media_type=audio")]
-  [InlineData(NewsFeedKind.Videos, "/feed/videos/friends", "/api/v1/feeds/rss_feed_items/follow_users?limit=20&media_type=video")]
-  [InlineData(NewsFeedKind.Videos, "/feed/videos/topics", "/api/v1/feeds/rss_feed_items/follow_topics?limit=20&media_type=video")]
+  [InlineData(NewsFeedKind.News, "/feed/news", "/api/v1/feeds/rss_feed_items/any?limit=25&media_type=article")]
+  [InlineData(NewsFeedKind.News, "/feed/news/friends", "/api/v1/feeds/rss_feed_items/follow_users?limit=25&media_type=article")]
+  [InlineData(NewsFeedKind.News, "/feed/news/communities", "/api/v1/feeds/rss_feed_items/follow_communities?limit=25&media_type=article")]
+  [InlineData(NewsFeedKind.News, "/feed/news/topics", "/api/v1/feeds/rss_feed_items/follow_topics?limit=25&media_type=article")]
+  [InlineData(NewsFeedKind.Podcasts, "/feed/podcasts/friends", "/api/v1/feeds/rss_feed_items/follow_users?limit=25&media_type=audio")]
+  [InlineData(NewsFeedKind.Podcasts, "/feed/podcasts/topics", "/api/v1/feeds/rss_feed_items/follow_topics?limit=25&media_type=audio")]
+  [InlineData(NewsFeedKind.Videos, "/feed/videos/friends", "/api/v1/feeds/rss_feed_items/follow_users?limit=25&media_type=video")]
+  [InlineData(NewsFeedKind.Videos, "/feed/videos/topics", "/api/v1/feeds/rss_feed_items/follow_topics?limit=25&media_type=video")]
   public async Task FeedLinkRequestsTheFeedItNames(NewsFeedKind kind, string path, string request)
   {
     var handler = new FeedRequests();
@@ -29,10 +29,10 @@ public sealed class NewsFeedLinkTests
   }
 
   [Theory]
-  [InlineData(NewsFeedKind.News, "/feed/news/friends", "/api/v1/rss-feed-items?limit=20&media_type=article")]
-  [InlineData(NewsFeedKind.News, "/feed/news/communities", "/api/v1/rss-feed-items?limit=20&media_type=article")]
-  [InlineData(NewsFeedKind.Podcasts, "/feed/podcasts/topics", "/api/v1/rss-feed-items?limit=20&media_type=audio")]
-  [InlineData(NewsFeedKind.Videos, "/feed/videos/friends", "/api/v1/rss-feed-items?limit=20&media_type=video")]
+  [InlineData(NewsFeedKind.News, "/feed/news/friends", "/api/v1/rss-feed-items?limit=25&media_type=article")]
+  [InlineData(NewsFeedKind.News, "/feed/news/communities", "/api/v1/rss-feed-items?limit=25&media_type=article")]
+  [InlineData(NewsFeedKind.Podcasts, "/feed/podcasts/topics", "/api/v1/rss-feed-items?limit=25&media_type=audio")]
+  [InlineData(NewsFeedKind.Videos, "/feed/videos/friends", "/api/v1/rss-feed-items?limit=25&media_type=video")]
   public async Task SignedOutLinkShowsThePublicFeedUntilSomeoneSignsIn(NewsFeedKind kind, string path, string request)
   {
     var handler = new FeedRequests();
@@ -119,7 +119,7 @@ public sealed class NewsFeedLinkTests
 
       Assert.Equal(NewsItemFeed.For(kind).ToList().IndexOf(feed), model.SelectedItemFeedIndex);
       Assert.True(model.IsYourFeedSelected);
-      Assert.Equal($"/api/v1/feeds/rss_feed_items/{feed.FeedType}?limit=20&media_type={mediaType}", handler.Paths[^1]);
+      Assert.Equal($"/api/v1/feeds/rss_feed_items/{feed.FeedType}?limit=25&media_type={mediaType}", handler.Paths[^1]);
     }
   }
 

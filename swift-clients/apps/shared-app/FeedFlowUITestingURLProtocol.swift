@@ -140,7 +140,7 @@
             _ components: URLComponents, environment: [String: String]
         ) -> String? {
             guard components.queryItems?.count == 2,
-                  components.queryItems?.contains(URLQueryItem(name: "limit", value: "20")) == true,
+                  components.queryItems?.contains(URLQueryItem(name: "limit", value: "25")) == true,
                   let mediaType = components.queryItems?.first(where: { $0.name == "media_type" })?.value
             else { return nil }
             switch mediaType {

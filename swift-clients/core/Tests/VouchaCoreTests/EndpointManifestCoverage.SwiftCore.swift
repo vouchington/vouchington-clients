@@ -93,6 +93,9 @@ extension EndpointManifestCoverage {
         ManifestRegisteredEndpoint(id: "native.fediverse.instances.empty") {
             Endpoint.fediverseInstances(limit: nil, query: "no-match-fixture-query", sort: nil)
         },
+        ManifestRegisteredEndpoint(id: "native.fediverse.instance.integration-status") {
+            Endpoint.fediverseIntegrationStatus(topicId: "00000000-0000-7000-8000-00000000f001")
+        },
         ManifestRegisteredEndpoint(id: "native.fediverse.instance.slug") {
             Endpoint.fediverseInstance(idOrSlug: "social-example")
         },

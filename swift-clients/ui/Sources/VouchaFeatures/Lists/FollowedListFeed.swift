@@ -64,6 +64,8 @@ struct FollowedFeedRow: Identifiable {
 @MainActor
 final class FollowedListFeed {
     let session: ListFollowSession
+    var inline = false
+    private var settings = ReaderPageSettings()
     private(set) var pages = CursorPaginationState<FollowedFeedRow>()
     private(set) var canEdit = false
     private(set) var pending = Set<String>()
@@ -85,11 +87,12 @@ final class FollowedListFeed {
         guard var request = pages.beginNextPage() else { return }
         do {
             let enabled = try await session.verify()
-            guard pages.isCurrent(request) else { return }
+            guard await prepare(request) else { return }
             canEdit = enabled
             repeat {
                 let page: FollowedListFeedResponse = try await session.client.send(
-                    .followedListFeed(after: request.cursor), expectedSessionEpoch: session.epoch
+                    .followedListFeed(after: request.cursor, limit: settings.pageSize(inline: inline)),
+                    expectedSessionEpoch: session.epoch
                 )
                 guard pages.isCurrent(request) else { return }
                 guard session.isCurrent else { throw VouchaError.sessionExpired }
@@ -114,6 +117,19 @@ final class FollowedListFeed {
                 pages.fail(request, error: error as? VouchaError ?? .api(statusCode: 0, preconditionCode: nil))
             }
         }
+    }
+
+    private func prepare(_ request: CursorPageRequest) async -> Bool {
+        guard pages.isCurrent(request) else { return false }
+        guard request.cursor == nil else { return true }
+        let latest = await session.client.readerPageSettings()
+        guard pages.isCurrent(request), session.isCurrent, !Task.isCancelled else {
+            pages.cancel(request)
+            return false
+        }
+        settings = latest
+        pages.applyReaderSettings(latest)
+        return true
     }
 
     private func rows(_ page: FollowedListFeedResponse) -> [FollowedFeedRow] {

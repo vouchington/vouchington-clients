@@ -42,6 +42,7 @@ public final class RSSFeedListViewModel {
     }
 
     public let contentType: ContentType
+    var readerPages = ReaderPageSettings()
     var newsScope = NewsScope.following
     var inlineMode = false
     var articleHtml: [String: String] = [:]
@@ -196,5 +197,4 @@ public extension RSSFeedListViewModel {
             myVote: next
         )
     }
-
 }
