@@ -79,11 +79,11 @@ public sealed class FollowedListFeed
     var comment = post.PostType == "comment";
     var type = comment ? post.RootPostType : post.PostType;
     var segment = type is "blog" or "blog_post" ? "blog-post" : type;
-    if (!TagManagementRoutes.PostTypes.Contains(segment, StringComparer.Ordinal)) return null;
-    if (!comment) return $"/{segment}/{post.Id}";
+    if (segment is null || !TagManagementRoutes.PostTypes.Contains(segment, StringComparer.Ordinal)) return null;
+    if (!comment) return NativeRoutePath.Entity(segment, post.Id).Value;
     if (post.RootId is not { Length: > 0 } root || root == post.Id
         || !root.All(ch => char.IsAsciiLetterOrDigit(ch) || ch is '-' or '_')) return null;
-    return $"/{segment}/{root}/comment/{post.Id}";
+    return NativeRoutePath.Segments(segment, root, "comment", post.Id).Value;
   }
 
   private static IEnumerable<FollowedFeedRow> Project(FollowedListFeedResponse page)
