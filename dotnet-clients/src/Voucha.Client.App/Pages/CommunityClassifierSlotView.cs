@@ -8,10 +8,13 @@ public sealed class CommunityClassifierSlotView : VerticalStackLayout
 {
   private readonly CommunityDetailViewModel model;
 
-  public CommunityClassifierSlotView(CommunityDetailViewModel model)
+  private readonly Func<string, Task>? openEvals;
+
+  public CommunityClassifierSlotView(CommunityDetailViewModel model, Func<string, Task>? openEvals = null)
   {
     ArgumentNullException.ThrowIfNull(model);
     this.model = model;
+    this.openEvals = openEvals;
     Spacing = 6;
     model.PropertyChanged += (_, args) =>
     {
@@ -42,6 +45,9 @@ public sealed class CommunityClassifierSlotView : VerticalStackLayout
         Children.Add(new Label { Text = UiCopy.Resolve(status) });
       }
     }
+    if (openEvals is not null && model.PersonalEvalCommunity is { } community)
+      Action("evals", UiText.Localized(UiMessageKey.ExtractedCommunitiesPersonalEvalsTitle),
+          () => model.PersonalEvalCommunity == community ? openEvals(community) : Task.CompletedTask);
     if (slot is null) return;
 
     Copy(slot.Active ? UiMessageKey.ExtractedCommunitiesClassifierSlotActive :

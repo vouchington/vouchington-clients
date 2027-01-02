@@ -46,11 +46,12 @@ extension CommunityClassifierSlot {
 @Observable
 @MainActor
 final class CommunityClassifierSlotModel {
-    private let client: APIClient
-    private let slug: String
+    let client: APIClient
+    let slug: String
     private let epoch: UInt64
     private var observation: SessionInvalidationObservation?
     private(set) var slot: CommunityClassifierSlot?
+    private(set) var evalsEnabled = false
     private(set) var busy = false
     private(set) var notice: UiMessageKey?
     private(set) var readNotice: UiMessageKey?
@@ -69,6 +70,7 @@ final class CommunityClassifierSlotModel {
     }
 
     private func clear() {
+        evalsEnabled = false
         slot = nil
         pending = nil
         notice = nil
@@ -91,6 +93,7 @@ final class CommunityClassifierSlotModel {
                 .communityClassifierSlot(idOrSlug: slug), expectedSessionEpoch: epoch
             )
             guard epoch == client.sessionEpoch else { return }
+            evalsEnabled = result.personalEvalsEnabled == true
             slot = result.classifierSlot
             if slot == nil { readNotice = .nativeSwiftRouteSurfaceNoResults }
         } catch {

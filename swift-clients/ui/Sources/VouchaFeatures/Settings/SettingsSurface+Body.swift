@@ -77,6 +77,9 @@ extension SettingsSurface {
             if let factors = viewModel.signInFactors {
                 SignInFactorSection(model: factors)
             }
+            if let client = viewModel.client, viewModel.identity != nil {
+                PersonalEvalControl(client: client, slug: nil)
+            }
             oauthAccountsSection
             federationSection
             if fediverseEnabled {
