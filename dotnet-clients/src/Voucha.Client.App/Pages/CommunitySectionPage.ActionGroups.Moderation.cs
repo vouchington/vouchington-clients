@@ -1,3 +1,4 @@
+using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Communities;
 using Voucha.Client.Core.Localization;
 
@@ -58,7 +59,10 @@ public abstract partial class CommunitySectionPage
       Spacing = 8,
       Children =
       {
-        new CommunityClassifierSlotView(viewModel),
+        new CommunityClassifierSlotView(viewModel, community =>
+            serviceProvider?.GetService(typeof(VouchaApiClient)) is VouchaApiClient client
+                ? PersonalEvalPage.OpenAsync(Navigation, new PersonalEvalViewModel(client, sessionStore, community))
+                : Task.CompletedTask),
         creationError,
         refreshError,
         retry,

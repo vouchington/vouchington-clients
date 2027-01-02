@@ -33,6 +33,7 @@
 
             <Label Text="{Binding ErrorMessage}" TextColor="#991B1B" Style="{StaticResource Body}" />
 
+            <Button Text="{DynamicResource extracted.communities.personalEvals.title}" Clicked="OnEvalKeysClicked" />
             <Button Text="{DynamicResource extracted.my.passkeyManager.passkeys_c87ccdb4}" Clicked="OnPasskeysClicked" />
             <Button Text="{DynamicResource extracted.my.totpManager.authenticatorApps_f06f5e1d}" Clicked="OnAuthenticatorsClicked" />
 

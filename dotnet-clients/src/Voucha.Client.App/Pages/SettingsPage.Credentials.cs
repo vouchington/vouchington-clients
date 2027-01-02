@@ -1,4 +1,5 @@
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Communities;
 using Voucha.Client.Core.Settings;
 
 namespace Voucha.Client.App.Pages;
@@ -13,6 +14,9 @@ public partial class SettingsPage
         if (value is null) Microsoft.Maui.Storage.Preferences.Default.Remove(key);
         else Microsoft.Maui.Storage.Preferences.Default.Set(key, value);
       });
+
+  private async void OnEvalKeysClicked(object? sender, EventArgs args) =>
+      await PersonalEvalPage.OpenAsync(Navigation, new PersonalEvalViewModel(signInClient, sessionStore));
 
   private async void OnPasskeysClicked(object? sender, EventArgs args) => await ShowMethodsAsync(true);
 
