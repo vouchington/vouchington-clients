@@ -252,6 +252,7 @@ internal static partial class ApiFixtureCoverage
     ["native.fediverse.instances.page-2"] = typeof(FediverseInstancesResponse),
     ["native.fediverse.instances.empty"] = typeof(FediverseInstancesResponse),
     ["native.fediverse.instance.slug"] = typeof(FediverseInstanceResponse),
+    ["native.fediverse.instance.integration-status"] = typeof(FediverseIntegrationDecision),
     ["native.fediverse.instance.uuid"] = typeof(FediverseInstanceResponse),
     ["swift.my.profile.default"] = typeof(MyProfileResponse),
     ["swift.rss-feeds.default"] = typeof(RssFeedsResponse),

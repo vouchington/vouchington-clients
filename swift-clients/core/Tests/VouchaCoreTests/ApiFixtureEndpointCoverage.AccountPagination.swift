@@ -34,6 +34,9 @@ extension ApiFixtureEndpointCoverageTests {
         "native.fediverse.instances.empty": Endpoint.fediverseInstances(
             limit: nil, query: "no-match-fixture-query", sort: nil
         ),
+        "native.fediverse.instance.integration-status": Endpoint.fediverseIntegrationStatus(
+            topicId: "00000000-0000-7000-8000-00000000f001"
+        ),
         "native.fediverse.instance.slug": Endpoint.fediverseInstance(idOrSlug: "social-example"),
         "native.fediverse.instance.uuid": Endpoint.fediverseInstance(
             idOrSlug: "00000000-0000-7000-8000-00000000f003"

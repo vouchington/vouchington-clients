@@ -11,6 +11,9 @@ public static partial class VouchaApiEndpoints
           "/api/v1/fediverse/instances",
           Query(("q", query), ("sort", sort), ("after", after), ("limit", limit)));
 
+  public static ApiRequest FediverseIntegrationStatus(string topicId) =>
+      Get($"/api/v1/admin/fediverse/instances/{Path(topicId)}/integration-status");
+
   public static ApiRequest FediverseInstance(string idOrSlug) =>
       Get($"/api/v1/fediverse/instances/{Path(idOrSlug)}");
 
