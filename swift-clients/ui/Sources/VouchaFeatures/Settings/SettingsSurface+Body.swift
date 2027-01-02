@@ -19,6 +19,7 @@ extension SettingsSurface {
                 }
                 .padding(Spacing.md)
             }
+            .onDisappear { viewModel.restoreTask?.cancel() }
             .task { await viewModel.load() }
             .task {
                 await viewModel.loadOAuthCapabilities()

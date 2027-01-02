@@ -1,6 +1,7 @@
 import SwiftUI
 import VouchaAuth
 import VouchaDesignSystem
+import VouchaFeatures
 
 @main
 struct VouchaApp: App {
@@ -15,6 +16,7 @@ struct VouchaApp: App {
     var body: some Scene {
         WindowGroup {
             AppLaunchContent(viewModelFactory: factory)
+                .environment(\.membershipRestore, AppleMembershipRestore.action)
         }
     }
 }
