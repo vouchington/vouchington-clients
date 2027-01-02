@@ -24,7 +24,7 @@ public partial class ListsPage
       else RenderFeed(model);
     };
     controls.Add(toggle);
-    if (expandedFeed is not { Active: true } feed) return;
+    if (expandedFeed is not { Active: true } feed || model.Feed != feed) return;
     var inline = new CheckBox { IsChecked = inlineFeed };
     inline.CheckedChanged += (_, args) =>
     {

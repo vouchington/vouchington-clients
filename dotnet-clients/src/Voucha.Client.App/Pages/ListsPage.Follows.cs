@@ -29,6 +29,8 @@ public partial class ListsPage
 
   internal async Task LoadFollowsAsync(SessionSnapshot viewer)
   {
+    expandedFeed = null;
+    inlineFeed = false;
     var previous = returningLibrary ?? follows;
     returningLibrary = null;
     follows = viewModel.CreateFollows(session, viewer);

@@ -1,6 +1,7 @@
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Dispatching;
 using Voucha.Client.App;
+using Voucha.Client.App.Controls;
 using Voucha.Client.App.Pages;
 using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Lists;
@@ -34,6 +35,11 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     ((IButtonController)Find(disclosure)).SendClicked();
     Assert.True(Find("Reading").IsEnabled);
     Assert.True(Find("Saved article").IsEnabled);
+    var article = Assert.Single(controls.Children.OfType<NativeHtmlContentView>());
+    Assert.Equal("A short snippet", article.Fallback);
+    Assert.Equal(3, article.MaxLines);
+    Assert.Single(VisualTreeElements.Descendants<CheckBox>(controls)).IsChecked = true;
+    Assert.Equal(-1, Assert.Single(controls.Children.OfType<NativeHtmlContentView>()).MaxLines);
     Assert.Equal("✓", Assert.Single(controls.Children.OfType<Label>()).Text);
     var unread = UiCopy.Localize(UiMessageKey.SharedReadBookmarkMarkUnread);
     ((IButtonController)Find(unread)).SendClicked();

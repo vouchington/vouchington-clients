@@ -73,6 +73,33 @@ public sealed partial class ListsViewModelTests
   }
 
   [Fact]
+  public async Task HiddenMismatchedOrMissingTargetsAreNotDisplayedOnLaterPages()
+  {
+    const string page = """
+        {"results":[{"id":"wrong"},{"id":"hidden"},{"id":"absent"},{"id":"visible"}],
+        "list_items":{
+          "wrong":{"id":"wrong","item_type":"post","entity_id":"p","list_id":"one","list_name":"First","path":"/review/q"},
+          "hidden":{"id":"hidden","item_type":"post","entity_id":"q","list_id":"one","list_name":"First","path":"/review/q"},
+          "absent":{"id":"absent","item_type":"rss_feed_item","entity_id":"r","list_id":"one","list_name":"First","path":"/news?rss_item=r"},
+          "visible":{"id":"visible","item_type":"post","entity_id":"p","list_id":"one","list_name":"First","path":"/review/p"}},
+        "posts":{"p":{"id":"p","title":"New"},"q":{"id":"q","title":"Hidden"}},"rss_feed_items":{},
+        "bookmarks":{"q":{"hide":true}},"page_info":{"has_next_page":false}}
+        """;
+    using var handler = new RecordingHandler([
+        new(SavedFeed.Replace("\"end_cursor\": null", "\"end_cursor\": \"more\"", StringComparison.Ordinal)
+            .Replace("\"has_next_page\": false", "\"has_next_page\": true", StringComparison.Ordinal)), new(page)]);
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new ListsViewModel(new VouchaApiClient(http));
+    var session = new ListSession();
+    var feed = model.CreateFollows(session, session.Current)!.OpenFeed()!;
+    await feed.LoadAsync();
+    Assert.Single(feed.Rows);
+    await feed.LoadAsync();
+    Assert.Equal(["list-item-1", "visible"], feed.Rows.Select(row => row.Id));
+    Assert.False(feed.HasMore);
+  }
+
+  [Fact]
   public async Task UnfollowingInvalidatesInFlightFeedAndItsUnreadActions()
   {
     using var handler = new FeedHandler();
