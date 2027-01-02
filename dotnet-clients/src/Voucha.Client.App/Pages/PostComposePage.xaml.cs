@@ -3,6 +3,7 @@ using System.Threading;
 using Voucha.Client.App.Controls;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.Settings;
 using Voucha.Client.Core.Posts;
 
 namespace Voucha.Client.App.Pages;
@@ -10,8 +11,7 @@ namespace Voucha.Client.App.Pages;
 public partial class PostComposePage : ContentPage
 {
   private CancellationTokenSource? imageSelectionBatchCancellationSource;
-  private CancellationTokenSource? plansRequest;
-  private readonly VouchaApiClient plansClient;
+  private readonly MembershipPlanLoader plans;
   private bool isPublishingInProgress;
   private bool comparingPlans;
   private readonly ITurnstileTokenProvider turnstileTokenProvider;
@@ -29,7 +29,7 @@ public partial class PostComposePage : ContentPage
     this.turnstileTokenProvider = turnstileTokenProvider ?? throw new ArgumentNullException(nameof(turnstileTokenProvider));
     this.emailRecovery = emailRecovery ?? throw new ArgumentNullException(nameof(emailRecovery));
     MarkdownEditor.ApiClient = apiClient ?? throw new ArgumentNullException(nameof(apiClient));
-    plansClient = apiClient;
+    plans = new MembershipPlanLoader(apiClient.FetchMembershipPlansAsync);
     BindingContext = viewModel;
     ExperienceHost.Content = new ExperienceEditorView(viewModel);
     ReviewExperiencesHost.Content = new ReviewExperiencePickerView(viewModel.ReviewExperiences);
@@ -61,8 +61,7 @@ public partial class PostComposePage : ContentPage
 
   private void LeaveComposer()
   {
-    FinishComparison();
-    plansRequest?.Cancel();
+    CancelPlans();
     imageSelectionBatchCancellationSource?.Cancel();
     viewModel.DetachFollowUpSession();
     viewModel.EndLocalImagePreviewSession();
@@ -75,8 +74,7 @@ public partial class PostComposePage : ContentPage
   private async void OnPublishClicked(object? sender, EventArgs e)
   {
     if (isPublishingInProgress) return;
-    PlansFailure.IsVisible = false;
-    plansRequest?.Cancel();
+    CancelPlans();
     isPublishingInProgress = true;
     try
     {
@@ -117,8 +115,7 @@ public partial class PostComposePage : ContentPage
   private void OnClearClicked(object? sender, EventArgs e)
   {
     imageSelectionBatchCancellationSource?.Cancel();
-    PlansFailure.IsVisible = false;
-    plansRequest?.Cancel();
+    CancelPlans();
     viewModel.ResetDraft();
   }
 
