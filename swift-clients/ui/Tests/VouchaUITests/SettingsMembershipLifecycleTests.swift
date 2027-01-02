@@ -8,6 +8,14 @@ extension SettingsMembershipLifecycleTests: CompleteSettingsResponseSeeding {}
 
 @MainActor
 final class SettingsMembershipLifecycleTests: NativeRouteSurfaceViewModelTestCase {
+    func testOnlyMacHostsUseTheExternalSubscriptionAccount() {
+        XCTAssertNil(AppleSubscriptionManagement.accountURL(runningOnMac: false))
+        XCTAssertEqual(
+            AppleSubscriptionManagement.accountURL(runningOnMac: true)?.absoluteString,
+            "https://apps.apple.com/account/subscriptions"
+        )
+    }
+
     func testLifecycleFixtureStaysFreeAndShowsPendingOutcomesAsText() async throws {
         seedSettingsResponses()
         CannedFeedURLProtocol.handlers["/api/v1/memberships/me"] = try (
