@@ -6,6 +6,8 @@ using Microsoft.Maui.Dispatching;
 using Voucha.Client.App.Pages;
 using Voucha.Client.Core.Analytics;
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.NewsFeeds;
 using Voucha.Client.Core.Tests.Support;
 using Xunit;
 
@@ -103,6 +105,51 @@ public sealed class ReaderViewportTests
     card.BindingContext = first;
     tracker.Measure();
     await handler.Next(first, 0);
+  }
+
+  [Fact]
+  public async Task RelatedArticlesUseDisplayedPositionsOnlyWhileExpanded()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    _ = new Application();
+    using var handler = new Events();
+    using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
+    var signals = new SessionProductSurfaceAnalytics(new VouchaApiClient(http), new ConfirmationSessionStore());
+    var peer = Article(2);
+    var group = new StoryRelatedArticles("story", Article(1).Id, [Article(4) with { IsHidden = true }, peer],
+        new(null, false, null), UiLocalization.English);
+    var lead = Article(1) with { StoryArticles = group };
+    var next = Article(3);
+    var list = new CollectionView { ItemsSource = new[] { lead, next } };
+    var card = new Border { BindingContext = peer };
+    var tracker = NewsReaderViewport.Attach(new ContentPage { Content = list }, list, signals,
+        () => new(new("news"), "news"), (_, _) => true);
+    tracker.SetActive(true);
+    tracker.Track(card);
+    tracker.Measure();
+    card.BindingContext = lead;
+    tracker.Measure();
+    await handler.Next(new(lead.Id), 0);
+    card.BindingContext = peer;
+    group.IsExpanded = true;
+    tracker.Measure();
+    await handler.Next(new(peer.Id), 1);
+    group.IsExpanded = false;
+    group.IsExpanded = true;
+    tracker.Measure();
+    card.BindingContext = next;
+    tracker.Measure();
+    await handler.Next(new(next.Id), 2);
+
+    group.IsExpanded = false;
+    var replacement = Article(5);
+    list.ItemsSource = new[] { lead, replacement };
+    card.BindingContext = replacement;
+    tracker.Measure();
+    await handler.Next(new(replacement.Id), 1);
+
+    static NewsFeedItem Article(int number) =>
+        new($"00000000-0000-7000-8000-{number:D12}", "Title", "Source", "", null, DateTimeOffset.UnixEpoch);
   }
 
   private sealed record Row(string Id);

@@ -205,151 +205,154 @@
                 </CollectionView.EmptyView>
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="newsFeeds:NewsFeedItem">
-                        <Border Loaded="OnReaderRowLoaded" Margin="0,0,0,12" Padding="14" Stroke="#D8DEE9" StrokeThickness="1">
+                        <Border Margin="0,0,0,12" Padding="14" Stroke="#D8DEE9" StrokeThickness="1">
                             <Border.StrokeShape>
                                 <RoundRectangle CornerRadius="8" />
                             </Border.StrokeShape>
                             <VerticalStackLayout Spacing="6">
-                                <Label Text="{Binding Source}" Style="{StaticResource Eyebrow}" />
-                                <Label Text="{Binding ShareByline}" Style="{StaticResource Metadata}" IsVisible="{Binding HasShareByline}" />
-                                <Label Text="{Binding ShareNote}" TextType="Text" Style="{StaticResource Body}" IsVisible="{Binding HasShareNote}" />
-                                <pages:DeliveryReportButton Host="{x:Reference PageRoot}" Target="{Binding ReportTarget}" />
-                                <Label Text="{Binding LocalizedProvenanceLabel}" IsVisible="{Binding HasProvenance}" Style="{StaticResource Metadata}" />
-                                <Label Text="{Binding StaffChannelLabel}" IsVisible="{Binding HasStaffChannel}" Style="{StaticResource Metadata}" />
-                                <Label Text="{Binding Title}" AutomationId="{Binding Id, StringFormat='news-item-title-{0}'}" Style="{StaticResource Headline}" />
-                                <pages:NewsArticleBody Reader="{Binding Source={x:Reference PageRoot}, Path=BindingContext}" />
-                                <Label IsVisible="{Binding ReadStatus.SaveFailed}" Text="{DynamicResource extracted.my.fediverseFollowing.saveFailed}" Style="{StaticResource Body}" />
-                                <controls:HackerNewsReferencesView Presentation="{Binding HackerNews}" />
-                                <VerticalStackLayout Spacing="4" IsVisible="{Binding EmbedPreview.HasPreview}">
-                                    <Image HeightRequest="180" Aspect="AspectFit" Source="{Binding EmbedPreview.ThumbnailUrl}" />
-                                    <Label Text="{Binding EmbedPreview.Provider}" Style="{StaticResource Eyebrow}" />
-                                    <Label Text="{Binding EmbedPreview.Title}" Style="{StaticResource Headline}" />
-                                    <Label Text="{Binding EmbedPreview.Description}" Style="{StaticResource Body}" />
+                                <VerticalStackLayout Loaded="OnReaderRowLoaded" Spacing="6">
+                                    <Label Text="{Binding Source}" Style="{StaticResource Eyebrow}" />
+                                    <Label Text="{Binding ShareByline}" Style="{StaticResource Metadata}" IsVisible="{Binding HasShareByline}" />
+                                    <Label Text="{Binding ShareNote}" TextType="Text" Style="{StaticResource Body}" IsVisible="{Binding HasShareNote}" />
+                                    <pages:DeliveryReportButton Host="{x:Reference PageRoot}" Target="{Binding ReportTarget}" />
+                                    <Label Text="{Binding LocalizedProvenanceLabel}" IsVisible="{Binding HasProvenance}" Style="{StaticResource Metadata}" />
+                                    <Label Text="{Binding StaffChannelLabel}" IsVisible="{Binding HasStaffChannel}" Style="{StaticResource Metadata}" />
+                                    <Label Text="{Binding Title}" AutomationId="{Binding Id, StringFormat='news-item-title-{0}'}" Style="{StaticResource Headline}" />
+                                    <pages:NewsArticleBody Reader="{Binding Source={x:Reference PageRoot}, Path=BindingContext}" />
+                                    <Label IsVisible="{Binding ReadStatus.SaveFailed}" Text="{DynamicResource extracted.my.fediverseFollowing.saveFailed}" Style="{StaticResource Body}" />
+                                    <controls:HackerNewsReferencesView Presentation="{Binding HackerNews}" />
+                                    <VerticalStackLayout Spacing="4" IsVisible="{Binding EmbedPreview.HasPreview}">
+                                        <Image HeightRequest="180" Aspect="AspectFit" Source="{Binding EmbedPreview.ThumbnailUrl}" />
+                                        <Label Text="{Binding EmbedPreview.Provider}" Style="{StaticResource Eyebrow}" />
+                                        <Label Text="{Binding EmbedPreview.Title}" Style="{StaticResource Headline}" />
+                                        <Label Text="{Binding EmbedPreview.Description}" Style="{StaticResource Body}" />
+                                    </VerticalStackLayout>
+                                    <Label Text="{Binding Link}" Style="{StaticResource Metadata}" LineBreakMode="TailTruncation" />
+                                    <Label Text="{Binding LocalizedMediaType}" Style="{StaticResource Metadata}" IsVisible="{Binding IsMedia}" />
+                                    <Label Text="{Binding DurationText}" Style="{StaticResource Metadata}" IsVisible="{Binding HasDuration}" />
+                                    <Label Text="{app:UiLocalizedValue Path=VideoPlatform, Format=message:native.dotnet.newsFeeds.platform}" Style="{StaticResource Metadata}" IsVisible="{Binding IsMedia}" />
+                                    <Label Text="{app:UiLocalizedValue Path=PublishedAt, Format=dateTime}" Style="{StaticResource Metadata}" />
+                                    <HorizontalStackLayout Spacing="10" IsVisible="{Binding HasVoteCounts}">
+                                        <Button
+                                            Text="{DynamicResource extracted.votes.semanticVote.vote}"
+                                            Clicked="OnChooseVoteClicked"
+                                            CommandParameter="{Binding .}"
+                                            IsEnabled="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanVote}"
+                                            WidthRequest="42" />
+                                        <Label Text="{Binding VoteCountUp}" Style="{StaticResource Metadata}" VerticalTextAlignment="Center" />
+                                        <Label Text="{Binding VoteCountDown}" Style="{StaticResource Metadata}" VerticalTextAlignment="Center" />
+                                        <Button
+                                            Text="{DynamicResource extracted.votes.semanticVote.clear}"
+                                            Clicked="OnClearVoteClicked"
+                                            CommandParameter="{Binding .}"
+                                            WidthRequest="42">
+                                            <Button.IsEnabled>
+                                                <MultiBinding Converter="{StaticResource VoteClearEligibilityConverter}">
+                                                    <Binding Path="CurrentVoteChoice" />
+                                                    <Binding Source="{x:Reference PageRoot}" Path="BindingContext.CanClearVote" />
+                                                </MultiBinding>
+                                            </Button.IsEnabled>
+                                        </Button>
+                                    </HorizontalStackLayout>
+                                    <HorizontalStackLayout Spacing="8">
+                                        <Button Text="{DynamicResource native.swift.followerDistribution.actions}" Clicked="OnFollowerSendClicked" CommandParameter="{Binding .}">
+                                            <Button.IsVisible>
+                                                <MultiBinding Converter="{StaticResource FollowerDistributionVisibilityConverter}">
+                                                    <Binding Path="HasItemActions" />
+                                                    <Binding Source="{x:Reference PageRoot}" Path="BindingContext.CanRelate" />
+                                                </MultiBinding>
+                                            </Button.IsVisible>
+                                        </Button>
+                                        <Button
+                                            Text="{DynamicResource native.dotnet.mediaPlayback.play}"
+                                            Clicked="OnPlayClicked"
+                                            CommandParameter="{Binding .}"
+                                            IsVisible="{Binding HasMediaPlayback}" />
+                                        <Button
+                                            Text="{DynamicResource native.dotnet.mediaPlayback.play}"
+                                            Clicked="OnEmbedPlayClicked"
+                                            CommandParameter="{Binding .}"
+                                            IsVisible="{Binding EmbedPreview.CanPlay}" />
+                                        <Label
+                                            Text="{DynamicResource native.dotnet.mediaPlayback.videoUnavailable}"
+                                            Style="{StaticResource Metadata}"
+                                            IsVisible="{Binding IsEmbedOnlyVideoUnavailable}" />
+                                        <Button
+                                            Text="{DynamicResource native.swift.podcastPlayback.openSource}"
+                                            Clicked="OnOpenClicked"
+                                            CommandParameter="{Binding .}"
+                                            IsVisible="{Binding CanOpenExternally}" />
+                                        <Button
+                                            Text="{DynamicResource native.swift.podcastPlayback.openSource}"
+                                            Clicked="OnEmbedOpenClicked"
+                                            CommandParameter="{Binding .}"
+                                            IsVisible="{Binding EmbedPreview.HasSource}" />
+                                        <Button
+                                            Text="{Binding SourceFollowActionLabel}"
+                                            Clicked="OnToggleSourceClicked"
+                                            CommandParameter="{Binding .}"
+                                            IsVisible="{Binding IsSource}"
+                                            IsEnabled="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanRelate}" />
+                                        <Button
+                                            Text="{Binding SourceMuteActionLabel}"
+                                            Clicked="OnToggleSourceMuteClicked"
+                                            CommandParameter="{Binding .}"
+                                            IsVisible="{Binding IsSource}"
+                                            IsEnabled="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanRelate}" />
+                                        <Button
+                                            Text="{Binding TopicFollowActionLabel}"
+                                            Clicked="OnToggleTopicClicked"
+                                            CommandParameter="{Binding .}"
+                                            IsVisible="{Binding HasTopic}"
+                                            IsEnabled="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanRelate}" />
+                                        <Button
+                                            Text="{Binding TopicMuteActionLabel}"
+                                            Clicked="OnToggleTopicMuteClicked"
+                                            CommandParameter="{Binding .}"
+                                            IsVisible="{Binding HasTopic}"
+                                            IsEnabled="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanRelate}" />
+                                        <Button
+                                            Text="{Binding ReadStatus.Label}"
+                                            Command="{Binding Source={x:Reference PageRoot}, Path=BindingContext.ReadCommand}"
+                                            CommandParameter="{Binding .}"
+                                            IsVisible="{Binding HasItemActions}" />
+                                        <Button
+                                            Text="{Binding SaveActionLabel}"
+                                            Clicked="OnSaveClicked"
+                                            CommandParameter="{Binding .}"
+                                            IsVisible="{Binding HasItemActions}"
+                                            IsEnabled="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanRelate}" />
+                                        <Button
+                                            Text="{Binding HideActionLabel}"
+                                            Clicked="OnHideClicked"
+                                            CommandParameter="{Binding .}"
+                                            IsVisible="{Binding HasItemActions}"
+                                            IsEnabled="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanRelate}" />
+                                        <Button
+                                            Text="{Binding StoryDiscussionActionLabel}"
+                                            Clicked="OnStartStoryDiscussionClicked"
+                                            CommandParameter="{Binding .}"
+                                                                                    IsEnabled="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanRelate}" >
+                                            <Button.IsVisible>
+                                                <MultiBinding Converter="{StaticResource StoryDiscussionVisibilityConverter}">
+                                                    <Binding Path="CanStartStoryDiscussion" />
+                                                    <Binding Path="StoryArticles.CanExpand" />
+                                                </MultiBinding>
+                                            </Button.IsVisible>
+                                        </Button>
+                                        <Button
+                                            Text="{DynamicResource native.swift.rssFeedList.openDiscussion}"
+                                            Clicked="OnOpenStoryDiscussionClicked"
+                                            CommandParameter="{Binding .}"
+                                            IsVisible="{Binding CanOpenStoryDiscussion}" />
+                                    </HorizontalStackLayout>
                                 </VerticalStackLayout>
-                                <Label Text="{Binding Link}" Style="{StaticResource Metadata}" LineBreakMode="TailTruncation" />
-                                <Label Text="{Binding LocalizedMediaType}" Style="{StaticResource Metadata}" IsVisible="{Binding IsMedia}" />
-                                <Label Text="{Binding DurationText}" Style="{StaticResource Metadata}" IsVisible="{Binding HasDuration}" />
-                                <Label Text="{app:UiLocalizedValue Path=VideoPlatform, Format=message:native.dotnet.newsFeeds.platform}" Style="{StaticResource Metadata}" IsVisible="{Binding IsMedia}" />
-                                <Label Text="{app:UiLocalizedValue Path=PublishedAt, Format=dateTime}" Style="{StaticResource Metadata}" />
-                                <HorizontalStackLayout Spacing="10" IsVisible="{Binding HasVoteCounts}">
-                                    <Button
-                                        Text="{DynamicResource extracted.votes.semanticVote.vote}"
-                                        Clicked="OnChooseVoteClicked"
-                                        CommandParameter="{Binding .}"
-                                        IsEnabled="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanVote}"
-                                        WidthRequest="42" />
-                                    <Label Text="{Binding VoteCountUp}" Style="{StaticResource Metadata}" VerticalTextAlignment="Center" />
-                                    <Label Text="{Binding VoteCountDown}" Style="{StaticResource Metadata}" VerticalTextAlignment="Center" />
-                                    <Button
-                                        Text="{DynamicResource extracted.votes.semanticVote.clear}"
-                                        Clicked="OnClearVoteClicked"
-                                        CommandParameter="{Binding .}"
-                                        WidthRequest="42">
-                                        <Button.IsEnabled>
-                                            <MultiBinding Converter="{StaticResource VoteClearEligibilityConverter}">
-                                                <Binding Path="CurrentVoteChoice" />
-                                                <Binding Source="{x:Reference PageRoot}" Path="BindingContext.CanClearVote" />
-                                            </MultiBinding>
-                                        </Button.IsEnabled>
-                                    </Button>
-                                </HorizontalStackLayout>
-                                <HorizontalStackLayout Spacing="8">
-                                    <Button Text="{DynamicResource native.swift.followerDistribution.actions}" Clicked="OnFollowerSendClicked" CommandParameter="{Binding .}">
-                                        <Button.IsVisible>
-                                            <MultiBinding Converter="{StaticResource FollowerDistributionVisibilityConverter}">
-                                                <Binding Path="HasItemActions" />
-                                                <Binding Source="{x:Reference PageRoot}" Path="BindingContext.CanRelate" />
-                                            </MultiBinding>
-                                        </Button.IsVisible>
-                                    </Button>
-                                    <Button
-                                        Text="{DynamicResource native.dotnet.mediaPlayback.play}"
-                                        Clicked="OnPlayClicked"
-                                        CommandParameter="{Binding .}"
-                                        IsVisible="{Binding HasMediaPlayback}" />
-                                    <Button
-                                        Text="{DynamicResource native.dotnet.mediaPlayback.play}"
-                                        Clicked="OnEmbedPlayClicked"
-                                        CommandParameter="{Binding .}"
-                                        IsVisible="{Binding EmbedPreview.CanPlay}" />
-                                    <Label
-                                        Text="{DynamicResource native.dotnet.mediaPlayback.videoUnavailable}"
-                                        Style="{StaticResource Metadata}"
-                                        IsVisible="{Binding IsEmbedOnlyVideoUnavailable}" />
-                                    <Button
-                                        Text="{DynamicResource native.swift.podcastPlayback.openSource}"
-                                        Clicked="OnOpenClicked"
-                                        CommandParameter="{Binding .}"
-                                        IsVisible="{Binding CanOpenExternally}" />
-                                    <Button
-                                        Text="{DynamicResource native.swift.podcastPlayback.openSource}"
-                                        Clicked="OnEmbedOpenClicked"
-                                        CommandParameter="{Binding .}"
-                                        IsVisible="{Binding EmbedPreview.HasSource}" />
-                                    <Button
-                                        Text="{Binding SourceFollowActionLabel}"
-                                        Clicked="OnToggleSourceClicked"
-                                        CommandParameter="{Binding .}"
-                                        IsVisible="{Binding IsSource}"
-                                        IsEnabled="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanRelate}" />
-                                    <Button
-                                        Text="{Binding SourceMuteActionLabel}"
-                                        Clicked="OnToggleSourceMuteClicked"
-                                        CommandParameter="{Binding .}"
-                                        IsVisible="{Binding IsSource}"
-                                        IsEnabled="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanRelate}" />
-                                    <Button
-                                        Text="{Binding TopicFollowActionLabel}"
-                                        Clicked="OnToggleTopicClicked"
-                                        CommandParameter="{Binding .}"
-                                        IsVisible="{Binding HasTopic}"
-                                        IsEnabled="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanRelate}" />
-                                    <Button
-                                        Text="{Binding TopicMuteActionLabel}"
-                                        Clicked="OnToggleTopicMuteClicked"
-                                        CommandParameter="{Binding .}"
-                                        IsVisible="{Binding HasTopic}"
-                                        IsEnabled="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanRelate}" />
-                                    <Button
-                                        Text="{Binding ReadStatus.Label}"
-                                        Command="{Binding Source={x:Reference PageRoot}, Path=BindingContext.ReadCommand}"
-                                        CommandParameter="{Binding .}"
-                                        IsVisible="{Binding HasItemActions}" />
-                                    <Button
-                                        Text="{Binding SaveActionLabel}"
-                                        Clicked="OnSaveClicked"
-                                        CommandParameter="{Binding .}"
-                                        IsVisible="{Binding HasItemActions}"
-                                        IsEnabled="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanRelate}" />
-                                    <Button
-                                        Text="{Binding HideActionLabel}"
-                                        Clicked="OnHideClicked"
-                                        CommandParameter="{Binding .}"
-                                        IsVisible="{Binding HasItemActions}"
-                                        IsEnabled="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanRelate}" />
-                                    <Button
-                                        Text="{Binding StoryDiscussionActionLabel}"
-                                        Clicked="OnStartStoryDiscussionClicked"
-                                        CommandParameter="{Binding .}"
-                                                                                IsEnabled="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanRelate}" >
-                                        <Button.IsVisible>
-                                            <MultiBinding Converter="{StaticResource StoryDiscussionVisibilityConverter}">
-                                                <Binding Path="CanStartStoryDiscussion" />
-                                                <Binding Path="StoryArticles.CanExpand" />
-                                            </MultiBinding>
-                                        </Button.IsVisible>
-                                    </Button>
-                                    <Button
-                                        Text="{DynamicResource native.swift.rssFeedList.openDiscussion}"
-                                        Clicked="OnOpenStoryDiscussionClicked"
-                                        CommandParameter="{Binding .}"
-                                        IsVisible="{Binding CanOpenStoryDiscussion}" />
-                                </HorizontalStackLayout>
                                 <pages:StoryRelatedArticlesView Reader="{Binding Source={x:Reference PageRoot}, Path=BindingContext}" PrimaryItem="{Binding .}"
                                     CanVote="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanVote}"
                                     CanClearVote="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanClearVote}"
                                     CanRelate="{Binding Source={x:Reference PageRoot}, Path=BindingContext.CanRelate}"
                                     ReadCommand="{Binding Source={x:Reference PageRoot}, Path=BindingContext.ReadCommand}"
+                                    CardLoaded="OnReaderRowLoaded"
                                     LoadMoreRequested="OnLoadMoreStoryArticlesClicked"
                                     ChooseVoteRequested="OnChooseVoteClicked"
                                     ClearVoteRequested="OnClearVoteClicked"

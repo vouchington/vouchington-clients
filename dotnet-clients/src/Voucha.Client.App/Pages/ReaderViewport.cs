@@ -22,8 +22,9 @@ internal sealed class ReaderViewport
 
   internal ReaderViewport(ContentPage page, CollectionView list, IReaderImpressionAnalytics analytics,
       Func<ReaderContext?> context, Func<object, string?> id,
-      Func<VisualElement, VisualElement, bool>? intersects = null, ScrollView? outer = null)
-      : this(page, list, () => list.ItemsSource, analytics, context, id, intersects, outer)
+      Func<VisualElement, VisualElement, bool>? intersects = null, ScrollView? outer = null,
+      Func<System.Collections.IEnumerable?>? orderedItems = null)
+      : this(page, list, orderedItems ?? (() => list.ItemsSource), analytics, context, id, intersects, outer)
   {
     list.Scrolled += (_, _) => Measure();
     list.PropertyChanged += (_, args) =>
