@@ -19,24 +19,25 @@ struct NativeExperienceFields: View {
                 Text(label(.sharedExperienceTemplateFormFreeFormOnly))
             }
             formatPicker
-            Picker(label(.sharedExperienceTemplateFormDatePrecision), selection: $viewModel.experience.monthOnly) {
-                Text(label(.sharedExperienceTemplateFormDay)).tag(false)
-                Text(label(.sharedExperienceTemplateFormMonth)).tag(true)
+            Picker(label(ExperienceField.occurredPrecision.label), selection: $viewModel.experience.monthOnly) {
+                ForEach(ExperienceField.occurredPrecision.options, id: \.0) { option in
+                    Text(label(option.1)).tag(option.0 == "month")
+                }
             }
             DatePicker(
-                label(.sharedExperienceTemplateFormDate),
+                label(ExperienceField.applicationDate.label),
                 selection: $viewModel.experience.date,
                 displayedComponents: .date
             )
             if let template = viewModel.submittedExperienceTemplateKey {
                 choice(
-                    .sharedExperienceTemplateFormAttempt,
+                    ExperienceField.attempt.label,
                     placeholder: .sharedExperienceTemplateFormSelectAttempt,
                     options: template.attempts.keys.sorted(),
                     selection: $viewModel.experience.attempt
                 )
                 choice(
-                    .sharedExperienceTemplateFormOutcome,
+                    ExperienceField.result.label,
                     placeholder: .sharedExperienceTemplateFormSelectOutcome,
                     options: template.attempts[viewModel.experience.attempt]?.sorted() ?? [],
                     selection: $viewModel.experience.result
@@ -48,7 +49,7 @@ struct NativeExperienceFields: View {
                     saveOptions
                 }
             } else {
-                TextField(label(.sharedExperienceTemplateFormOutcomeText), text: $viewModel.experience.outcomeText)
+                TextField(label(ExperienceField.outcomeText.label), text: $viewModel.experience.outcomeText)
                 if viewModel.experience.outcomeText.unicodeScalars.count > 140 {
                     Text(label(.sharedExperienceFormFieldInvalid)).foregroundStyle(Colors.negativeVote)
                 }
