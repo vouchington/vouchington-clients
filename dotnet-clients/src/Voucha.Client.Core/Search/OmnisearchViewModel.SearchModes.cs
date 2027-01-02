@@ -1,9 +1,21 @@
+using Voucha.Client.Core.Analytics;
 using Voucha.Client.Core.Api;
 
 namespace Voucha.Client.Core.Search;
 
 public sealed partial class OmnisearchViewModel
 {
+  public CommandTab? SelectedTab { get; private set; } = CommandTab.All;
+
+  private void SelectGroup(CombinedSearchGroup? group) => SelectedTab = group switch
+  {
+    CombinedSearchGroup.People => CommandTab.People,
+    CombinedSearchGroup.Sources => CommandTab.Sources,
+    CombinedSearchGroup.Lists => CommandTab.Lists,
+    null => CommandTab.All,
+    _ => throw new ArgumentOutOfRangeException(nameof(group)),
+  };
+
   public bool CanSearchPeople => SupportsWebSearchNavigation && ViewerIsAuthenticated &&
       (sessionStore is null || sessionStore.Current.IsAuthenticated);
 

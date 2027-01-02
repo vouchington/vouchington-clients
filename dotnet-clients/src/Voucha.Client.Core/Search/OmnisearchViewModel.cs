@@ -105,6 +105,7 @@ public sealed partial class OmnisearchViewModel : ObservableObject, IDisposable,
       Justification = "Native search surfaces API failures in view state before MAUI async handlers observe them.")]
   private async Task RunSearchAsync(CombinedSearchGroup? group, CancellationToken cancellationToken)
   {
+    SelectGroup(group);
     ResetWebPage();
     var requestId = ++searchRequestId;
     var trimmed = (Query ?? string.Empty).Trim();

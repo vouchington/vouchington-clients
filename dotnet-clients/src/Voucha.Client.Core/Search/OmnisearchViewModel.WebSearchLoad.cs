@@ -13,6 +13,7 @@ public sealed partial class OmnisearchViewModel
       Func<CancellationToken, Action<Action>, Task> load,
       CancellationToken cancellationToken)
   {
+    SelectedTab = surface == OmnisearchWebSearchSurface.Domains ? Analytics.CommandTab.Domains : null;
     if (surface != OmnisearchWebSearchSurface.Search) ResetWebPage();
     var requestId = ++searchRequestId;
     var previousCancellation = Interlocked.Exchange(ref activeSearchCancellation, null);
