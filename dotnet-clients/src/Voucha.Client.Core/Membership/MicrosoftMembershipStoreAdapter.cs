@@ -72,7 +72,7 @@ public sealed class MicrosoftMembershipStoreAdapter(
       {
         evidence = await transport.CreateMicrosoftEvidenceAsync(launch, store, clock, cancellationToken).ConfigureAwait(false);
       }
-      catch (Exception error) when (error is not OperationCanceledException)
+      catch (Exception)
       {
         // Checkout may already be paid. Retain its intent without disclosing credentials.
         cancellationToken.ThrowIfCancellationRequested();
