@@ -83,6 +83,7 @@ struct NativeSearchSurface: View {
             guard group != viewModel.searchGroup || viewModel.webResults.selected else { return }
             viewModel.webResults.selected = false
             viewModel.searchGroup = group
+            viewModel.productQueue.enqueue(.init(feed: .command, filter: .tab, value: group?.rawValue ?? "all"))
             performSearch()
         }
         .buttonStyle(.bordered)
@@ -115,7 +116,9 @@ struct NativeSearchSurface: View {
         .accessibilityIdentifier("fediverse-provider-filter-\(provider.rawValue)")
         .accessibilityAddTraits(provider == viewModel.fediverseProvider ? .isSelected : [])
     }
+}
 
+extension NativeSearchSurface {
     @ViewBuilder
     private var results: some View {
         if viewModel.webResults.selected, let client = viewModel.client {

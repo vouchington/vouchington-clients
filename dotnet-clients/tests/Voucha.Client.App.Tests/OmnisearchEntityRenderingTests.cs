@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Dispatching;
 using Voucha.Client.App.Pages;
+using Voucha.Client.Core.Analytics;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Lists;
@@ -30,6 +31,46 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     await model.SearchAsync(TestContext.Current.CancellationToken);
 
     Assert.Contains(VisualTreeElements.Descendants<Label>(page), label => label.Text == "Use 3 words or fewer.");
+  }
+
+  [Fact]
+  public async Task OmnisearchReportsOnlyChangesOfGroup()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    InstallPageStyles();
+    using var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    var routes = new OmnisearchWebSearchRouteContextStore();
+    using var model = new OmnisearchViewModel(Client(Fixture("native.search.combined")), routes);
+    var signals = new CapturedFilters();
+    var page = new OmnisearchPage(model, DispatchProxy.Create<ITurnstileTokenProvider, UnusedService>(),
+        Recovery(locale), null, analytics: signals);
+    var buttons = VisualTreeElements.Descendants<Button>(page)
+        .Where(button => button.CommandParameter is CombinedSearchGroup)
+        .ToDictionary(button => (CombinedSearchGroup)button.CommandParameter);
+    Assert.Empty(signals.Filters);
+    buttons[CombinedSearchGroup.Sources].SendClicked();
+    buttons[CombinedSearchGroup.Sources].SendClicked();
+    Assert.Single(signals.Filters);
+    Assert.Equal(CommandTab.Sources, model.SelectedTab);
+    buttons[CombinedSearchGroup.Lists].SendClicked();
+    Assert.Equal(2, signals.Filters.Count);
+    Assert.Equal(CommandTab.Lists, model.SelectedTab);
+    var all = page.FindByName<Button>("SearchAll");
+    var domains = page.FindByName<Button>("SearchDomains");
+    all.SendClicked();
+    Assert.Equal(CommandTab.All, model.SelectedTab);
+    routes.Set(new(OmnisearchWebSearchSurface.Domains));
+    await model.LoadRouteContextAsync(TestContext.Current.CancellationToken);
+    domains.SendClicked();
+    Assert.Equal(3, signals.Filters.Count);
+    all.SendClicked();
+    domains.SendClicked();
+    Assert.Equal(CommandTab.Domains, model.SelectedTab);
+    Assert.Equal(5, signals.Filters.Count);
+    routes.Set(new(OmnisearchWebSearchSurface.Urls));
+    await model.LoadRouteContextAsync(TestContext.Current.CancellationToken);
+    all.SendClicked();
+    Assert.Equal(6, signals.Filters.Count);
   }
 
   [Fact]

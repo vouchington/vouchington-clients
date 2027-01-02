@@ -48,7 +48,7 @@ public sealed partial class AppShell
           serviceProvider.GetRequiredService<ITurnstileTokenProvider>(),
           serviceProvider.GetRequiredService<EmailVerificationRecoveryCoordinator>(),
           intent,
-          openNativePath: OpenNativePathAsync),
+          openNativePath: OpenNativePathAsync, analytics: serviceProvider.GetService<Core.Analytics.IProductSurfaceAnalytics>()),
       "fediverse" => CreateFediverseSearchPage(intent, match),
       NavigationCatalog.ListsIntentId => serviceProvider.GetRequiredService<ListsPage>(),
       NavigationCatalog.MessagesIntentId => CreateMessagesPage(match),
