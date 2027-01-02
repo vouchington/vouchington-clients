@@ -10,6 +10,7 @@ public partial class FediverseInstanceDetailPage : ContentPage
   private readonly FediverseInstanceDetailViewModel viewModel;
   private readonly ISessionStore sessionStore;
   private readonly string idOrSlug;
+  private readonly SessionChangedSubscription subscription = new();
 
   public FediverseInstanceDetailPage(
       FediverseInstanceDetailViewModel viewModel,
@@ -33,7 +34,27 @@ public partial class FediverseInstanceDetailPage : ContentPage
   protected override async void OnAppearing()
   {
     base.OnAppearing();
-    await viewModel.LoadAsync(idOrSlug);
+    subscription.TryAttach(sessionStore, OnSessionChanged);
+    await LoadCurrentAsync();
+  }
+
+  protected override void OnDisappearing()
+  {
+    subscription.TryDetach(sessionStore, OnSessionChanged);
+    viewModel.ClearIntegrationStatus();
+    base.OnDisappearing();
+  }
+
+  private void OnSessionChanged(object? sender, SessionChangedEventArgs args) =>
+      MainThread.BeginInvokeOnMainThread(() =>
+      {
+        if (subscription.IsAttached) _ = LoadCurrentAsync();
+      });
+
+  private Task LoadCurrentAsync()
+  {
+    var admin = sessionStore.Current.Identity?.Roles?.Contains("administrator", StringComparer.Ordinal) == true;
+    return viewModel.LoadAsync(idOrSlug, isAdministrator: admin);
   }
 
   private async void OnChooseVote(object? sender, EventArgs e)

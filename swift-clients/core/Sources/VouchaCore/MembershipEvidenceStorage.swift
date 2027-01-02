@@ -1,3 +1,4 @@
+import Crypto
 import Foundation
 
 /// Each entry belongs to one authenticated account at one API origin.
@@ -36,3 +37,8 @@ public protocol MembershipEvidenceStorage: Sendable {
         }
     }
 #endif
+
+/// Only a digest of the signed evidence belongs in the replay index.
+package func membershipEvidenceDigest(_ data: Data) -> Data {
+    Data(SHA256.hash(data: data))
+}

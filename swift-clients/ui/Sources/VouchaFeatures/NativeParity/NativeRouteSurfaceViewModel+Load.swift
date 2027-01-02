@@ -48,7 +48,8 @@ public extension NativeRouteSurfaceViewModel {
                 // The inline admin reads can swallow cancellation while falling back to public rows.
                 // Leave the initial load retryable when the view returns.
                 if Task.isCancelled, isAdministrator,
-                   (destination == .userProfile && userProfile.scope == .overview) || publicLandingPage != nil {
+                   (destination == .userProfile && userProfile.scope == .overview) || publicLandingPage != nil ||
+                   (destination == .topicDetail && routeMatch?.path.hasPrefix("/instance/") == true) {
                     clearAdminAnalytics()
                     state = .idle
                     // A returning view may have already tried to load while this task was unwinding.
