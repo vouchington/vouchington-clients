@@ -92,6 +92,45 @@ public sealed class StaffProofTests
   }
 
   [Fact]
+  public async Task SessionChangeDuringTopicLookupStopsReviewBeforeNextTopic()
+  {
+    const string first = "70000000-0000-7000-8000-000000005614";
+    const string second = "70000000-0000-7000-8000-000000005615";
+    var post = Post with { PostType = "experience", StructuredData = new(TopicIds: [first, second]) };
+    var session = new StaffSession();
+    var arrived = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    using var handler = new StaffProofHandler
+    {
+      TopicResponse = ApiFixtureLoader.LoadResponse("web.topics.show.default").Replace("topic-1", first, StringComparison.Ordinal),
+      BeforeTopicResponse = token =>
+      {
+        arrived.TrySetResult();
+        return release.Task.WaitAsync(token);
+      },
+    };
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var model = StaffProofViewModel.ForPost(post, session, new VouchaApiClient(http))!;
+    var load = model.LoadAsync();
+    try
+    {
+      await arrived.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+      session.Current = new(Admin) { NativeSessionEpoch = 1 };
+    }
+    finally
+    {
+      release.TrySetResult();
+      await load;
+    }
+
+    Assert.Empty(model.Experience);
+    Assert.False(model.MayVerify);
+    await model.VerifyAsync(() => Task.CompletedTask);
+    Assert.DoesNotContain($"/api/v1/topics/{second}", handler.Paths);
+    Assert.Null(handler.Verification);
+  }
+
+  [Fact]
   public async Task VerifyUsesOnlySavedTokenBoundToMatchingDisplayedRatings()
   {
     using var handler = new StaffProofHandler();
