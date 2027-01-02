@@ -10,6 +10,7 @@ namespace Voucha.Client.App.Pages;
 
 public partial class TopicExperiencesPage : ContentPage
 {
+  private bool visible;
   private const double DotSize = 28;
 
   private readonly IProductSurfaceAnalytics? analytics;
@@ -31,7 +32,10 @@ public partial class TopicExperiencesPage : ContentPage
     this.sessionStore = sessionStore ?? throw new ArgumentNullException(nameof(sessionStore));
     this.topicIdOrSlug = topicIdOrSlug;
     this.openPath = openPath ?? throw new ArgumentNullException(nameof(openPath));
-    sessionChangedHandler = (_, _) => MainThread.BeginInvokeOnMainThread(() => _ = LoadAsync());
+    sessionChangedHandler = (_, _) => MainThread.BeginInvokeOnMainThread(() =>
+    {
+      if (visible) _ = LoadAsync();
+    });
     BindingContext = viewModel;
     viewModel.PropertyChanged += OnViewModelPropertyChanged;
   }
@@ -39,12 +43,16 @@ public partial class TopicExperiencesPage : ContentPage
   protected override void OnAppearing()
   {
     base.OnAppearing();
+    if (visible) return;
+    visible = true;
+    viewModel.TopicResolved = analytics?.PrepareEntityVisit(EntityPage.Topic);
     sessionStore.SessionChanged += sessionChangedHandler;
     _ = LoadAsync();
   }
 
   protected override void OnDisappearing()
   {
+    visible = false;
     viewModel.TopicResolved = null;
     sessionStore.SessionChanged -= sessionChangedHandler;
     base.OnDisappearing();
@@ -53,7 +61,6 @@ public partial class TopicExperiencesPage : ContentPage
   internal Task LoadAsync()
   {
     viewModel.UseAccount(sessionStore.Current.Identity?.Id);
-    viewModel.TopicResolved = analytics?.PrepareEntityVisit(EntityPage.Topic);
     return RunAsync(() => viewModel.ShowAsync(topicIdOrSlug));
   }
 

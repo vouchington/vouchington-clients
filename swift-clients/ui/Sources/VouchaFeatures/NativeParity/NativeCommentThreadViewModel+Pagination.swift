@@ -58,7 +58,7 @@ extension NativeCommentThreadViewModel {
         authorAside = detailResponse.post.isAnonymous ? nil : detailResponse.authorAside
         applyReviewLinks(detailResponse)
         rootPost = detailResponse.post.withRenderedHtml(detailResponse.html)
-        if sessionIsActive, !Task.isCancelled, detailResponse.communityReviewState == nil,
+        if threadVisible, sessionIsActive, !Task.isCancelled, detailResponse.communityReviewState == nil,
            viewedPostId != detailResponse.post.id {
             viewedPostId = detailResponse.post.id
             pageEvents.enqueue(ProductEvent(page: .post, id: detailResponse.post.id))

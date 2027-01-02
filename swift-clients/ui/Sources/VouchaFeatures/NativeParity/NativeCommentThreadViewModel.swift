@@ -100,12 +100,18 @@ public final class NativeCommentThreadViewModel {
     let collapseDefaults: UserDefaults
     let client: APIClient?
     let pageEvents: ProductEventQueue
+    private(set) var threadVisible = false
     var viewedPostId: String?
     var descendantPosts: [Post] = []
     var descendantPagination = CursorPaginationState<Post>()
     var ancestorPagination = CursorPaginationState<Post>()
 
+    func beginThreadActivation() {
+        threadVisible = true
+    }
+
     func endThreadActivation() {
+        threadVisible = false
         viewedPostId = nil
     }
 

@@ -82,12 +82,17 @@ final class EntityPageVisitTests: NativeRouteSurfaceViewModelTestCase {
             let model = try NativeCommentThreadViewModel(
                 client: makeClient(), rootPostId: "post-slug", isSignedIn: signedIn
             )
+            model.beginThreadActivation()
             model.apply(detailResponse: response)
             model.apply(detailResponse: response)
             await model.pageEvents.productSignalTask?.value
             let visit = ["type": "page_view", "page_kind": "post", "page_id": response.post.id]
             XCTAssertEqual(try events(), signedIn ? [visit] : [])
             model.endThreadActivation()
+            model.apply(detailResponse: response)
+            await model.pageEvents.productSignalTask?.value
+            XCTAssertEqual(try events(), signedIn ? [visit] : [])
+            model.beginThreadActivation()
             model.apply(detailResponse: response)
             await model.pageEvents.productSignalTask?.value
             XCTAssertEqual(try events(), signedIn ? [visit, visit] : [])
