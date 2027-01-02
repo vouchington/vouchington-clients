@@ -72,17 +72,6 @@ public partial class PostsPage : ContentPage
   private async void OnLoadNextPageRequested(object? sender, EventArgs e) =>
       await viewModel.LoadMoreAsync().ConfigureAwait(true);
 
-  private Task LoadCurrentAsync()
-  {
-    var browses = mode == "browse" || !sessionStore.Current.IsAuthenticated;
-    viewModel.UseAccount(sessionStore.Current.Identity?.Id);
-    TimeRangePicker.IsVisible = browses;
-    UpdateFeedHeader(!browses);
-    return browses
-          ? viewModel.LoadBrowseAsync(postTypes, viewModel.TimeRange.RequestValue, hasHackerNewsReferences: hasHackerNewsReferences, scope: browseScope)
-          : viewModel.LoadFeedAsync(feed.FeedType, postTypes, PostTimeRanges.LastWeek);
-  }
-
   private async void OnHackerNewsClicked(object? sender, EventArgs e)
   {
     mode = "browse";

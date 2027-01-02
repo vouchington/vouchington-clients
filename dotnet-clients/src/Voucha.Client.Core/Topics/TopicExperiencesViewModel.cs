@@ -18,14 +18,6 @@ public sealed partial class TopicExperiencesViewModel : ObservableObject, IDispo
   private readonly HashSet<string> requestedCursors = new(StringComparer.Ordinal);
   private string? topic;
   private string? topicId;
-  public Action<string>? TopicResolved { get; set; }
-
-  private void ReportTopic(string id)
-  {
-    var report = TopicResolved;
-    TopicResolved = null;
-    report?.Invoke(id);
-  }
   private string? accountId;
   private bool accountBound;
   private string? endCursor;

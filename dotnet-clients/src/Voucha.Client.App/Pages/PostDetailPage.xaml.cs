@@ -55,7 +55,7 @@ public partial class PostDetailPage : ContentPage
     binding.DetailOpened = viewer =>
     {
       if (!sessionChangedSubscription.IsAttached) return;
-      if (viewer == sessionStore.Current && !binding.ViewModel.IsRootReadOnly && binding.RootRow is { } row
+      if (viewer == sessionStore.Current && !binding.ViewModel.IsRootUnpublished && binding.RootRow is { } row
           && viewedPost != row.Id && serviceProvider.GetService<IProductSurfaceAnalytics>()?.PrepareEntityVisit(EntityPage.Post) is { } visit)
       {
         viewedPost = row.Id;
@@ -189,6 +189,7 @@ public partial class PostDetailPage : ContentPage
 
   protected override void OnDisappearing()
   {
+    viewedPost = null;
     ClearExperienceReferrals();
     DetachBluesky();
     ClearAuthorProof();
