@@ -33,6 +33,7 @@ public sealed record McpFactReceipt(string AccountId, string CallId, McpResultFa
       ("read_posts", "details") => McpContentFacts.PostDetails(structuredContent),
       ("read_rss_feed_item", "list") => McpContentFacts.RssList(structuredContent),
       ("read_rss_feed_item", "details") => McpContentFacts.RssDetails(structuredContent),
+      ("get_domain_ratings", null) => McpDomainFact.Read(structuredContent),
       ("get_story", null) => McpContentFacts.Story(structuredContent),
       ("get_my_financial_profile", null) => McpFinancialFacts.Profile(structuredContent),
       ("manage_bookmark", "set") => McpBookmarkFacts.Set(arguments, structuredContent),
