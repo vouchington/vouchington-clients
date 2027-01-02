@@ -334,14 +334,18 @@ public sealed class NativeDeepLinkResolverTests
     Assert.False(list.ShouldQueueUntilAuthenticated);
   }
 
-  [Fact]
-  public void ResolveDoesNotNavigatePlansWithoutNativeIntent()
+  [Theory]
+  [InlineData("voucha://plans", false)]
+  [InlineData("/plans", true)]
+  public void ResolvePublicPlansWithoutQueuingSignIn(string url, bool authenticated)
   {
-    var resolution = NativeDeepLinkResolver.Resolve("voucha://plans", NavigationViewer.Anonymous);
+    var resolution = NativeDeepLinkResolver.Resolve(url, new NavigationViewer(authenticated, []));
 
     Assert.Equal(NativeRouteDestinationId.Plans, resolution.DestinationId);
-    Assert.Null(resolution.IntentId);
-    Assert.False(resolution.CanNavigate);
+    Assert.Equal(NavigationCatalog.SettingsIntentId, resolution.IntentId);
+    Assert.False(resolution.ShouldQueueUntilAuthenticated);
+    Assert.False(resolution.RequiresAuthentication);
+    Assert.True(resolution.CanNavigate);
   }
 
   [Fact]

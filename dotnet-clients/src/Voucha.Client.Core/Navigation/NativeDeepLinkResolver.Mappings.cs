@@ -52,7 +52,7 @@ public static partial class NativeDeepLinkResolver
         NativeRouteDestinationId.Chat => "chat",
         NativeRouteDestinationId.LandingPages => "landing-pages",
         NativeRouteDestinationId.Lists or NativeRouteDestinationId.Bookmarks => NavigationCatalog.ListsIntentId,
-        NativeRouteDestinationId.CopyrightNotices or NativeRouteDestinationId.AccountSettings or NativeRouteDestinationId.ProfileSettings or NativeRouteDestinationId.Household or NativeRouteDestinationId.PaymentCards or NativeRouteDestinationId.PointValuations or NativeRouteDestinationId.SpendingCategories or NativeRouteDestinationId.RewardsProgramStatuses or
+        NativeRouteDestinationId.Plans or NativeRouteDestinationId.CopyrightNotices or NativeRouteDestinationId.AccountSettings or NativeRouteDestinationId.ProfileSettings or NativeRouteDestinationId.Household or NativeRouteDestinationId.PaymentCards or NativeRouteDestinationId.PointValuations or NativeRouteDestinationId.SpendingCategories or NativeRouteDestinationId.RewardsProgramStatuses or
             NativeRouteDestinationId.AdvancedSettings => NavigationCatalog.SettingsIntentId,
         _ => null,
       };

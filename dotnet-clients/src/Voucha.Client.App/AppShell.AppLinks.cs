@@ -54,6 +54,11 @@ public sealed partial class AppShell
       return Task.CompletedTask;
     }
 
+    if (MembershipPlansPage.TryOpenAsync(resolution, Navigation, () => serviceProvider.GetRequiredService<VouchaApiClient>()) is { } plansRoute)
+    {
+      return plansRoute;
+    }
+
     if (TryOpenHouseholdRouteAsync(resolution) is { } householdRoute)
     {
       return householdRoute;
