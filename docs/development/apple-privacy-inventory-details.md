@@ -56,7 +56,7 @@ native behavior, not final store questionnaire answers.
 | `OtherFinancialInfo`                            | AppFunctionality            | Experience forms can include stated income and credit limits. `PaymentCardDraft.updateBody` and `PaymentCardService.update` submit credit-limit amounts; `SpendingCategoryDraft` and `SpendingCategoryService` submit budget amounts and frequency. No full payment-card number or CVV form is established by these paths. |
 | `CrashData`                                     | AppFunctionality            | Configured Sentry crash/error reporting with the opaque account ID.                                                                                                                                                                                                                                                        |
 | `PerformanceData`                               | AppFunctionality            | Configured Sentry traces, with the approved account linkage.                                                                                                                                                                                                                                                               |
-| `ProductInteraction`                            | Analytics                   | Signed-in landing-page visits and item clicks, plus RSS feed and item views, attributed to the account through the authenticated session.                                                                                                                                                                                  |
+| `ProductInteraction`                            | Analytics                   | Signed-in page views, reader actions, playback starts, link clicks and filter choices. The authenticated session links them to the account.                                                                                                                                                                                |
 | `EmailsOrTextMessages`                          | AppFunctionality            | `DirectMessagesViewModel+Mutations.swift` submits member text through `Endpoint+Messages.swift`; private in-app messages are a distinct category from public content.                                                                                                                                                      |
 
 [Apple’s data type list](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacycollecteddatatypes/nsprivacycollecteddatatype)
@@ -68,23 +68,32 @@ The manifests declare this use as linked to the user for app functionality, with
 
 ### Current analytics boundary
 
-`NativeRouteSurfaceViewModel+ProductSignals.swift` sends landing visits/clicks and RSS
-feed views; `NativeRouteSurfaceViewModel+FocusedRssItem.swift` sends item views.
-`dispatchProductSignal` requires `isSignedIn` and uses the authenticated API client.
-Failures do not block the UI. Both app manifests declare the shipped slice as
-linked ProductInteraction for Analytics, with tracking disabled. See the
-[first-party analytics issue #478](https://github.com/vouchington/vouchington-clients/issues/478)
-and [merged landing analytics PR #616](https://github.com/vouchington/vouchington-clients/pull/616).
+The [Swift event queue](../../swift-clients/ui/Sources/VouchaFeatures/ProductEventQueue.swift)
+batches signed-in activity for `POST /api/v1/events`. It checks Global Privacy Control
+before queuing and before dispatch. It discards pending events when the session changes.
+Both Apple app manifests declare linked ProductInteraction for Analytics with tracking disabled.
 
-The server attributes each `POST /api/v1/events` batch to the signed-in session.
-Each entry contains the event type, page kind and page identifier. Landing clicks also
-carry the item target kind, item identifier and optional group-member identifier.
-External RSS source clicks identify the RSS item. Article embeds on posts also identify
-the post. Hacker News links include the story or comment ID alongside the post or RSS
-item ID. The app omits the destination URL from all these events.
-The client skips delivery when its session headers signal Global Privacy Control. The
-app omits email, username, IP address, free-form content, referrer and campaign
-strings from event properties.
+The [event definitions](../../swift-clients/core/Sources/VouchaAPI/Endpoint+ProductSignals.swift)
+use different fields for each interaction.
+
+- Page views identify the kind of page and its ID. Landing clicks identify the item and
+  optionally a group member. Article, source and Hacker News clicks use the relevant post,
+  RSS item, story or comment IDs. They omit the destination URL.
+- Opening an RSS item identifies that item. Playback starts identify the RSS item or post.
+- Filter choices carry a surface, filter name and selected value. The apps exclude submitted
+  search text while [retention enforcement](https://github.com/vouchington/vouchington/issues/1952)
+  is pending. Typing and automatic searches do not generate search events.
+
+The [request builder](../../swift-clients/core/Sources/VouchaAPI/APIClient.swift) sets
+`x-voucha-client`, `x-voucha-platform` and `x-voucha-app-version` on the request. These
+values are outside the event body. The server associates the batch with the authenticated
+session. Event properties omit email, username, IP address, free-form content, referrer and
+campaign strings.
+
+For builds containing the [reader parity changes](https://github.com/vouchington/vouchington-clients/issues/1654),
+also check post, topic and profile page IDs, and list impressions with item ID, position and
+applicable scope. Only an explicit Done action in the Swift reader counts as a button close.
+Back, swipe-back and temporary disappearance do not count.
 
 The approved design uses account identity while signed in and an opaque installation
 ID before sign-in. The shipped Swift senders emit events only while signed in.
