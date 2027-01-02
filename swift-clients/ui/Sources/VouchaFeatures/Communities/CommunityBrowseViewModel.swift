@@ -21,7 +21,7 @@ enum CommunityBrowseSort: String, CaseIterable {
 final class CommunityBrowseViewModel {
     var query = ""
     private(set) var sort = CommunityBrowseSort.discovery
-    private var submittedQuery: String?
+    private(set) var submittedQuery: String?
     private(set) var state: CommunitySurfaceState = .idle
     private(set) var pagination = CursorPaginationState<CommunityBrowseItem>()
 
@@ -29,7 +29,7 @@ final class CommunityBrowseViewModel {
         pagination.items
     }
 
-    private let client: APIClient?
+    let client: APIClient?
 
     var imageConfig: AppConfig {
         AppConfig(

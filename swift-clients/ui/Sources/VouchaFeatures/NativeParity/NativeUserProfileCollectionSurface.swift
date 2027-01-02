@@ -36,7 +36,7 @@ extension NativeUserProfileSurface {
         case .none:
             EmptyView()
         case let .posts(posts):
-            ForEach(posts) { row in
+            ForEach(Array(posts.enumerated()), id: \.element.id) { position, row in
                 if row.post.contentPresentation(
                     viewerId: currentUserId, isStaffViewer: isStaffViewer
                 ) == .removedForAuthor {
@@ -57,6 +57,7 @@ extension NativeUserProfileSurface {
                             .nativeSwiftRouteMetadataMainPostDetailPostDetailTitle, locale: nativeUiLocale
                         ))
                     }
+                    .readerItem(row.post.id, position: position)
                 } else {
                     Button { onNavigate(NativeUserProfileNavigationTarget.post(row)) } label: {
                         PostCard(
@@ -70,6 +71,7 @@ extension NativeUserProfileSurface {
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("public-profile-post-row")
+                    .readerItem(row.post.id, position: position)
                 }
                 ExperienceSeriesLatestLinks(
                     post: row.post, viewerId: currentUserId, isStaffViewer: isStaffViewer, onNavigate: onNavigate

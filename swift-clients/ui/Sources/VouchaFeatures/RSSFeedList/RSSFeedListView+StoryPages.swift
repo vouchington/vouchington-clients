@@ -6,12 +6,9 @@ import VouchaModels
 
 extension RSSFeedListView {
     @ViewBuilder
-    func storyRelatedArticlesView(for row: RssFeedListRow) -> some View {
+    func storyRelatedArticlesView(for row: RssFeedListRow, primaryPosition: Int = 0) -> some View {
         let item = row.item
-        if row.showsStory, let related = viewModel.relatedArticles(rssFeedItemId: item.id),
-           related.pagination.hasMore || related.pagination.items.contains(where: {
-               !viewModel.hiddenItemIds.contains($0.id)
-           }) {
+        if let related = presentedStory(for: row) {
             let visiblePeers = related.pagination.items.filter { !viewModel.hiddenItemIds.contains($0.id) }
             Button {
                 toggleRelatedArticles(related)
@@ -28,8 +25,9 @@ extension RSSFeedListView {
             .buttonStyle(.bordered)
             .accessibilityIdentifier("story-related-\(item.id)")
             if related.isExpanded {
-                ForEach(visiblePeers) { peer in
+                ForEach(Array(visiblePeers.enumerated()), id: \.element.id) { position, peer in
                     rssFeedArticleCard(peer)
+                        .readerItem(peer.id, position: primaryPosition + position + 1)
                     #if DEBUG && os(iOS)
                         .onAppear { VouchaLogger(category: "RSSFeedListView").info("Related article appeared") }
                     #endif
@@ -57,6 +55,14 @@ extension RSSFeedListView {
                 }
             }
         }
+    }
+
+    private func presentedStory(for row: RssFeedListRow) -> StoryRelatedArticles? {
+        guard row.showsStory, let related = viewModel.relatedArticles(rssFeedItemId: row.item.id),
+              related.pagination.hasMore || related.pagination.items.contains(where: {
+                  !viewModel.hiddenItemIds.contains($0.id)
+              }) else { return nil }
+        return related
     }
 
     private func toggleRelatedArticles(_ related: StoryRelatedArticles) {

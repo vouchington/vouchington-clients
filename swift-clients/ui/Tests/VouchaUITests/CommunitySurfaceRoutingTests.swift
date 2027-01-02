@@ -17,7 +17,11 @@ final class CommunitySurfaceRoutingTests: NativeRouteSurfaceViewModelTestCase {
             verbatimRow(icon: "doc.text", title: "Post title", detail: "Discussion")
         ])
 
+        XCTAssertEqual(viewModel.impressionList, .communityPosts("community-1"))
         viewModel.selectedTab = .news
+        XCTAssertNil(viewModel.impressionList)
+        await viewModel.load()
+        XCTAssertEqual(viewModel.impressionList, .communityNews("community-1"))
         let newsRows = try await viewModel.loadRows(client: makeClient())
         XCTAssertEqual(newsRows, [
             verbatimRow(icon: "newspaper", title: "News title", detail: "Community feed")

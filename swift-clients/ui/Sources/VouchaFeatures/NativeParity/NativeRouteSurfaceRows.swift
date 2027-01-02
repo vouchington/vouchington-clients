@@ -83,7 +83,7 @@ struct NativeRowsSurface: View {
                 )
             } else {
                 LazyVStack(alignment: .leading, spacing: Spacing.sm) {
-                    ForEach(rows) { row in
+                    ForEach(Array(rows.enumerated()), id: \.element.id) { position, row in
                         if let targetPath = row.targetPath, let onNavigate {
                             Button {
                                 if let match = row.topicPostRoute, let navigateToTopicPosts {
@@ -97,10 +97,12 @@ struct NativeRowsSurface: View {
                                 )
                             }
                             .buttonStyle(.plain)
+                            .readerItem(row.impressionItemId ?? "", position: position)
                         } else {
                             NativeSurfaceRow(
                                 row: row, isStaffViewer: isStaffViewer, showStaffClient: showStaffClient
                             )
+                            .readerItem(row.impressionItemId ?? "", position: position)
                         }
                     }
                 }

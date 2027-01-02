@@ -71,6 +71,7 @@ extension NativeRouteSurfaceViewModel {
                 provenance: entity.provenance,
                 staffProvenance: entity.staffProvenance
             )
+            if kind == .topics { resultRow.impressionItemId = entity.id }
             if let path = resultRow.targetPath,
                entity.defaultSubpage == "posts" || entity.defaultSubpage == "reviews",
                var match = NativeRouteCatalog.matchingRoute(for: path)?.match {

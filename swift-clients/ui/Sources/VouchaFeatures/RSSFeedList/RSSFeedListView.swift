@@ -75,6 +75,10 @@ public struct RSSFeedListView: View {
             }
         }
         .navigationTitle(UiMessages.string(navigationTitle, locale: nativeUiLocale))
+        .trackingImpressions(viewModel.feedSource == .your ? .feedNews : .news, query: [
+            currentUserId, viewModel.contentType.mediaType, String(viewModel.unreadOnly),
+            String(viewModel.hasHackerNewsReferences)
+        ])
         .environment(\.readerQueue, filterQueue)
         .task { await viewModel.refreshHackerNewsReferencesVisibility() }
         .task(id: viewer) {

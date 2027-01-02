@@ -142,6 +142,7 @@ extension NativeRouteDestinationSurface {
                 topic: topic,
                 onNavigateToTargetPath: onNavigateToTargetPath
             )
+            .environment(\.readerQueue, viewModel.productQueue)
         }
     }
 }

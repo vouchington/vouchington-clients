@@ -5,7 +5,8 @@ import VouchaModels
 
 extension RSSFeedListView {
     var loadedListView: some View {
-        List {
+        let positions = viewModel.impressionPositions
+        return List {
             if let admissionErrorMessageKey {
                 Text(UiMessages.string(admissionErrorMessageKey, locale: nativeUiLocale))
                     .font(Typography.subheadline)
@@ -21,6 +22,7 @@ extension RSSFeedListView {
                         )
                     }
                     rssFeedArticleCard(row.item)
+                        .readerItem(row.item.id, position: positions[row.id] ?? -1)
                     #if os(macOS)
                         .background {
                             if #unavailable(macOS 15), viewModel.inlineMode {
@@ -28,7 +30,7 @@ extension RSSFeedListView {
                             }
                         }
                     #endif
-                    storyRelatedArticlesView(for: row)
+                    storyRelatedArticlesView(for: row, primaryPosition: positions[row.id] ?? -1)
                     if let embed = viewModel.embedsByItemId[row.item.id] {
                         ProviderEmbedPreview(embed: embed)
                             .readerLink(.article(row.item.id))
@@ -98,6 +100,7 @@ extension RSSFeedListView {
                     .listRowSeparator(.hidden)
             }
         }
+        .readerViewport()
         .listStyle(.plain)
     }
 }

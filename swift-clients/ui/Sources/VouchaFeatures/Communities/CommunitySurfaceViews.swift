@@ -75,8 +75,9 @@ struct CommunityWorkspaceSurface: View {
                 }
 
                 LazyVStack(alignment: .leading, spacing: Spacing.sm) {
-                    ForEach(viewModel.summary.rows) { row in
+                    ForEach(Array(viewModel.summary.rows.enumerated()), id: \.element.id) { position, row in
                         rowView(row)
+                            .readerItem(row.id, position: position)
                         if let labelState = viewModel.awaitedLabelState(sourceKey: row.id) {
                             CommunityAutomodLabelControls(viewModel: viewModel, sourceKey: row.id, state: labelState)
                         }
@@ -155,6 +156,7 @@ struct CommunityWorkspaceSurface: View {
             }
         }
         .scrollPosition(id: $viewModel.approvalQueue.scrollPosition, anchor: .top)
+        .trackingImpressions(viewModel.impressionList, query: [viewModel.currentUserId])
         .readerActivity(client: isSignedIn ? viewModel.client : nil)
         .task { await viewModel.load() }
         .onDisappear { viewModel.dismissInviteCode() }

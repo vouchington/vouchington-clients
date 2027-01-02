@@ -70,6 +70,8 @@ struct NativeUserProfileSurface: View {
                 }
                 if currentScope == .shares { sharedFeedLink }
                 scopedCollection
+                    .trackingImpressions(viewModel.readingList, query: viewModel.readingQuery)
+                    .environment(\.readerQueue, viewModel.productQueue)
             }
             paginationControls.disabled(viewModel.userProfile.withdrawingShareId != nil)
         }

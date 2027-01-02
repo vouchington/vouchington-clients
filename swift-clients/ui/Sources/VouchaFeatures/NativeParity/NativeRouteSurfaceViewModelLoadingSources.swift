@@ -119,8 +119,8 @@ extension NativeRouteSurfaceViewModel {
     }
 
     private func sourceRows(from feeds: [NativeRssFeedSummary]) -> [NativeRouteDestinationRow] {
-        feeds.compactMap { feed in
-            row(
+        feeds.map { feed in
+            var item = row(
                 "newspaper",
                 (feed.title ?? URL(string: feed.rssFeedUrl.url)?.host).map(rawText)
                     ?? appText(.nativeSwiftRouteSurfaceRssFeed),
@@ -128,6 +128,8 @@ extension NativeRouteSurfaceViewModel {
                 provenance: feed.provenance,
                 staffProvenance: feed.staffProvenance
             )
+            item.impressionItemId = feed.id
+            return item
         }
     }
 }

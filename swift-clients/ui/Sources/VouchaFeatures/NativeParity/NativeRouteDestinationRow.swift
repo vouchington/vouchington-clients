@@ -18,6 +18,7 @@ public struct NativeRouteDestinationRow: Identifiable, Hashable, Sendable {
     private let detailText: UiVerbatimText
     public let externalURL: URL?
     public let targetPath: String?
+    var impressionItemId: String?
     var topicPostRoute: NativeRouteMatch?
     public let declaredLanguage: String?
     public let detectedLanguage: String?

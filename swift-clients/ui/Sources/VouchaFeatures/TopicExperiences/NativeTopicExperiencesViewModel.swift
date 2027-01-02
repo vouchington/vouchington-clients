@@ -15,11 +15,11 @@ final class NativeTopicExperiencesViewModel {
 
     var searchText = ""
     private(set) var hot = false
-    private var search = ""
+    private(set) var search = ""
 
     private let client: APIClient
     private var topic = ""
-    private var topicId: String?
+    private(set) var topicId: String?
     private var summaryGeneration = 0
     private var requestedCursors: Set<String> = []
 

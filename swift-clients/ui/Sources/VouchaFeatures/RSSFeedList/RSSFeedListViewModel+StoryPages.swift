@@ -3,6 +3,19 @@ import VouchaCore
 import VouchaModels
 
 extension RSSFeedListViewModel {
+    var impressionPositions: [String: Int] {
+        var next = 0
+        var positions: [String: Int] = [:]
+        for row in feedRows {
+            positions[row.id] = next
+            next += 1
+            if row.showsStory, let related = relatedArticles(rssFeedItemId: row.item.id), related.isExpanded {
+                next += related.pagination.items.filter { !hiddenItemIds.contains($0.id) }.count
+            }
+        }
+        return positions
+    }
+
     func relatedArticles(rssFeedItemId: String) -> StoryRelatedArticles? {
         guard let storyId = storyIdsByItemId[rssFeedItemId],
               let related = storyRelatedArticlesByStoryId[storyId],
