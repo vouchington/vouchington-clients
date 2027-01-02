@@ -6,6 +6,7 @@ namespace Voucha.Client.Core.Tests.Settings;
 
 public sealed class MembershipPlanLoaderTests
 {
+  private static readonly TimeSpan CompletionDeadline = TimeSpan.FromSeconds(5);
   private static MembershipPlansResponse Plans => new([], new MembershipBenefitCatalog(1, []));
 
   [Fact]
@@ -44,7 +45,7 @@ public sealed class MembershipPlanLoaderTests
 
     var pending = loader.LoadAsync();
     Assert.True(loader.IsLoading);
-    Assert.Null(await loader.LoadAsync());
+    Assert.Null(await loader.LoadAsync().WaitAsync(CompletionDeadline, TestContext.Current.CancellationToken));
     Assert.Single(tokens);
     loader.Cancel();
     Assert.True(tokens[0].IsCancellationRequested);
@@ -52,7 +53,7 @@ public sealed class MembershipPlanLoaderTests
     var retry = loader.LoadAsync();
     if (fail) first.SetException(new HttpRequestException());
     else first.SetResult(Plans);
-    Assert.Null(await pending);
+    Assert.Null(await pending.WaitAsync(CompletionDeadline, TestContext.Current.CancellationToken));
     Assert.True(loader.IsLoading);
     Assert.False(loader.Failed);
     Assert.False(tokens[1].IsCancellationRequested);
@@ -90,7 +91,7 @@ public sealed class MembershipPlanLoaderTests
     });
     var pending = loader.LoadAsync();
     loader.Cancel();
-    Assert.Null(await pending);
+    Assert.Null(await pending.WaitAsync(CompletionDeadline, TestContext.Current.CancellationToken));
     Assert.False(loader.IsLoading);
     Assert.False(loader.Failed);
   }

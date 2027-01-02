@@ -11,7 +11,7 @@
     <ContentPage.Resources>
         <ResourceDictionary>
             <DataTemplate x:Key="ExperienceRow" x:DataType="topics:TopicExperienceRow">
-                <VerticalStackLayout Spacing="2">
+                <VerticalStackLayout Loaded="OnExperienceRowLoaded" Spacing="2">
                     <HorizontalStackLayout Spacing="8">
                         <BoxView Color="{Binding Color}" WidthRequest="8" HeightRequest="8" CornerRadius="4" VerticalOptions="Center" AutomationProperties.IsInAccessibleTree="False" />
                         <Button Text="{Binding Title}" FlowDirection="{Binding TitleFlowDirection}" CommandParameter="{Binding TargetPath}" Clicked="OnExperienceClicked" HorizontalOptions="Start" MinimumHeightRequest="44" />
@@ -22,7 +22,7 @@
             </DataTemplate>
         </ResourceDictionary>
     </ContentPage.Resources>
-    <ScrollView>
+    <ScrollView x:Name="ExperienceScroll">
         <VerticalStackLayout Padding="20" Spacing="14">
             <VerticalStackLayout AutomationId="topic-experience-summary" IsVisible="{Binding HasSummary}" Spacing="6">
                 <Label Text="{DynamicResource shared.topicExperiences.summary}" Style="{StaticResource Headline}" SemanticProperties.HeadingLevel="Level2" />
@@ -86,7 +86,7 @@
                 </FlexLayout>
             </VerticalStackLayout>
 
-            <VerticalStackLayout AutomationId="topic-experience-rows" BindableLayout.ItemsSource="{Binding Rows}" BindableLayout.ItemTemplate="{StaticResource ExperienceRow}" Spacing="12" />
+            <VerticalStackLayout x:Name="ExperienceRows" AutomationId="topic-experience-rows" BindableLayout.ItemsSource="{Binding Rows}" BindableLayout.ItemTemplate="{StaticResource ExperienceRow}" Spacing="12" />
             <Label Text="{app:UiLocalizedValue Path=ErrorMessage, Format=message:native.dotnet.profile.collectionError}" IsVisible="{Binding HasError}" TextColor="#991B1B" Style="{StaticResource Metadata}" />
             <controls:HybridPaginationControl
                 HasMore="{Binding CanContinue}"

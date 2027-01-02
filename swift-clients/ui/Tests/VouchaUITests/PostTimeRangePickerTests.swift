@@ -132,8 +132,9 @@ final class PostTimeRangePickerTests: NativeRouteSurfaceViewModelTestCase {
         await model.reload()
         await model.selectTimeRange(.allTime)
         await model.loadNextPage()
-        let urls = CannedFeedURLProtocol.capturedURLs
-        XCTAssertEqual(urls.count, 2)
+        // The shared recorder also captures requests from other mounted surfaces.
+        let urls = CannedFeedURLProtocol.capturedURLs.filter { $0.path.hasPrefix("/api/v1/feeds/posts/") }
+        XCTAssertEqual(urls.map(\.path), [path, path])
         XCTAssertEqual(urls.map {
             URLComponents(url: $0, resolvingAgainstBaseURL: false)?.queryItems?
                 .first { $0.name == "time_range" }?.value
