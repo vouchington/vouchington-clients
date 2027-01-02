@@ -22,7 +22,9 @@ public sealed partial class NotificationsViewModel
     ErrorMessage = null;
     try
     {
-      await notificationsService.MarkReadAsync(notificationId, cancellationToken).ConfigureAwait(true);
+      var member = CurrentMember;
+      var receipt = await notificationsService.MarkReadAsync(notificationId, cancellationToken).ConfigureAwait(true);
+      ApplyCount(receipt, member, cancellationToken);
     }
     catch (OperationCanceledException)
     {
@@ -61,7 +63,9 @@ public sealed partial class NotificationsViewModel
     ErrorMessage = null;
     try
     {
-      await notificationsService.MarkAllReadAsync(cancellationToken).ConfigureAwait(true);
+      var member = CurrentMember;
+      var receipt = await notificationsService.MarkAllReadAsync(cancellationToken).ConfigureAwait(true);
+      ApplyCount(receipt, member, cancellationToken);
     }
     catch (OperationCanceledException)
     {

@@ -149,6 +149,8 @@ public static partial class VouchaApiEndpoints
   public static ApiRequest UnfollowRssFeed(string rssFeedId) =>
       new(HttpMethod.Delete, $"/api/v1/bookmarks/rss_feed/{Path(rssFeedId)}/follow");
 
+  public static ApiRequest UnreadNotifications() => Get("/api/v1/my/notifications/unread");
+
   public static ApiRequest MarkNotificationRead(string notificationId) =>
       new(HttpMethod.Patch, $"/api/v1/my/notifications/{Path(notificationId)}");
 

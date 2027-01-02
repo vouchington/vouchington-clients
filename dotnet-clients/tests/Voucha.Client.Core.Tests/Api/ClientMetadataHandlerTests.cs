@@ -9,6 +9,29 @@ namespace Voucha.Client.Core.Tests.Api;
 
 public sealed class ClientMetadataHandlerTests
 {
+  [Theory]
+  [InlineData(ClientPlatform.Windows, "windows")]
+  [InlineData(ClientPlatform.MacOS, "macos")]
+  public async Task EventBatchIdentifiesClientPlatformAndVersion(ClientPlatform platform, string expected)
+  {
+    var terminal = new CaptureHandler();
+    var origin = new Uri("https://voucha.test");
+    using var http = new HttpClient(new ClientMetadataHandler(
+        new ClientMetadata(platform, "2.3.4.56"), origin, CreateCookieJar(), terminal));
+    http.BaseAddress = origin;
+    var client = new VouchaApiClient(http);
+    var batch = VouchaApiEndpoints.ProductEvents(
+        [new("page_view", "rss_feed_item", "00000000-0000-7000-8000-000000000001")], 0);
+    await client.SendAsync(batch, TestContext.Current.CancellationToken);
+
+    var request = Assert.Single(terminal.Requests);
+    Assert.Equal(HttpMethod.Post, request.Method);
+    Assert.Equal("/api/v1/events", request.RequestUri!.AbsolutePath);
+    Assert.Equal("dotnet", request.Headers.GetValues("x-voucha-client").Single());
+    Assert.Equal(expected, request.Headers.GetValues("x-voucha-platform").Single());
+    Assert.Equal("2.3.4.56", request.Headers.GetValues("x-voucha-app-version").Single());
+  }
+
   [Fact]
   public async Task SendAsyncAddsImmutableMetadataToEveryRequest()
   {

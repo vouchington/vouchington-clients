@@ -28,7 +28,8 @@ public sealed class RssFeedItemHackerNewsRenderedTests
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     _ = new Application();
     var session = new SessionStore(new SessionSnapshot(new User("member", "ada")));
-    using var http = new HttpClient(new EventsHandler()) { BaseAddress = new Uri("https://api.test") };
+    var events = new EventsHandler();
+    using var http = new HttpClient(events) { BaseAddress = new Uri("https://api.test") };
     using var services = new ServiceCollection()
         .AddSingleton<ISessionStore>(session)
         .AddSingleton<IProductSurfaceAnalytics>(new SessionProductSurfaceAnalytics(new VouchaApiClient(http), session))
@@ -50,6 +51,20 @@ public sealed class RssFeedItemHackerNewsRenderedTests
     Assert.Equal("Mark read", action.Text);
     Assert.Equal([(id, true), (id, false)], service.Writes);
     Assert.Equal("Story", model.UserContentTitle);
+    var navigation = new NavigationPage(new ContentPage());
+    await navigation.PushAsync(page);
+    await events.Open.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+    Lifecycle(page, "OnDisappearing");
+    Assert.False(events.Close.Task.IsCompleted);
+    Lifecycle(page, "OnAppearing");
+    var close = Assert.Single(page.GetVisualTreeDescendants().OfType<Button>(), b => b.AutomationId == "rss-item-close");
+    close.SendClicked();
+    var activity = await events.Close.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+    Assert.Single(navigation.Navigation.NavigationStack);
+    Assert.Equal(4, activity.EnumerateObject().Count());
+    Assert.Equal("button", activity.GetProperty("method").GetString());
+    Assert.Equal("rss_feed_item", activity.GetProperty("target_kind").GetString());
+    Assert.Equal(id, activity.GetProperty("target_id").GetString());
   }
 
   [Theory]
@@ -234,6 +249,7 @@ public sealed class RssFeedItemHackerNewsRenderedTests
       Assert.Equal(0, PlayCount);
     }
 
+    public TaskCompletionSource<JsonElement> Close { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public TaskCompletionSource<JsonElement> Open { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public TaskCompletionSource<JsonElement> Play { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public TaskCompletionSource<JsonElement> Click { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -243,6 +259,8 @@ public sealed class RssFeedItemHackerNewsRenderedTests
       if (request.Method == HttpMethod.Post && request.RequestUri?.AbsolutePath == "/api/v1/events")
       {
         using var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken));
+        foreach (var entry in body.RootElement.GetProperty("events").EnumerateArray())
+          if (entry.GetProperty("type").GetString() == "close") Close.TrySetResult(entry.Clone());
         var opens = body.RootElement.GetProperty("events").EnumerateArray()
             .Where(e => e.GetProperty("type").GetString() == "open").ToArray();
         if (opens.Length > 0) Open.TrySetResult(opens.Single().Clone());

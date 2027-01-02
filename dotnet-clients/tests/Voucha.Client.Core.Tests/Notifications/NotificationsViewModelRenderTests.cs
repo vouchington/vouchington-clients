@@ -50,13 +50,16 @@ public sealed class NotificationsViewModelRenderTests
         FetchNotificationsRequest request,
         CancellationToken cancellationToken = default) => Task.FromResult(response);
 
-    public Task MarkReadAsync(string notificationId, CancellationToken cancellationToken = default) =>
-        Task.CompletedTask;
+    public Task<NotificationCount> FetchUnreadAsync(CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+
+    public Task<NotificationCount?> MarkReadAsync(string notificationId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<NotificationCount?>(null);
 
     public Task<NotificationRedirectTargetResponse> FetchRedirectTargetAsync(
         string notificationId,
         CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-    public Task MarkAllReadAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task<NotificationCount?> MarkAllReadAsync(CancellationToken cancellationToken = default) => Task.FromResult<NotificationCount?>(null);
   }
 }

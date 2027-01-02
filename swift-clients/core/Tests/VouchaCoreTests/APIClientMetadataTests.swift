@@ -41,6 +41,25 @@ final class APIClientMetadataTests: XCTestCase {
         return try XCTUnwrap(HTTPCookie(properties: properties))
     }
 
+    func testEventBatchesIdentifyEachNativeClientPlatformAndVersion() async throws {
+        let platforms: [(ClientMetadata.Platform, String)] = [
+            (.android, "android"), (.ios, "ios"), (.ipados, "ipados"), (.macos, "macos")
+        ]
+        let event = try XCTUnwrap(ProductEvent(page: .rssFeedItem, id: "00000000-0000-7000-8000-000000000001"))
+        for (platform, expected) in platforms {
+            let client = try APIClient(
+                config: AppConfig(baseURL: XCTUnwrap(URL(string: "https://voucha.test"))),
+                metadata: ClientMetadata(platform: platform, appVersion: "2.3.4+56")
+            )
+            let request = try await client.buildRequest(.productEvents([event]))
+            XCTAssertEqual(request.httpMethod, "POST")
+            XCTAssertEqual(request.url?.path, "/api/v1/events")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "x-voucha-client"), "swift")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "x-voucha-platform"), expected)
+            XCTAssertEqual(request.value(forHTTPHeaderField: "x-voucha-app-version"), "2.3.4+56")
+        }
+    }
+
     func testBuildRequestAddsImmutableClientMetadata() async throws {
         let metadata = ClientMetadata(platform: .ios, appVersion: "2.3.4+56", sdkVersion: "1.2.0")
         let client = try APIClient(

@@ -14,7 +14,10 @@ public sealed class ApiNotificationsService : INotificationsService
       CancellationToken cancellationToken = default) =>
       client.FetchNotificationsAsync(request, cancellationToken);
 
-  public Task MarkReadAsync(
+  public Task<NotificationCount> FetchUnreadAsync(CancellationToken cancellationToken = default) =>
+      client.FetchUnreadNotificationsAsync(cancellationToken);
+
+  public Task<NotificationCount?> MarkReadAsync(
       string notificationId,
       CancellationToken cancellationToken = default) =>
       client.MarkNotificationReadAsync(notificationId, cancellationToken);
@@ -24,6 +27,6 @@ public sealed class ApiNotificationsService : INotificationsService
       CancellationToken cancellationToken = default) =>
       client.FetchNotificationRedirectTargetAsync(notificationId, cancellationToken);
 
-  public Task MarkAllReadAsync(CancellationToken cancellationToken = default) =>
+  public Task<NotificationCount?> MarkAllReadAsync(CancellationToken cancellationToken = default) =>
       client.MarkAllNotificationsReadAsync(cancellationToken);
 }

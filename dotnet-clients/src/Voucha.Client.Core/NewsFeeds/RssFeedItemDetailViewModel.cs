@@ -20,6 +20,9 @@ public sealed partial class RssFeedItemDetailViewModel :
   private readonly IProductSurfaceAnalytics? productSignals;
   private int loadVersion;
   private bool opened;
+  private Action? reportClose;
+
+  public void ClosedWithButton() => Interlocked.Exchange(ref reportClose, null)?.Invoke();
   private bool readHandled;
   private bool recordedItemView;
   private RssFeedItemDetail? detail;
@@ -127,6 +130,7 @@ public sealed partial class RssFeedItemDetailViewModel :
       if (overlappingRead?.Succeeded is not null) ReconcileRead(overlappingRead);
       if (loadVersion == version && string.Equals(result.Item.Id, itemId, StringComparison.OrdinalIgnoreCase))
       {
+        if (!opened && reportOpen is not null) reportClose = productSignals?.PrepareItemButtonClose(itemId);
         opened = true;
         reportOpen?.Invoke();
         if (readHandled || viewer?.Identity is null) return;

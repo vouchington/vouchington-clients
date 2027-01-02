@@ -9,7 +9,9 @@ extension NativeRouteDestinationSurface {
                 viewModel: viewModel,
                 playbackController: playbackController,
                 currentUserId: currentUserId
-            )
+            ) {
+                if let path = routeMatch?.path { onNavigateToTargetPath(path) }
+            }
         } else if let topic = viewModel.topicExperiencesTopic {
             topicExperiencesContent(topic: topic)
         } else if viewModel.topicPostCollection != nil {
