@@ -108,6 +108,14 @@ public final class NativeCommentThreadViewModel {
 
     func beginThreadActivation() {
         threadVisible = true
+        recordVisiblePost()
+    }
+
+    func recordVisiblePost() {
+        guard threadVisible, sessionIsActive, !Task.isCancelled, communityReviewState == nil,
+              let rootPost, viewedPostId != rootPost.id else { return }
+        viewedPostId = rootPost.id
+        pageEvents.enqueue(ProductEvent(page: .post, id: rootPost.id))
     }
 
     func endThreadActivation() {

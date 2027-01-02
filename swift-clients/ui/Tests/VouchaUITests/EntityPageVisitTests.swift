@@ -92,7 +92,13 @@ final class EntityPageVisitTests: NativeRouteSurfaceViewModelTestCase {
             model.apply(detailResponse: response)
             await model.pageEvents.productSignalTask?.value
             XCTAssertEqual(try events(), signedIn ? [visit] : [])
+            CannedFeedURLProtocol.handlers["/api/v1/posts/post-slug"] = (Data(), 503)
             model.beginThreadActivation()
+            await model.loadThread()
+            guard case .error = model.threadState else { return XCTFail("Expected failed reload") }
+            XCTAssertEqual(model.rootPost?.id, response.post.id)
+            await model.pageEvents.productSignalTask?.value
+            XCTAssertEqual(try events(), signedIn ? [visit, visit] : [])
             model.apply(detailResponse: response)
             await model.pageEvents.productSignalTask?.value
             XCTAssertEqual(try events(), signedIn ? [visit, visit] : [])
