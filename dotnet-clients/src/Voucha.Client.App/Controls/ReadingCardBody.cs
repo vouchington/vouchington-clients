@@ -37,6 +37,16 @@ public sealed class ReadingCardPicker : VerticalStackLayout
 
 public sealed class ReadingCardBody : ContentView
 {
+  private static readonly BindableProperty LocaleVersionProperty = BindableProperty.Create(
+      "LocaleVersion", typeof(int), typeof(ReadingCardBody), 0,
+      propertyChanged: static (view, _, _) => ((ReadingCardBody)view).Render());
+
+  public ReadingCardBody()
+  {
+    if (UiCopy.LocaleVersion is { } version)
+      SetBinding(LocaleVersionProperty, new Binding(nameof(UiLocaleVersion.Version), source: version));
+  }
+
   public static readonly BindableProperty CardProperty = BindableProperty.Create(
       nameof(Card), typeof(ReadingCard), typeof(ReadingCardBody), null,
       propertyChanged: (view, _, _) => ((ReadingCardBody)view).Render());

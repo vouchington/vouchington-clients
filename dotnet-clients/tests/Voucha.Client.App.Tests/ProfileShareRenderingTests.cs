@@ -21,6 +21,25 @@ namespace Voucha.Client.App.Tests;
 
 public sealed partial class ProfilePrivateMetricRenderingTests
 {
+  [Fact]
+  public void ReadingCardReformatsCappedRepliesAfterLocaleChange()
+  {
+    using var controller = PrepareAdminProfile();
+    using var localization = UiCopy.PushLocalization(new UiLocalization(controller));
+    var card = new ReadingCardBody
+    {
+      Card = new(UiText.UserContent("Source"), null, null, null, 1000, true, null, null),
+    };
+    string? Count() => Assert.Single(VisualTreeElements.Descendants<Label>(card)).Text;
+    var english = Count();
+    Assert.Equal(UiCopy.CurrentLocalization.PostCount(1000, true, "comment"), english);
+
+    controller.ApplySavedLocale("fr");
+
+    Assert.NotEqual(english, Count());
+    Assert.Equal(UiCopy.CurrentLocalization.PostCount(1000, true, "comment"), Count());
+  }
+
   [Theory]
   [InlineData(true, true)]
   [InlineData(true, false)]
