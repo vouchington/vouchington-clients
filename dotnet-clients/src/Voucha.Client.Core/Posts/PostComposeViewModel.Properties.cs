@@ -135,8 +135,14 @@ public sealed partial class PostComposeViewModel
 
   public string? ErrorMessage
   {
-    get => errorMessage;
-    private set => SetProperty(ref errorMessage, value);
+    get => postingLimit is null ? errorMessage : PostingLimitMessage();
+    private set
+    {
+      var hadLimit = postingLimit is not null;
+      postingLimit = null;
+      if (!SetProperty(ref errorMessage, value) && hadLimit) OnPropertyChanged(nameof(ErrorMessage));
+      if (hadLimit) OnPropertyChanged(nameof(CanViewPlans));
+    }
   }
 
   private bool SetDraftProperty<T>(ref T field, T value)

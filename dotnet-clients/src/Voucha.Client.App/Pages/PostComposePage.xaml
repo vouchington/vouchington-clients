@@ -227,16 +227,30 @@
                 Style="{StaticResource Metadata}" />
 
             <Label
+                x:Name="ComposeError"
                 Text="{Binding ErrorMessage}"
                 IsVisible="{Binding HasError}"
                 TextColor="#991B1B"
                 Style="{StaticResource Metadata}" />
+
+            <Label
+                x:Name="PlansFailure"
+                Text="{DynamicResource native.swift.membership.plansLoadFailure}"
+                IsVisible="False"
+                Style="{StaticResource Metadata}" />
+
+            <Button
+                x:Name="ViewPlansButton"
+                Text="{DynamicResource native.dotnet.csharpTags.viewPlans}"
+                IsVisible="{Binding CanViewPlans}"
+                Clicked="OnViewPlansClicked" />
 
             <HorizontalStackLayout Spacing="8">
                 <Button
                     Text="{DynamicResource native.swift.common.clear}"
                     Clicked="OnClearClicked" />
                 <Button
+                    x:Name="PublishButton"
                     Text="{DynamicResource native.swift.postCompose.publish}"
                     Clicked="OnPublishClicked"
                     IsEnabled="{Binding IsValidExceptCaptcha}" />
