@@ -7,7 +7,8 @@ namespace Voucha.Client.Core.Settings;
 public sealed partial class SettingsViewModel
 {
   [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Settings load failures surface in view state.")]
-  private async Task LoadSettingsContentAsync(string userIdOrSlug, int generation, CancellationToken cancellationToken)
+  private async Task LoadSettingsContentAsync(
+      string userIdOrSlug, (string? AccountId, long Epoch)? member, int generation, CancellationToken cancellationToken)
   {
     try
     {
@@ -50,6 +51,9 @@ public sealed partial class SettingsViewModel
       var overview = await membershipOverviewTask.ConfigureAwait(true);
       if (overview is not null)
       {
+        if (member?.AccountId == userIdOrSlug && member == sessionStore?.Current.MemberBinding &&
+            !cancellationToken.IsCancellationRequested)
+          managementOwner = member;
         ApplyNativeMembershipOverview(overview, plansResponse.BenefitCatalog);
       }
       else
