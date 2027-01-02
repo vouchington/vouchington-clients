@@ -18,6 +18,7 @@ public sealed partial class SettingsViewModel
     Fediverse.BeginLoad();
     var member = BeginShareVisibilityLoad();
     ClearIdentityVerification();
+    ClearMembershipAction();
     BeginApiKeyOwnerIdentityLoad();
     RetainVisibleApiKeyDisclosureForRefresh();
     ApiKeySecret = null;
@@ -32,7 +33,6 @@ public sealed partial class SettingsViewModel
     ResetCredentialAuthorization();
     PrivacySelections = [];
     PrivacyToggles = [];
-
     try
     {
       await LoadLocalLLMSettingsAsync(cancellationToken).ConfigureAwait(true);
@@ -53,7 +53,7 @@ public sealed partial class SettingsViewModel
           ? $"{Username} · {email}"
           : Username;
 
-      var contentTask = LoadSettingsContentAsync(userIdOrSlug, generation, cancellationToken);
+      var contentTask = LoadSettingsContentAsync(userIdOrSlug, member, generation, cancellationToken);
       var userTask = LoadSettingsUserAsync(userIdOrSlug, generation, cancellationToken);
       await Task.WhenAll(contentTask, userTask).ConfigureAwait(true);
     }

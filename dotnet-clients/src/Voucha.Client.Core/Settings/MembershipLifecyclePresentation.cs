@@ -51,7 +51,8 @@ public static class MembershipLifecyclePresentation
   public static IReadOnlyList<MembershipLifecycleLineViewModel> Lines(
       NativeMembershipOverview overview,
       bool stale,
-      IUiLocalization localization)
+      IUiLocalization localization,
+      bool hasManagementAction = false)
   {
     ArgumentNullException.ThrowIfNull(overview);
     ArgumentNullException.ThrowIfNull(localization);
@@ -100,7 +101,7 @@ public static class MembershipLifecyclePresentation
         UiText.ProtocolValue(verification.Status),
         verification.ReasonCode is { } reason ? UiText.ProtocolValue(reason) : null,
         localization)));
-    if (overview.Management?.Destination is { } destination)
+    if (!hasManagementAction && overview.Management?.Destination is { } destination)
     {
       lines.Add(Line("management", Unavailable(), null, UiText.ProtocolValue(destination), localization));
     }

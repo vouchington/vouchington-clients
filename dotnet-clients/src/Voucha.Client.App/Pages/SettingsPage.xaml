@@ -335,6 +335,15 @@
             <VerticalStackLayout x:Name="MembershipSection" Spacing="12">
                 <Label Text="{DynamicResource native.swift.membership.membership}" Style="{StaticResource Headline}" />
                 <Label Text="{Binding MembershipSummary}" Style="{StaticResource Metadata}" />
+                <Button x:Name="ManageMicrosoftSubscriptions"
+                        Text="{DynamicResource native.swift.common.manage}"
+                        IsVisible="{Binding ShowsMicrosoftSubscriptions}"
+                        IsEnabled="{Binding CanOpenMicrosoftSubscriptions}"
+                        Clicked="OnManageMicrosoftSubscriptionsClicked" />
+                <Label x:Name="MicrosoftSubscriptionsFailure"
+                       Text="{DynamicResource native.dotnet.csharp.actionFailed}"
+                       IsVisible="{Binding MicrosoftSubscriptionsFailed}"
+                       Style="{StaticResource Metadata}" />
                 <CollectionView ItemsSource="{Binding MembershipLifecycleLines}" SelectionMode="None">
                     <CollectionView.ItemTemplate>
                         <DataTemplate x:DataType="settings:MembershipLifecycleLineViewModel">
@@ -357,7 +366,7 @@
                                         </VerticalStackLayout>
                                         <Label Grid.Column="1" Text="{Binding StateLabel}" Style="{StaticResource Metadata}" VerticalOptions="Center" />
                                     </Grid>
-                                    <Label Text="{Binding PurchaseExplanation}" Style="{StaticResource Metadata}" LineBreakMode="WordWrap" />
+                                    <Label Text="{Binding PurchaseExplanation}" IsVisible="{Binding ShowPurchaseExplanation}" Style="{StaticResource Metadata}" LineBreakMode="WordWrap" />
                                     <Label Text="{Binding FeatureBulletsText}" Style="{StaticResource Metadata}" LineBreakMode="WordWrap" />
                                     <Button Text="{Binding PurchaseButtonLabel}" IsEnabled="False" />
                                 </VerticalStackLayout>

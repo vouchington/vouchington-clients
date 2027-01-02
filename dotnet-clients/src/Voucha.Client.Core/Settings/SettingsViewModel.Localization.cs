@@ -66,7 +66,8 @@ public sealed partial class SettingsViewModel
       MembershipLifecycleLines = MembershipLifecyclePresentation.Lines(
           overview,
           membershipSnapshotIsStale,
-          localization);
+          localization,
+          ShowsMicrosoftSubscriptions);
     }
     else if (lastMembershipPlans is not null)
     {

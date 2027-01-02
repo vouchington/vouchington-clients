@@ -138,6 +138,8 @@ public sealed record MembershipPlanOptionViewModel(
 
   public string PurchaseButtonLabel => Localization.Resolve(PurchaseButtonText);
 
+  public bool ShowPurchaseExplanation { get; init; } = true;
+
   public string PurchaseExplanation => Localization.Resolve(PurchaseExplanationText);
 
   public IReadOnlyList<string> FeatureBullets => FeatureBulletModels.Select(feature => feature.Text).ToArray();
