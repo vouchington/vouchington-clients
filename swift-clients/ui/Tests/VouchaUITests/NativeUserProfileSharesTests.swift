@@ -1,6 +1,6 @@
 import Foundation
 import ViewInspector
-import VouchaAPI
+@testable import VouchaAPI
 @testable import VouchaFeatures
 import VouchaModels
 import XCTest
@@ -17,20 +17,38 @@ final class NativeUserProfileSharesTests: NativeRouteSurfaceViewModelTestCase {
         _ audience: String = "everyone", next: Bool = false, news: Bool = false, empty: Bool = false,
         cursor: String = "opaque+/="
     ) throws -> Data {
-        let row: [String: Any] = [
+        var row: [String: Any] = [
             "id": news ? articleDistribution : distribution,
             "entity_id": news ? article : post,
             "entity_type": news ? "rss_feed_item" : "post",
             "shared_at": "2026-05-12T10:00:00Z",
             "title": news ? "Article" : "A review",
-            "note": news ? NSNull() : "Worth reading" as Any,
-            "path": news ? "/news?rss_item=\(article)" : "/review/\(post)"
+            "note": news ? NSNull() : "Worth reading" as Any
         ]
+        if !news { row["post_type"] = "review" }
         return try JSONSerialization.data(withJSONObject: [
             "shares_visibility": audience,
             "results": empty ? [] : [row],
             "page_info": ["has_next_page": next, "end_cursor": next ? cursor as Any : NSNull()]
         ])
+    }
+
+    func testSharedDestinationsNeverTrustRetiredPathsOrRouteUnsupportedPosts() throws {
+        func target(_ type: String?, entity: String = "post", id: String? = nil) throws -> String? {
+            var fields = [
+                "title": "Example", "entity_id": id ?? post, "entity_type": entity,
+                "path": "https://example.test/untrusted"
+            ]
+            fields["post_type"] = type
+            let data = try JSONSerialization.data(withJSONObject: fields)
+            let source = try APIClient.makeDecoder().decode(UserProfileShare.Source.self, from: data)
+            return NativeUserProfileNavigationTarget.share(source)
+        }
+        XCTAssertEqual(try target("blog_post"), "/blog-post/\(post)")
+        XCTAssertNil(try target("comment"))
+        XCTAssertNil(try target(nil))
+        XCTAssertNil(try target("review", id: "../other"))
+        XCTAssertNil(try target("story", entity: "rss_feed_item"))
     }
 
     private func load(
