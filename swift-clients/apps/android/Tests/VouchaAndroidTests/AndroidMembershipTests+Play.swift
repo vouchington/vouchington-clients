@@ -30,7 +30,10 @@ extension AndroidMembershipTests {
             XCTAssertTrue(model.failed)
             XCTAssertFalse(model.canRestore)
             XCTAssertEqual(model.plan, .nativeSwiftMembershipFree)
-            XCTAssertEqual(model.feedback, submitted ? .nativeMembershipRestoreSubmitted : .nativeMembershipRestoreFailed)
+            XCTAssertEqual(
+                model.feedback,
+                submitted ? .nativeMembershipRestoreSubmitted : .nativeMembershipRestoreFailed
+            )
             AndroidAuthURLProtocol.setIdentity(Data(#"{"membership":{"plan":"plus","status":"active"}}"#.utf8))
             await model.load()
             await model.loadCatalog { _, _ in AndroidPlayCatalog([test]) }
