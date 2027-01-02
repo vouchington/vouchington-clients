@@ -93,7 +93,8 @@ struct NativeChatMCPToolBridge {
         }
         let fact = result.isError == true ? nil : result.structuredContent.flatMap { content in
             NativeChatMCPFact.make(
-                tool: name, option: object["option"], arguments: object["arguments"], content: content
+                tool: name, option: object["option"],
+                arguments: name == "delete_notification" ? .object(object) : object["arguments"], content: content
             )
         }
         return ValidatedResult(envelope: text, isError: result.isError == true, fact: fact)

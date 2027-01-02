@@ -34,14 +34,40 @@ struct NativeChatToolResultStatusView: View {
                         NativeChatPostSummaryFactView(posts: posts, locale: locale)
                     case let .rssItemSummaries(items):
                         NativeChatRssItemSummaryFactView(items: items, locale: locale)
+                    case let .notificationsMarked(count, queued):
+                        Text(UiMessages.string(.nativeMcpFactsNotificationsMarkedThisCall, locale: locale))
+                        Text(verbatim: UiMessages.number(count, locale: locale))
+                        if queued {
+                            Text(UiMessages.string(.nativeMcpFactsNotificationsContinuationQueued, locale: locale))
+                        }
+                    case let .domain(domain):
+                        NativeChatDomainFactView(domain: domain, locale: locale)
+                    case let .counts(counts):
+                        Text(UiMessages.string(counts.heading, locale: locale))
+                        ForEach(counts.rows, id: \.label) { row in
+                            NativeChatFactRow(
+                                label: row.label,
+                                value: .message(.nativeSwiftRouteSurfaceNumberValue, numberParameters: [
+                                    "value": Double(row.count)
+                                ]),
+                                locale: locale
+                            )
+                        }
                     case let .countries(rows):
                         Text(UiMessages.string(.nativeMcpFactsReferenceCountries, locale: locale))
                         Text(verbatim: UiMessages.string(.protocolValue(rows.joined(separator: ", ")), locale: locale))
                     case let .currencies(rows):
                         Text(UiMessages.string(.nativeMcpFactsReferenceCurrencies, locale: locale))
                         Text(verbatim: UiMessages.string(.protocolValue(rows.joined(separator: ", ")), locale: locale))
+                    case let .unreadNotifications(count, capped):
+                        Text(UiMessages.string(.nativeMcpFactsNotificationsUnread, locale: locale))
+                        Text(verbatim: UiMessages.cappedNumber(Double(count), capped: capped, locale: locale))
                     case let .financialProfile(profile):
                         NativeChatFinancialProfileFactView(profile: profile, locale: locale)
+                    case .notificationRead:
+                        Text(UiMessages.string(.nativeMcpFactsNotificationsRead, locale: locale))
+                    case .notificationDeletionQueued:
+                        Text(UiMessages.string(.nativeMcpFactsNotificationsDeletionQueued, locale: locale))
                     case let .bookmark(bookmark):
                         NativeChatBookmarkFactView(bookmark: bookmark, locale: locale)
                     case let .copyrightNotices(notices):

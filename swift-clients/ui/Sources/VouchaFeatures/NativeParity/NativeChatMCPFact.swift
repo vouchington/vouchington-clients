@@ -12,9 +12,15 @@ enum NativeChatMCPFact: Equatable {
     case feedReferralLinks([NativeChatFeedReferralLinkFact])
     case postSummaries([NativeChatPostSummaryFact])
     case rssItemSummaries([NativeChatRssItemSummaryFact])
+    case notificationsMarked(count: Int, queued: Bool)
+    case domain(NativeChatDomainFact)
+    case counts(NativeChatCounts)
     case countries([String])
     case currencies([String])
+    case unreadNotifications(count: Int32, capped: Bool)
     case financialProfile(NativeChatFinancialProfileFact?)
+    case notificationRead
+    case notificationDeletionQueued
     case bookmark(NativeChatBookmarkFact)
     case copyrightNotices([NativeChatCopyrightNoticeFact])
     case repeatInfringers([NativeChatRepeatInfringerFact])

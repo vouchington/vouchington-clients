@@ -43,11 +43,6 @@ final class PersonalEvalModel {
         return cursor
     }
 
-    var canCreate: Bool {
-        [rule, sample]
-            .allSatisfy { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && $0.utf16.count <= 10_000 }
-    }
-
     private var current: Bool {
         !ended && epoch == client.sessionEpoch
     }
@@ -182,6 +177,7 @@ extension PersonalEvalModel {
         busy = true
         defer { busy = false }
         notice = nil
+        error = nil
         queued = nil
         do {
             try await perform()
@@ -191,8 +187,12 @@ extension PersonalEvalModel {
             await load()
         } catch {
             guard current else { return }
-            clear()
-            self.error = .extractedCommunitiesPersonalEvalsFailed
+            if let refusal = Self.refusal(error, saving: success == .extractedCommunitiesPersonalEvalsSaved) {
+                self.error = refusal
+            } else {
+                clear()
+                self.error = .extractedCommunitiesPersonalEvalsFailed
+            }
         }
     }
 }
