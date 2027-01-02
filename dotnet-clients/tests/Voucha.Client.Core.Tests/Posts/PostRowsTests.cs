@@ -1,12 +1,33 @@
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Posts;
+using Voucha.Client.Core.Tests.Support;
 using Xunit;
 
 namespace Voucha.Client.Core.Tests.Posts;
 
 public sealed class PostRowsTests
 {
+  [Fact]
+  public void LoadedUntitledPostRelocalizesItsTypeWithoutChangingAuthoredTitles()
+  {
+    var controller = new UiLocaleController(new StubDeviceLanguageProvider("en-US"));
+    var localization = new UiLocalization(controller);
+    var post = new Post("post-1", "link", null, null, "user-1");
+    var fallback = PostRows.From(post, null, null, null, localization);
+    var authored = PostRows.From(post with { Title = "My link" }, null, null, null, localization);
+    var englishType = localization.Localize(UiMessageKey.NativeDotnetPostsPostTypeLink);
+    Assert.Contains(englishType, fallback.Title, StringComparison.Ordinal);
+
+    controller.ApplySavedLocale("fr");
+
+    var frenchType = localization.Localize(UiMessageKey.NativeDotnetPostsPostTypeLink);
+    Assert.NotEqual(englishType, frenchType);
+    Assert.Equal(localization.Format(UiMessageKey.NativeDotnetPostsUntitledPostType,
+        ("type", frenchType)), fallback.Title);
+    Assert.Equal("My link", authored.Title);
+  }
+
   [Fact]
   public void ProvenanceLabelsExposeOnlyTrustedAppNames()
   {
