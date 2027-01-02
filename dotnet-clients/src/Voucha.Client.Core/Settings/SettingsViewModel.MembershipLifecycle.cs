@@ -30,10 +30,6 @@ public sealed partial class SettingsViewModel
 
     membershipSnapshotIsStale = true;
     ClearMembershipAction();
-    MembershipLifecycleLines = MembershipLifecyclePresentation.Lines(
-        MembershipOverview,
-        membershipSnapshotIsStale,
-        localization);
   }
 
   private void ApplyNativeMembershipOverview(
@@ -45,9 +41,15 @@ public sealed partial class SettingsViewModel
     membershipSnapshotIsStale = false;
     lastMembershipBenefitCatalog = benefitCatalog;
     UpdateMembershipSummary();
-    MembershipPlanOptions = BuildNativeMembershipPlanOptions(overview, benefitCatalog);
-    MembershipLifecycleLines = MembershipLifecyclePresentation.Lines(overview, false, localization, ShowsMicrosoftSubscriptions);
+    RefreshMembershipPresentation(overview);
     NotifyMembershipAction();
+  }
+
+  private void RefreshMembershipPresentation(NativeMembershipOverview overview)
+  {
+    MembershipPlanOptions = BuildNativeMembershipPlanOptions(overview, lastMembershipBenefitCatalog);
+    MembershipLifecycleLines = MembershipLifecyclePresentation.Lines(
+        overview, membershipSnapshotIsStale, localization, ShowsMicrosoftSubscriptions);
   }
 
   private MembershipPlanOptionViewModel[] BuildNativeMembershipPlanOptions(

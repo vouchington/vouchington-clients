@@ -29,6 +29,7 @@ public sealed partial class SettingsViewModel
     managementOwner = null;
     openingSubscriptions = false;
     subscriptionLaunchFailed = false;
+    if (MembershipOverview is { } overview) RefreshMembershipPresentation(overview);
     NotifyMembershipAction();
   }
 

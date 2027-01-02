@@ -62,12 +62,7 @@ public sealed partial class SettingsViewModel
     }
     if (MembershipOverview is { } overview)
     {
-      MembershipPlanOptions = BuildNativeMembershipPlanOptions(overview, lastMembershipBenefitCatalog);
-      MembershipLifecycleLines = MembershipLifecyclePresentation.Lines(
-          overview,
-          membershipSnapshotIsStale,
-          localization,
-          ShowsMicrosoftSubscriptions);
+      RefreshMembershipPresentation(overview);
     }
     else if (lastMembershipPlans is not null)
     {

@@ -46,6 +46,8 @@ public sealed partial class SettingsViewModelTests
     var first = model.OpenMicrosoftSubscriptionsAsync(_ => held.Task);
     await AssertNoManagementLaunch(model);
     model.NoteMembershipOverviewStale();
+    Assert.Contains(model.MembershipLifecycleLines, line => line.Id == "management");
+    Assert.All(model.MembershipPlanOptions, option => Assert.True(option.ShowPurchaseExplanation));
     Assert.False(model.ShowsMicrosoftSubscriptions);
     await AssertNoManagementLaunch(model);
     await model.LoadAsync(TestContext.Current.CancellationToken);
@@ -53,8 +55,18 @@ public sealed partial class SettingsViewModelTests
     held.SetResult(false);
     await first;
     Assert.False(model.MicrosoftSubscriptionsFailed);
+    service.VerificationRefresh = Task.FromException<MyIdentityResponse>(new HttpRequestException());
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+    Assert.Contains(model.MembershipLifecycleLines, line => line.Id == "management");
+    Assert.All(model.MembershipPlanOptions, option => Assert.True(option.ShowPurchaseExplanation));
+    await AssertNoManagementLaunch(model);
+    service.VerificationRefresh = null;
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+    Assert.True(model.CanOpenMicrosoftSubscriptions);
     service.MembershipPlansFailure = new HttpRequestException();
     await model.LoadAsync(TestContext.Current.CancellationToken);
+    Assert.Contains(model.MembershipLifecycleLines, line => line.Id == "management");
+    Assert.All(model.MembershipPlanOptions, option => Assert.True(option.ShowPurchaseExplanation));
     Assert.False(model.ShowsMicrosoftSubscriptions);
     await AssertNoManagementLaunch(model);
   }
@@ -78,6 +90,8 @@ public sealed partial class SettingsViewModelTests
     session.Current = session.Current with { NativeSessionEpoch = 1 };
     await AssertNoManagementLaunch(model);
     model.RefreshMembershipOwner();
+    Assert.Contains(model.MembershipLifecycleLines, line => line.Id == "management");
+    Assert.All(model.MembershipPlanOptions, option => Assert.True(option.ShowPurchaseExplanation));
     Assert.False(model.MicrosoftSubscriptionsFailed);
     var identity = new TaskCompletionSource<MyIdentityResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
     service.VerificationRefresh = identity.Task;
