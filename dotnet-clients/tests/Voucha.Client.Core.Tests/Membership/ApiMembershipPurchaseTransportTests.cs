@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Voucha.Client.Core.Tests.NativeBilling;
 
-public sealed class ApiMembershipPurchaseTransportTests
+public sealed partial class ApiMembershipPurchaseTransportTests
 {
   private const string Intent = "native.memberships.purchase-intent.apple.default";
   private const string Submission = "native.memberships.verification.pending.default";
