@@ -47,13 +47,13 @@ public struct NativeMembershipVerificationSubmission: Codable, Sendable {
     public let evidence: DecodedJSONValue
     public let idempotencyKey: String
     public let provider: String
-    public let purchaseIntentId: String
+    public let purchaseIntentId: String?
 
     public init(
         evidence: DecodedJSONValue,
         idempotencyKey: String,
         provider: String,
-        purchaseIntentId: String
+        purchaseIntentId: String?
     ) {
         self.evidence = evidence
         self.idempotencyKey = idempotencyKey

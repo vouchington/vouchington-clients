@@ -3,6 +3,66 @@ import Foundation
 import XCTest
 
 final class MembershipPurchaseSessionTests: XCTestCase {
+    func testFamilyObservationOmitsIntentAndStopsAtAcceptance() async throws {
+        let harness = try Harness(intent: .created(purchase("native.memberships.purchase-intent.apple.default")))
+        harness.transport.submissions = try [.created(verification("native.memberships.verification.pending.default"))]
+        let result = try await harness.session.submitAppleObservation(
+            transactionID: 42, signedTransaction: "fixture.family.signature", ownership: .familyShared
+        )
+        XCTAssertEqual(result.verification.status, "pending")
+        let body = try XCTUnwrap(harness.transport.verificationBodies.first)
+        let encoder = JSONEncoder()
+        encoder.keyEncodingStrategy = .convertToSnakeCase
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: encoder.encode(body)) as? [String: Any])
+        XCTAssertNil(json["purchase_intent_id"])
+        XCTAssertEqual(json["evidence"] as? [String: String], ["signed_transaction_info": "fixture.family.signature"])
+        XCTAssertTrue(harness.store.launches.isEmpty)
+        XCTAssertTrue(try harness.outbox.pending(scope: harness.transport.evidenceScope).isEmpty)
+    }
+
+    func testPurchasedObservationReusesOriginalIntentAndOutboxKeyAfterInterruption() async throws {
+        let harness = try Harness(intent: .created(purchase("native.memberships.purchase-intent.apple.default")))
+        let token = UUID()
+        harness.transport.submitError = CancellationError()
+        let session = harness.session
+        do {
+            _ = try await session.submitAppleObservation(
+                transactionID: 7, signedTransaction: "fixture.direct.signature",
+                ownership: .purchased(appAccountToken: token)
+            )
+            XCTFail("Expected interrupted delivery")
+        } catch is CancellationError {}
+        XCTAssertTrue(try harness.outbox.pending(scope: "another-account").isEmpty)
+        harness.transport.submissions = try [.replayed(verification("native.memberships.verification.pending.default"))]
+        let result = try await session.submitAppleObservation(
+            transactionID: 7, signedTransaction: "fixture.direct.signature",
+            ownership: .purchased(appAccountToken: token)
+        )
+        XCTAssertTrue(result.replayed)
+        XCTAssertEqual(harness.transport.verificationBodies.map(\.idempotencyKey), ["idem-1", "idem-1"])
+        XCTAssertEqual(harness.transport.verificationBodies.last?.purchaseIntentId, token.uuidString.lowercased())
+        XCTAssertTrue(harness.store.launches.isEmpty)
+    }
+
+    func testObservationRejectsMissingEvidenceAndExpiredSessionBeforeSaving() async throws {
+        let harness = try Harness(intent: .created(purchase("native.memberships.purchase-intent.apple.default")))
+        do {
+            _ = try await harness.session.submitAppleObservation(
+                transactionID: 42, signedTransaction: " ", ownership: .familyShared
+            )
+            XCTFail("Expected missing evidence")
+        } catch MembershipPurchaseError.unexpectedResponse {}
+        harness.transport.isCurrent = false
+        do {
+            _ = try await harness.session.submitAppleObservation(
+                transactionID: 42, signedTransaction: "fixture.family.signature", ownership: .familyShared
+            )
+            XCTFail("Expected stale session")
+        } catch is CancellationError {}
+        XCTAssertTrue(harness.keys.issued.isEmpty)
+        XCTAssertTrue(harness.transport.verificationBodies.isEmpty)
+    }
+
     func testStoreUpdateInterruptsAnAlreadySleepingPoll() async throws {
         let signals = MembershipPurchaseSignals()
         let clock = MembershipSignallingClock(signals: signals)
@@ -175,11 +235,8 @@ private final class Harness {
         ).products
     }
 
-    func purchase(
-        overview: NativeMembershipOverview,
-        surface: NativeMembershipStore = .appleIOS
-    ) async throws -> MembershipPurchaseOutcome {
-        let session = MembershipPurchaseSession(
+    var session: MembershipPurchaseSession {
+        MembershipPurchaseSession(
             transport: transport,
             store: store,
             outbox: outbox,
@@ -187,7 +244,13 @@ private final class Harness {
             clock: clock,
             signals: signals
         )
-        return try await session.purchase(
+    }
+
+    func purchase(
+        overview: NativeMembershipOverview,
+        surface: NativeMembershipStore = .appleIOS
+    ) async throws -> MembershipPurchaseOutcome {
+        try await session.purchase(
             productId: transport.intentProductId,
             provider: transport.intentProvider,
             surface: surface,

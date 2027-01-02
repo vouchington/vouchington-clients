@@ -1,5 +1,10 @@
 import Foundation
 
+public enum AppleTransactionOwnership: Sendable {
+    case purchased(appAccountToken: UUID)
+    case familyShared
+}
+
 public struct MembershipPurchaseSession: Sendable {
     let transport: any MembershipPurchaseTransport
     private let store: any MembershipStoreAdapter
@@ -53,6 +58,31 @@ public struct MembershipPurchaseSession: Sendable {
         self.keys = keys
         self.clock = clock
         self.signals = signals
+    }
+
+    /// Forward verified StoreKit updates and restores without starting another purchase.
+    /// Return after server acceptance so the caller can finish the transaction independently of polling.
+    public func submitAppleObservation(
+        transactionID: UInt64,
+        signedTransaction: String,
+        ownership: AppleTransactionOwnership
+    ) async throws -> MembershipVerificationSubmissionResult {
+        try transport.checkSession()
+        guard !signedTransaction.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw MembershipPurchaseError.unexpectedResponse
+        }
+        let intentID: String? = switch ownership {
+        case let .purchased(token): token.uuidString.lowercased()
+        case .familyShared: nil
+        }
+        let body = NativeMembershipVerificationSubmission(
+            evidence: .object(["signed_transaction_info": .string(signedTransaction)]),
+            idempotencyKey: keys.next(),
+            provider: "apple_app_store",
+            purchaseIntentId: intentID
+        )
+        let saved = try outbox.save(body, transaction: String(transactionID), scope: transport.evidenceScope)
+        return try await deliver(saved)
     }
 
     public func purchase(
