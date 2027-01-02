@@ -51,8 +51,8 @@ public final class SettingsViewModel {
     public internal(set) var membership: NativeMembershipEntitlement?
     public internal(set) var membershipOverview: NativeMembershipOverview?
     public internal(set) var membershipSnapshotIsStale = false
-    public internal(set) var membershipPlans: [String: [MembershipSkuSummary]] = [:]
-    public internal(set) var membershipBenefitCatalog: MembershipBenefitCatalog?
+    var applePrices = AppleMembershipPrices()
+    var membershipCatalog: MembershipPlansResponse?
     public internal(set) var dataRequest: UserDataRequest?
     public internal(set) var latestRawAPIKey: String?
     public internal(set) var apiKeyLifetimeDays: Int? = 90

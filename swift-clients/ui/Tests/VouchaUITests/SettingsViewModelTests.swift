@@ -19,7 +19,7 @@ final class SettingsViewModelTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(viewModel.pushSubscriptions.count, 1)
         XCTAssertEqual(viewModel.sessions.count, 1)
         XCTAssertEqual(viewModel.membership?.plan, "pro")
-        XCTAssertEqual(viewModel.membershipPlans["pro"]?.first?.price.amount, 2_499)
+        XCTAssertEqual(viewModel.membershipCatalog?.plans["pro"]?.first?.price.amount, 2_499)
         XCTAssertEqual(viewModel.dataRequest?.status, .ready)
         XCTAssertEqual(viewModel.followsVisibility, .followers)
         XCTAssertEqual(viewModel.uiLocale, "en")
