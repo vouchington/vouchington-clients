@@ -137,6 +137,12 @@ public sealed class PersonalEvalViewModel : ObservableObject, IDisposable
     catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or OperationCanceledException or IOException)
     {
       if (!IsCurrent) return;
+      if (success is not null && Notice is null && ex is VouchaApiException api &&
+          Refusal(api, success == UiMessageKey.ExtractedCommunitiesPersonalEvalsSaved) is { } refusal)
+      {
+        Error = refusal;
+        return;
+      }
       Clear();
       Error = success is not null && Notice is null ? UiMessageKey.ExtractedCommunitiesPersonalEvalsFailed :
           community is null ? UiMessageKey.ExtractedCommunitiesPersonalEvalsRetryKeys :
@@ -148,6 +154,17 @@ public sealed class PersonalEvalViewModel : ObservableObject, IDisposable
       OnPropertyChanged(nameof(Busy));
     }
   }
+
+  private static UiMessageKey? Refusal(VouchaApiException error, bool saving) =>
+      (int?)error.StatusCode switch
+      {
+        400 when error.ErrorCode == "EVAL_CASES_RULE_ACTION_CHANGED" => UiMessageKey.EvalsCasesRuleActionChanged,
+        400 when saving => UiMessageKey.NativePersonalEvalsKeyRejected,
+        400 or 409 or 422 => UiMessageKey.ExtractedCommunitiesPersonalEvalsFailed,
+        429 => UiMessageKey.SharedRateLimitRetryLater,
+        503 => UiMessageKey.ExtractedCommunitiesPersonalEvalsUnavailable,
+        _ => null,
+      };
 
   private void Clear()
   {

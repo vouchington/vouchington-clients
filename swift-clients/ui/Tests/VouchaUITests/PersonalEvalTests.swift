@@ -57,6 +57,39 @@ final class PersonalEvalTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(CannedFeedURLProtocol.capturedMethods, ["GET", "GET", "GET", "POST", "GET"])
     }
 
+    func testRefusalsKeepTheEditorWithoutEchoingOrRepeatingRequests() async throws {
+        let model = try PersonalEvalModel(client: makeClient(), slug: "test-community")
+        let changed = Data(#"{"code":"EVAL_CASES_RULE_ACTION_CHANGED","message":"fixture-only-demo"}"#.utf8)
+        let refused = Data(#"{"message":"fixture-only-demo"}"#.utf8)
+        CannedFeedURLProtocol.queuedHandlers[root] = [
+            (options, 200, 0), (refused, 400, 0), (changed, 400, 0), (options, 200, 0), (refused, 403, 0)
+        ]
+        CannedFeedURLProtocol.handlers[root + "/suites"] = (refused, 429)
+        await model.refresh()
+        let suite = try XCTUnwrap(model.suites.first)
+        let key = try XCTUnwrap(model.keys.first)
+        await model.save(provider: "openai", key: "fixture-only-demo")
+        let sheet = PersonalEvalSheet(model: model)
+        _ = try sheet.inspect().find(text: uiEnglish(.nativePersonalEvalsKeyRejected))
+        XCTAssertThrowsError(try sheet.inspect().find(text: "fixture-only-demo"))
+        model.rule = "Trains"
+        model.sample = "Express"
+        await model.create()
+        XCTAssertEqual(model.error, .sharedRateLimitRetryLater)
+        XCTAssertEqual(model.sample, "Express")
+        await model.run(suite, with: key)
+        XCTAssertEqual(model.error, .evalsCasesRuleActionChanged)
+        XCTAssertNil(model.queued)
+        XCTAssertEqual(model.keys.first?.id, key.id)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedMethods, ["GET", "PUT", "POST", "POST"])
+        await model.refresh()
+        XCTAssertNil(model.error)
+        await model.run(suite, with: key)
+        XCTAssertNil(model.options)
+        XCTAssertTrue(model.keys.isEmpty)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedMethods, ["GET", "PUT", "POST", "POST", "GET", "POST"])
+    }
+
     func testExplicitSaveAndCreationReloadWithoutStartingAnyRuns() async throws {
         let model = try PersonalEvalModel(client: makeClient(), slug: "test-community")
         CannedFeedURLProtocol.queuedHandlers[root] = [

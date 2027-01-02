@@ -32,6 +32,7 @@ public static class NativeLocalizationSelectors
       "native.legal.*",
       "native.mcpFacts.*",
       "native.moderation.*",
+      "native.personalEvals.*",
       "native.swift.*",
       "native.taxonomy.*",
   ];

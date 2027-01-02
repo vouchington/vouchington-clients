@@ -122,15 +122,54 @@ public sealed class PersonalEvalTests
     Assert.Equal(["GET", "DELETE", "GET"], handler.Methods);
   }
 
+  [Fact]
+  public async Task RefusalsKeepActionsAvailableUntilAccessIsLost()
+  {
+    using var handler = new Handler();
+    using var client = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new PersonalEvalViewModel(new VouchaApiClient(client), new Session(), "test-community");
+    await model.RefreshAsync();
+    var suite = Assert.Single(model.Suites);
+    var key = Assert.Single(model.Keys);
+    handler.Refusals.Enqueue(HttpStatusCode.BadRequest);
+    handler.Refusals.Enqueue(HttpStatusCode.TooManyRequests);
+    handler.Refusals.Enqueue(HttpStatusCode.BadRequest);
+    await model.SaveAsync("openai", "fixture-only-demo");
+    Assert.Equal(UiMessageKey.NativePersonalEvalsKeyRejected, model.Error);
+    await model.CreateAsync("Trains", "Express", false, "record_only");
+    Assert.Equal(UiMessageKey.SharedRateLimitRetryLater, model.Error);
+    await model.RunAsync(suite.Id, key.Id);
+    Assert.Equal(UiMessageKey.EvalsCasesRuleActionChanged, model.Error);
+    Assert.Null(model.Queued);
+    Assert.Same(key, Assert.Single(model.Keys));
+    Assert.Equal(["GET", "PUT", "POST", "POST"], handler.Methods);
+    await model.RefreshAsync();
+    Assert.Null(model.Error);
+    handler.Refusals.Enqueue(HttpStatusCode.Forbidden);
+    await model.RunAsync(suite.Id, key.Id);
+    Assert.Null(model.Options);
+    Assert.Empty(model.Keys);
+    Assert.Equal(["GET", "PUT", "POST", "POST", "GET", "POST"], handler.Methods);
+  }
+
   private sealed class Handler : HttpMessageHandler
   {
     public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public Queue<HttpStatusCode> Refusals { get; } = new();
     public List<string> Methods { get; } = [];
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
       Methods.Add(request.Method.Method);
+      if (Refusals.TryDequeue(out var status))
+      {
+        return new HttpResponseMessage(status)
+        {
+          Content = new StringContent(request.Method == HttpMethod.Put ? """{"message":"fixture-only-demo"}""" :
+              """{"code":"EVAL_CASES_RULE_ACTION_CHANGED","message":"fixture-only-demo"}"""),
+        };
+      }
       if (request.Method == HttpMethod.Put) throw new HttpRequestException("fixture-only-demo");
       var admit = request.Method == HttpMethod.Post;
       if (admit)
