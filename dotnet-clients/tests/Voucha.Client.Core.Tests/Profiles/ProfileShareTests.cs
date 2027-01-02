@@ -1,8 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Profiles;
+using Voucha.Client.Core.Tests.Api;
 using Xunit;
 
 namespace Voucha.Client.Core.Tests.Profiles;
@@ -12,6 +15,32 @@ public sealed partial class ProfileViewModelSafetyTests
   private static NativeUserProfileScope SharesScope => new(NativeUserProfileSection.Shares, NativeUserProfileCollectionKind.Shares);
   private static User ShareOwner => new("owner", "alice");
   private static Guid DistributionId => Guid.Parse("01900000-0000-7000-8000-000000000111");
+
+  [Fact]
+  public void SharesDecodePageSourcesAndViewerVoteAndMetrics()
+  {
+    var detail = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.comments.post-detail.capped-metrics"))!;
+    var list = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.list-items.default"))!;
+    const string id = "70000000-0000-7000-8000-000000005400";
+    var page = new JsonObject
+    {
+      ["shares_visibility"] = "everyone",
+      ["page_info"] = new JsonObject { ["has_next_page"] = false },
+      ["results"] = new JsonArray(),
+      ["posts"] = new JsonObject { [id] = detail["post"]!.DeepClone() },
+      ["rss_feed_items"] = list["rss_feed_items"]!.DeepClone(),
+      ["posts_metrics"] = new JsonObject { [id] = detail["post_metrics"]!.DeepClone() },
+      ["election_votes"] = new JsonObject { [id] = detail["election_vote"]!.DeepClone() },
+    };
+
+    var response = page.Deserialize<ProfileSharesResponse>(VouchaApiJson.Options)!;
+
+    Assert.Equal("Comment thread fixture", response.Posts![id].Title);
+    Assert.Equal("Saved article", response.RssFeedItems!["item-1"].Data?.Title);
+    Assert.Equal(1000, response.PostsMetrics![id].Count.Descendants);
+    Assert.True(response.PostsMetrics[id].CountCapped.Descendants);
+    Assert.Equal(ElectionVoteChoice.Like, response.ElectionVotes![id].Choice);
+  }
 
   [Theory]
   [InlineData(true)]
