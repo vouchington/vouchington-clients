@@ -7,7 +7,8 @@ struct ManifestRegisteredEndpoint {
 
 enum EndpointManifestCoverage {
     static let registry: [ManifestRegisteredEndpoint] =
-        communityEndpoints
+        personalEvalRequests.map { id, endpoint in ManifestRegisteredEndpoint(id: id) { endpoint } }
+            + communityEndpoints
             + householdEndpoints
             + paymentCardEndpoints
             + pointValuationEndpoints
