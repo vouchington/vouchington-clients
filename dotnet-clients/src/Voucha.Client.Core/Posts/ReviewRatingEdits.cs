@@ -130,9 +130,7 @@ public sealed class ReviewRatingEdits
       if (!CanEdit || !ReferenceEquals(original, expected)) return;
       if (error is VouchaApiException { StatusCode: HttpStatusCode.TooManyRequests, ErrorCode: "CONTRIBUTION_QUOTA_EXCEEDED" } quota)
       {
-        var seconds = quota.RetryAfterSeconds is > 0 ? quota.RetryAfterSeconds : quota.RetryAfter?.TotalSeconds;
-        if (seconds is > 0 and <= int.MaxValue)
-          RetryAt = DateTimeOffset.UtcNow.AddSeconds(Math.Ceiling(seconds.Value));
+        RetryAt = quota.PostingRetryDeadline(DateTimeOffset.UtcNow);
         Message = UiMessageKey.SharedContributionRetryLater;
         return;
       }
