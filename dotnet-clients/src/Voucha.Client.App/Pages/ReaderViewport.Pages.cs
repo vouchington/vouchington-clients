@@ -1,5 +1,4 @@
 using Voucha.Client.Core.Analytics;
-using Voucha.Client.Core.NewsFeeds;
 using Voucha.Client.Core.Posts;
 
 namespace Voucha.Client.App.Pages;
@@ -43,7 +42,7 @@ public partial class NewsFeedsPage
   private void AttachReaderViewport()
   {
     if (serviceProvider?.GetService(typeof(IProductSurfaceAnalytics)) is IReaderImpressionAnalytics analytics)
-      viewport = new(this, FeedItemsView, analytics, () => viewModel.DisplayedList, row => (row as NewsFeedItem)?.Id);
+      viewport = NewsReaderViewport.Attach(this, FeedItemsView, analytics, () => viewModel.DisplayedList);
   }
 
   private void OnReaderRowLoaded(object? sender, EventArgs args)

@@ -6,6 +6,8 @@ using Microsoft.Maui.Dispatching;
 using Voucha.Client.App.Pages;
 using Voucha.Client.Core.Analytics;
 using Voucha.Client.Core.Api;
+using Voucha.Client.Core.Localization;
+using Voucha.Client.Core.NewsFeeds;
 using Voucha.Client.Core.Tests.Support;
 using Xunit;
 
@@ -67,6 +69,122 @@ public sealed class ReaderViewportTests
     card.BindingContext = second;
     tracker.Measure();
     list.ItemsSource = new[] { first, second };
+    tracker.Measure();
+    await handler.Next(second, 1);
+  }
+
+  [Fact]
+  public async Task ACardMustIntersectBothTheInnerListAndItsScrollContainer()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    _ = new Application();
+    using var handler = new Events();
+    using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
+    var session = new ConfirmationSessionStore();
+    var signals = new SessionProductSurfaceAnalytics(new VouchaApiClient(http), session);
+    var first = new Row("00000000-0000-7000-8000-000000000001");
+    var second = new Row("00000000-0000-7000-8000-000000000002");
+    var list = new VerticalStackLayout();
+    var outer = new ScrollView { Content = list };
+    var card = new Border { BindingContext = first };
+    list.Children.Add(card);
+    var clipped = true;
+    var tracker = new ReaderViewport(new ContentPage { Content = outer }, list,
+        () => new[] { first, second }, signals, () => new(new("topic_posts", first.Id), "order"),
+        item => ((Row)item).Id, (_, parent) => parent == list || !clipped, outer);
+    tracker.SetActive(true);
+    tracker.Track(card);
+    tracker.Measure();
+    list.IsVisible = false;
+    clipped = false;
+    tracker.Measure();
+    card.BindingContext = second;
+    list.IsVisible = true;
+    tracker.Measure();
+    await handler.Next(second, 1);
+    card.BindingContext = first;
+    tracker.Measure();
+    await handler.Next(first, 0);
+  }
+
+  [Fact]
+  public async Task RelatedArticlesUseDisplayedPositionsOnlyWhileExpanded()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    _ = new Application();
+    using var handler = new Events();
+    using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
+    var signals = new SessionProductSurfaceAnalytics(new VouchaApiClient(http), new ConfirmationSessionStore());
+    var peer = Article(2);
+    var group = new StoryRelatedArticles("story", Article(1).Id, [Article(4) with { IsHidden = true }, peer],
+        new(null, false, null), UiLocalization.English);
+    var lead = Article(1) with { StoryArticles = group };
+    var next = Article(3);
+    var list = new CollectionView { ItemsSource = new[] { lead, next } };
+    var card = new Border { BindingContext = peer };
+    var tracker = NewsReaderViewport.Attach(new ContentPage { Content = list }, list, signals,
+        () => new(new("news"), "news"), (_, _) => true);
+    tracker.SetActive(true);
+    tracker.Track(card);
+    tracker.Measure();
+    card.BindingContext = lead;
+    tracker.Measure();
+    await handler.Next(new(lead.Id), 0);
+    card.BindingContext = peer;
+    group.IsExpanded = true;
+    tracker.Measure();
+    await handler.Next(new(peer.Id), 1);
+    group.IsExpanded = false;
+    group.IsExpanded = true;
+    tracker.Measure();
+    card.BindingContext = next;
+    tracker.Measure();
+    await handler.Next(new(next.Id), 2);
+
+    var later = Article(5);
+    list.ItemsSource = new[] { lead, later };
+    group.IsExpanded = false;
+    card.BindingContext = later;
+    tracker.Measure();
+    await handler.Next(new(later.Id), 1);
+
+    var replacement = Article(6);
+    list.ItemsSource = new[] { replacement };
+    card.BindingContext = replacement;
+    tracker.Measure();
+    await handler.Next(new(replacement.Id), 0);
+
+    static NewsFeedItem Article(int number) =>
+        new($"00000000-0000-7000-8000-{number:D12}", "Title", "Source", "", null, DateTimeOffset.UnixEpoch);
+  }
+
+  [Fact]
+  public async Task ClearingTheCommunityWhileReloadingDoesNotCountTheSamePostAgain()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    _ = new Application();
+    using var handler = new Events();
+    using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
+    var signals = new SessionProductSurfaceAnalytics(new VouchaApiClient(http), new ConfirmationSessionStore());
+    var first = new Row("00000000-0000-7000-8000-000000000001");
+    var second = new Row("00000000-0000-7000-8000-000000000002");
+    var list = new CollectionView { ItemsSource = new[] { first } };
+    var card = new Border { BindingContext = first };
+    var community = new ReaderList("community_posts", "00000000-0000-7000-8000-000000000003");
+    ReaderContext? displayed = new(community, "posts");
+    var tracker = new ReaderViewport(new ContentPage { Content = list }, list, signals,
+        () => displayed, item => ((Row)item).Id, (_, _) => true);
+    tracker.SetActive(true);
+    tracker.Track(card);
+    tracker.Measure();
+    await handler.Next(first, 0);
+
+    displayed = null;
+    list.ItemsSource = Array.Empty<Row>();
+    displayed = new(community, "posts");
+    list.ItemsSource = new[] { first, second };
+    tracker.Measure();
+    card.BindingContext = second;
     tracker.Measure();
     await handler.Next(second, 1);
   }

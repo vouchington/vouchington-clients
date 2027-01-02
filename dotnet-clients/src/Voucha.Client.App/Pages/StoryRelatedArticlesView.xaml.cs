@@ -22,6 +22,8 @@ public partial class StoryRelatedArticlesView : ContentView
   public bool CanVote { get => (bool)GetValue(CanVoteProperty); set => SetValue(CanVoteProperty, value); }
   public bool CanClearVote { get => (bool)GetValue(CanClearVoteProperty); set => SetValue(CanClearVoteProperty, value); }
   public bool CanRelate { get => (bool)GetValue(CanRelateProperty); set => SetValue(CanRelateProperty, value); }
+  public event EventHandler? CardLoaded;
+  private void OnCardLoaded(object? sender, EventArgs e) => CardLoaded?.Invoke(sender, e);
   public event EventHandler? LoadMoreRequested;
   private void OnToggleClicked(object? sender, EventArgs e)
   {

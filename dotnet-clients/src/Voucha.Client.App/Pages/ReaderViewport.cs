@@ -6,7 +6,9 @@ namespace Voucha.Client.App.Pages;
 // about its visibility. Compare native bounds with the list after layout.
 internal sealed class ReaderViewport
 {
-  private readonly CollectionView list;
+  private readonly VisualElement list;
+  private readonly Func<System.Collections.IEnumerable?> items;
+  private readonly ScrollView? outer;
   private readonly IReaderImpressionAnalytics analytics;
   private readonly Func<ReaderContext?> context;
   private readonly Func<object, string?> id;
@@ -20,19 +22,34 @@ internal sealed class ReaderViewport
 
   internal ReaderViewport(ContentPage page, CollectionView list, IReaderImpressionAnalytics analytics,
       Func<ReaderContext?> context, Func<object, string?> id,
-      Func<VisualElement, VisualElement, bool>? intersects = null)
+      Func<VisualElement, VisualElement, bool>? intersects = null, ScrollView? outer = null,
+      Func<System.Collections.IEnumerable?>? orderedItems = null)
+      : this(page, list, orderedItems ?? (() => list.ItemsSource), analytics, context, id, intersects, outer)
   {
-    this.list = list;
-    this.analytics = analytics;
-    this.context = context;
-    this.id = id;
-    this.intersects = intersects ?? ReaderIntersection.Visible;
     list.Scrolled += (_, _) => Measure();
-    list.SizeChanged += Schedule;
     list.PropertyChanged += (_, args) =>
     {
       if (args.PropertyName == nameof(CollectionView.ItemsSource)) Rebind();
     };
+  }
+
+  internal ReaderViewport(ContentPage page, VisualElement list, Func<System.Collections.IEnumerable?> items,
+      IReaderImpressionAnalytics analytics, Func<ReaderContext?> context, Func<object, string?> id,
+      Func<VisualElement, VisualElement, bool>? intersects = null, ScrollView? outer = null)
+  {
+    this.list = list;
+    this.items = items;
+    this.outer = outer;
+    this.analytics = analytics;
+    this.context = context;
+    this.id = id;
+    this.intersects = intersects ?? ReaderIntersection.Visible;
+    list.SizeChanged += Schedule;
+    if (outer is not null)
+    {
+      outer.Scrolled += (_, _) => Measure();
+      outer.SizeChanged += Schedule;
+    }
     page.Appearing += (_, _) => SetActive(true);
     page.Disappearing += (_, _) => SetActive(false);
     list.Unloaded += (_, _) =>
@@ -71,16 +88,19 @@ internal sealed class ReaderViewport
   internal void Rebind()
   {
     positions.Clear();
-    if (!active || list.ItemsSource is null) return;
+    if (!active || items() is not { } source) return;
     var next = context();
-    if (observations is not { IsCurrent: true } || next?.Matches(displayed) != true)
+    // A refresh can clear the community and rows before the replacement arrives.
+    // Keep the seen set but no positions while the list has no displayed context.
+    if (next is null) return;
+    if (observations is not { IsCurrent: true } || !next.Matches(displayed))
     {
       displayed = next;
-      observations = next is null ? null : analytics.BeginList(next.List);
+      observations = analytics.BeginList(next.List);
     }
     if (observations is null) return;
     var index = 0;
-    foreach (object item in list.ItemsSource) positions.TryAdd(item, index++);
+    foreach (object item in source) positions.TryAdd(item, index++);
     Schedule(list, EventArgs.Empty);
   }
 
@@ -95,13 +115,21 @@ internal sealed class ReaderViewport
     })) queued = false;
   }
 
+  private static bool IsDisplayed(VisualElement row)
+  {
+    for (Element? ancestor = row; ancestor is not null; ancestor = ancestor.Parent)
+      if (ancestor is VisualElement { IsVisible: false }) return false;
+    return true;
+  }
+
   internal void Measure()
   {
     if (!active || observations is not { IsCurrent: true } || !list.IsVisible) return;
     foreach (var row in rows)
     {
-      if (row.IsVisible && row.BindingContext is { } item && positions.TryGetValue(item, out var index) &&
-          id(item) is { } entityId && intersects(row, list)) observations.Intersect(entityId, index);
+      if (IsDisplayed(row) && row.BindingContext is { } item && positions.TryGetValue(item, out var index) &&
+          id(item) is { } entityId && intersects(row, list) && (outer is null || intersects(row, outer)))
+        observations.Intersect(entityId, index);
     }
   }
 }
