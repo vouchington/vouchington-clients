@@ -8,7 +8,7 @@ public struct ProductEvent: Encodable, Sendable {
         case landingPage = "landing_page"
         case rssFeed = "rss_feed"
         case rssFeedItem = "rss_feed_item"
-        case post
+        case post, topic, user
     }
 
     private let type: String

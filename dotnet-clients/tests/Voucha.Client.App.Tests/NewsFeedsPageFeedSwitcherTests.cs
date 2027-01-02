@@ -58,6 +58,7 @@ public sealed partial class PublicEntityProvenanceRenderingTests
   {
     public List<ReaderFilter> Filters { get; } = [];
     public void RecordFilter(ReaderFilter filter) => Filters.Add(filter);
+    public Action<string>? PrepareEntityVisit(EntityPage page) => null;
     public void RecordLandingPageVisit(string landingPageId) => throw new NotSupportedException();
     public void RecordLandingPageClick(string landingPageId, LandingPageClickSignal signal) => throw new NotSupportedException();
     public void RecordRssFeedView(string rssFeedId) => throw new NotSupportedException();

@@ -61,7 +61,13 @@ public extension NativeRouteSurfaceViewModel {
             guard ownsInitialLoad(moderationTransparencyLoadRevision, filterRevision: hackerNewsFilterRevision)
             else { return }
             state = .loaded
+            if destination == .userProfile, userProfile.scope == .overview {
+                recordEntityVisit(.user, id: userProfile.header?.user.id)
+            }
             if destination == .topicDetail || destination == .sourceDetail {
+                if routeMatch?.path.hasPrefix("/instance/") != true {
+                    recordEntityVisit(.topic, id: topicDetailId)
+                }
                 await appendTopicPreviews(client: client)
             }
         } catch let error as VouchaError {

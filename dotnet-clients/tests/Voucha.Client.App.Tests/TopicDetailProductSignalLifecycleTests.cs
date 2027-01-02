@@ -86,6 +86,7 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     public void RecordReaderClick(ReaderClick click, Uri destination) => throw new NotSupportedException();
 
     public void RecordRssFeedItemView(string itemId) => throw new NotSupportedException();
+    public Action<string>? PrepareEntityVisit(EntityPage page) => null;
     public void RecordLandingPageVisit(string landingPageId) => throw new NotSupportedException();
     public void RecordLandingPageClick(string landingPageId, LandingPageClickSignal signal) => throw new NotSupportedException();
   }

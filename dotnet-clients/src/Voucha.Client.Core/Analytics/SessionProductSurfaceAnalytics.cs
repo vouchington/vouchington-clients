@@ -4,8 +4,12 @@ using Voucha.Client.Core.Auth;
 
 namespace Voucha.Client.Core.Analytics;
 
+public enum EntityPage { Topic, Post, User }
+
 public interface IProductSurfaceAnalytics
 {
+  Action<string>? PrepareEntityVisit(EntityPage page);
+
   void RecordLandingPageVisit(string landingPageId);
 
   void RecordLandingPageClick(string landingPageId, LandingPageClickSignal signal);
@@ -48,6 +52,20 @@ public sealed class SessionProductSurfaceAnalytics : IProductSurfaceAnalytics
   }
 
   internal Task LastDispatch { get; private set; } = Task.CompletedTask;
+
+  public Action<string>? PrepareEntityVisit(EntityPage page)
+  {
+    var owner = sessionStore.Current;
+    if (!owner.IsAuthenticated || client.GlobalPrivacyControlEnabled) return null;
+    var kind = page switch
+    {
+      EntityPage.Topic => "topic",
+      EntityPage.Post => "post",
+      EntityPage.User => "user",
+      _ => throw new ArgumentOutOfRangeException(nameof(page)),
+    };
+    return id => Dispatch(new("page_view", kind, id), owner);
+  }
 
   public void RecordLandingPageVisit(string landingPageId) =>
       Dispatch(new("page_view", "landing_page", landingPageId));

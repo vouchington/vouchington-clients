@@ -34,6 +34,11 @@ extension NativeRouteSurfaceViewModel {
         return rows
     }
 
+    func recordEntityVisit(_ page: ProductEvent.Page, id: String?) {
+        guard !Task.isCancelled, let id, let event = ProductEvent(page: page, id: id) else { return }
+        recordProductSignalOnce("entity:\(page.rawValue):\(id)", event: event)
+    }
+
     func recordRssFeedView(feedId: String) {
         recordProductSignalOnce(
             "rss-feed-view:\(feedId)",

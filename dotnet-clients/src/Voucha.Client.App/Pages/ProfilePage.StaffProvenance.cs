@@ -1,5 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 
+using Microsoft.Extensions.DependencyInjection;
+using Voucha.Client.Core.Analytics;
 using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Support;
 
@@ -9,6 +11,7 @@ public partial class ProfilePage
 {
   private string? lastSessionUserId;
 
+  private string? viewedProfile;
   private int profilePageRevision;
   private bool lastAdministrator;
   private bool IsAdministrator =>
@@ -24,8 +27,15 @@ public partial class ProfilePage
   {
     if (string.IsNullOrWhiteSpace(idOrUsername)) return;
     var revision = ++profilePageRevision;
+    var visit = serviceProvider?.GetService<IProductSurfaceAnalytics>()?.PrepareEntityVisit(EntityPage.User);
     await viewModel.LoadPublicScopeAsync(idOrUsername, hasLoaded ? viewModel.ProfileScope : initialScope).ConfigureAwait(true);
     if (revision != profilePageRevision || viewModel.State != LoadState.Loaded) return;
+    if (visit is not null && sessionChangedSubscription.IsAttached && viewModel.ProfileScope.IsOverview
+        && viewModel.User?.Id is { } id && viewedProfile != id)
+    {
+      viewedProfile = id;
+      visit(id);
+    }
     await viewModel.LoadAdminLandingPagesAsync(viewModel.User?.Id ?? string.Empty, IsAdministrator).ConfigureAwait(true);
   }
 

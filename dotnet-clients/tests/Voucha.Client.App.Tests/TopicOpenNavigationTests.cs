@@ -44,7 +44,7 @@ public sealed partial class PublicTopicImageRenderingTests
     using var posts = new PostsListViewModel(new ApiPostsService(api));
     using var provider = new ServiceCollection()
         .AddSingleton<PostsPage>(new AppearingPostsPage(posts, session, Recovery(locale)))
-        .AddSingleton(DispatchProxy.Create<IProductSurfaceAnalytics, PublicEntityProvenanceRenderingTests.UnusedService>())
+        .AddSingleton<IProductSurfaceAnalytics>(new SessionProductSurfaceAnalytics(api, session))
         .BuildServiceProvider();
     var page = new TopicsPage(model, session, null!, service, null!, api,
         Recovery(locale), provider, UiLocalization.English, locale, config);
