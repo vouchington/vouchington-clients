@@ -36,6 +36,13 @@ public sealed partial class PostDetailFocusedPermalinkTests
     var editor = new ReviewRatingEditor(model);
     Button[] Buttons() => editor.GetVisualTreeDescendants().OfType<Button>().ToArray();
     Buttons()[4].SendClicked();
+    var enabled = new TaskCompletionSource<Microsoft.Maui.IView[]>(TaskCreationOptions.RunContinuationsAsynchronously);
+    editor.PropertyChanged += (_, change) =>
+    {
+      // Capture the exact transition, before the save continuation can do any more rendering.
+      if (change.PropertyName == nameof(editor.IsEnabled) && editor.IsEnabled)
+        enabled.TrySetResult(editor.Children.ToArray());
+    };
     Buttons()[10].SendClicked();
     try
     {
@@ -44,9 +51,10 @@ public sealed partial class PostDetailFocusedPermalinkTests
       Assert.False(editor.IsEnabled);
     }
     finally { handler.Response.SetResult(new(HttpStatusCode.NoContent)); }
-    await PageTestWait.WaitUntilAsync(() => editor.IsEnabled);
-    Assert.Empty(editor.Children.OfType<ActivityIndicator>());
-    Assert.False(Buttons()[10].IsEnabled);
+    await PageTestWait.WaitUntilAsync(() => enabled.Task.IsCompleted);
+    var children = await enabled.Task;
+    Assert.Empty(children.OfType<ActivityIndicator>());
+    Assert.False(Assert.Single(children.OfType<Button>()).IsEnabled);
   }
 
   [Fact]
@@ -195,14 +203,17 @@ public sealed partial class PostDetailFocusedPermalinkTests
     var session = new SessionStore(new(new User(post.CreatedById!, "author")));
     var page = new PostDetailPage();
     var host = page.FindByName<ContentView>("RatingHost");
-    host.Content = new ReviewRatingEditor(new ReviewRatingEdits(post, session, new VouchaApiClient(http)));
+    var editor = new ReviewRatingEditor(new ReviewRatingEdits(post, session, new VouchaApiClient(http)));
+    host.Content = editor;
     Button[] Buttons() => host.GetVisualTreeDescendants().OfType<Button>().ToArray();
     Buttons()[4].SendClicked();
     Buttons()[10].SendClicked();
-    await PageTestWait.WaitUntilAsync(() => Buttons()[10].Text == "Refresh");
+    await PageTestWait.WaitUntilAsync(() => editor.IsEnabled);
+    Assert.Equal("Refresh", Buttons()[10].Text);
     Assert.Equal("★", Buttons()[4].Text);
     Buttons()[10].SendClicked();
-    await PageTestWait.WaitUntilAsync(() => Buttons()[10].Text == "Save");
+    await PageTestWait.WaitUntilAsync(() => editor.IsEnabled);
+    Assert.Equal("Save", Buttons()[10].Text);
     Assert.Equal([HttpMethod.Put, HttpMethod.Get, HttpMethod.Get], handler.Requests.Select(r => r.Method));
     Assert.Contains(host.GetVisualTreeDescendants().OfType<Label>(), label => label.Text == "Rating: 3");
     Assert.False(Buttons()[10].IsEnabled);
@@ -222,14 +233,15 @@ public sealed partial class PostDetailFocusedPermalinkTests
     var model = new ReviewRatingEdits(post, session, new VouchaApiClient(http));
     var page = new PostDetailPage();
     var host = page.FindByName<ContentView>("RatingHost");
-    host.Content = new ReviewRatingEditor(model);
+    var editor = new ReviewRatingEditor(model);
+    host.Content = editor;
     Button[] Buttons() => host.GetVisualTreeDescendants().OfType<Button>().ToArray();
     Assert.False(Buttons()[10].IsEnabled);
     Buttons()[4].SendClicked();
     Buttons()[5].SendClicked();
     Assert.True(Buttons()[10].IsEnabled);
     Buttons()[10].SendClicked();
-    await PageTestWait.WaitUntilAsync(() => model.Message is not null);
+    await PageTestWait.WaitUntilAsync(() => editor.IsEnabled);
     Assert.Equal(UiMessageKey.NativeDotnetCsharpSaved, model.Message);
     Assert.False(Buttons()[10].IsEnabled);
     Assert.Single(handler.Requests);

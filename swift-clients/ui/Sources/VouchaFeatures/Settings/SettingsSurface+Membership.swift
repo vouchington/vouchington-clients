@@ -24,6 +24,10 @@ extension SettingsSurface {
                     AppleSubscriptionManagement()
                 }
 
+                if let membershipRestore, viewModel.canRestoreMembership {
+                    MembershipRestoreButton(model: viewModel, action: membershipRestore)
+                }
+
                 LazyVGrid(
                     columns: [GridItem(.adaptive(minimum: 220), spacing: Spacing.md, alignment: .top)],
                     alignment: .leading,

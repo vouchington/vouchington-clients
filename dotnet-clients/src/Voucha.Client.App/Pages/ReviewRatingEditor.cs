@@ -118,8 +118,8 @@ internal sealed class ReviewRatingEditor : VerticalStackLayout
     finally
     {
       submitting = false;
-      IsEnabled = true;
-      Render();
+      try { Render(); }
+      finally { IsEnabled = true; }
     }
   }
 }
