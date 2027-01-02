@@ -4,7 +4,7 @@ using Voucha.Client.Core.NativeBilling;
 
 namespace Voucha.Client.Core.Api;
 
-public sealed class ApiMembershipPurchaseTransport(VouchaApiClient client, long sessionEpoch)
+public sealed partial class ApiMembershipPurchaseTransport(VouchaApiClient client, long sessionEpoch)
     : IMembershipPurchaseTransport
 {
   private readonly VouchaApiClient client = client ?? throw new ArgumentNullException(nameof(client));
