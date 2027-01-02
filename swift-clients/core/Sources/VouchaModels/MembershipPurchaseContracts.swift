@@ -38,9 +38,17 @@ public struct MembershipStorePurchase: Sendable {
     public let transactionIdentity: String
     public let evidence: DecodedJSONValue
 
-    public init(transactionIdentity: String, evidence: DecodedJSONValue) {
+    /// Finish the store transaction only after the server has accepted the evidence.
+    let finishAfterAcceptance: @Sendable () async -> Void
+
+    public init(
+        transactionIdentity: String,
+        evidence: DecodedJSONValue,
+        finishAfterAcceptance: @escaping @Sendable () async -> Void
+    ) {
         self.transactionIdentity = transactionIdentity
         self.evidence = evidence
+        self.finishAfterAcceptance = finishAfterAcceptance
     }
 }
 
