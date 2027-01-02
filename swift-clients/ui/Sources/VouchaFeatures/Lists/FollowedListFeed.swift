@@ -14,6 +14,8 @@ struct FollowedFeedRow: Identifiable {
         entry.id
     }
 
+    let articleElection: RssFeedItemElection?
+    let articleVote: ElectionVoteChoice?
     let articleHtml: String?
     let entry: FollowedListEntry
     let content: Content
@@ -24,6 +26,8 @@ struct FollowedFeedRow: Identifiable {
         let key = entry.entityId
         guard !key.isEmpty, key.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }),
               page.bookmarks[key]?["hide"] != true else { return nil }
+        articleElection = page.rssFeedItemElections[key]
+        articleVote = page.electionVotes[key]?.choice
         articleHtml = page.rssFeedItemContentHtml[key]
         self.entry = entry
         read = page.bookmarks[key]?["read"] ?? entry.isRead

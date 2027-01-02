@@ -113,6 +113,8 @@ struct FollowedListFeedRows: View {
             RssFeedItemCard(
                 item: item,
                 variant: inline ? .expanded : .compact,
+                election: row.articleElection,
+                myVote: row.articleVote ?? row.articleElection?.myVote ?? item.election?.myVote,
                 canCreateVote: false,
                 showsDescription: !inline,
                 apiBaseURL: client.baseURL

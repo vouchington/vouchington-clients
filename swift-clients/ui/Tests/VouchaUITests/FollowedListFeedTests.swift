@@ -58,6 +58,20 @@ final class FollowedListFeedTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertThrowsError(try view.inspect().find(button: "Mark unread"))
     }
 
+    func testArticleCardShowsVoteTotalsAndViewerSelection() async throws {
+        let feed = try makeFeed()
+        let data = ApiFixtureLoader.data("native.followed-list-feed.default")
+        var page = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        page["rss_feed_item_elections"] = ["item-1": ["votes_score_net": 2, "votes_count_up": 3, "votes_count_down": 1]]
+        page["election_votes"] = ["item-1": ["__entity_type": "election_vote", "choice": "like"]]
+        CannedFeedURLProtocol.handlers[path] = try (JSONSerialization.data(withJSONObject: page), 200)
+        await feed.reload()
+        let view = FollowedListFeedRows(feed: feed, showList: { _ in }, navigate: { _ in })
+        let card = try view.inspect().find(RssFeedItemCard.self).actualView()
+        XCTAssertEqual(card.election?.votesCountUp, 3)
+        XCTAssertEqual(card.myVote, .like)
+    }
+
     func testPostUsesMetricsElectionAndViewerVoteFromItsOwnSidecars() async throws {
         let feed = try makeFeed()
         let data = ApiFixtureLoader.data("native.followed-list-feed.default")
