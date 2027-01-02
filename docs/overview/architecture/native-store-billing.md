@@ -55,8 +55,9 @@ UUID for the idempotency key, the intent id, and `app_account_token`. The client
 idempotency key. It copies `app_account_token` from the launch payload after the response.
 
 The secure outbox holds unsent evidence in the Keychain, the Android encrypted store, or MAUI
-`SecureStorage`. After `202` or a replay `200`, the client removes the request and remembers its
-accepted key. A new signature for the same Apple transaction and intent gets its own key even
+`SecureStorage`. After `202` or a replay `200`, the client removes the request.
+Swift remembers the accepted Apple key. Windows removes the request without saving its key.
+A new signature for the same Apple transaction and intent gets its own key even
 when the earlier submission is still pending. An interrupted submission keeps its original key.
 
 There is one exception for a refused Apple submission with a purchase intent. If the server returns
@@ -107,12 +108,17 @@ Purchase results:
 
 `Transaction.finish()` runs after the verification post returns `202` or replay `200`, including when
 the later status is `rejected` or `conflict`. The server has the evidence then. A failed post leaves
-the transaction unfinished. `Transaction.updates` starts at launch. Launch and explicit Restore also
-walk `Transaction.unfinished` and `Transaction.currentEntitlements` and submit any transaction not yet
-accepted. `AppStore.sync()` runs only from the Restore control, because Apple documents that it
-prompts for App Store credentials. Reinstall and a new device already expose current entitlements
-without `sync()`.
+the transaction unfinished.
 
+In the test rollout, only an explicit tap on Restore purchases starts iOS recovery. Before showing
+the button and again before calling StoreKit, the app requires a nonempty iOS catalog whose Apple
+entries all use the test environment. Restore calls `AppStore.sync()`, which may prompt for App
+Store credentials, then walks `Transaction.unfinished` and `Transaction.currentEntitlements`.
+It ignores production transactions even if a product ID matches. Only a fresh `memberships/me`
+response changes the displayed plan.
+
+The future launch recovery design starts `Transaction.updates` and walks unfinished transactions
+and current entitlements without calling `AppStore.sync()`. It remains disabled during test rollout.
 Renewal, revocation, and an Ask to Buy approval arrive through `Transaction.updates`. Each new
 transaction is a new evidence submission. `revocationDate` is a reason to submit and refresh. It does
 not by itself remove the plan. The screen changes when `memberships/me` changes.
@@ -182,8 +188,9 @@ product-level constants and rejects unknown values. Without a mode, a purchase t
 
 Restore and RTDN recovery use the same query. The client does not subscribe to Pub/Sub. Vouchington
 receives Real-time developer notifications, fetches authoritative subscription state, and projects
-`memberships/me`. The client calls `queryPurchasesAsync` at launch, from Restore, and from
-`PurchasesUpdatedListener`, submits tokens that are not yet accepted, and refreshes `memberships/me`.
+`memberships/me`. The test rollout limits `queryPurchasesAsync` to explicit Restore requests for test
+products. Automatic queries at launch or from `PurchasesUpdatedListener` belong to a later rollout.
+After submission the client refreshes `memberships/me` before showing an entitlement change.
 `ITEM_ALREADY_OWNED` uses that same query. `USER_CANCELED` submits nothing. `SERVICE_UNAVAILABLE`,
 `NETWORK_ERROR`, and `BILLING_UNAVAILABLE` keep the intent and retry. `enableAutoServiceReconnection`
 covers a dropped Play connection.
