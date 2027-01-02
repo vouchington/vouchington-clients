@@ -133,8 +133,8 @@ public static class PostRows
             ? type
             : UiText.Localized(
                 UiMessageKey.NativeDotnetPostsPostTypeByAuthor,
-                ("type", localizer.Resolve(type)),
-                ("author", localizer.Resolve(author))),
+                ("type", type),
+                ("author", author)),
         post.Markdown,
         BodyHtml: post.Html,
         post.PostType ?? "post",

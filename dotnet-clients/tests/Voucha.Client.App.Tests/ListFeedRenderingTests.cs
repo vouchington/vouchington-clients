@@ -18,6 +18,35 @@ public sealed partial class PublicEntityProvenanceRenderingTests
       """;
 
   [Fact]
+  public async Task LoadedPostBylineTracksLanguageWithoutReloadingTheFeed()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    InstallPageStyles();
+    using var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    using var copy = UiCopy.PushLocalization(new UiLocalization(locale));
+    using var version = new UiLocaleVersion(locale);
+    Application.Current!.Resources["UiLocaleVersion"] = version;
+    foreach (var key in UiMessageKey.All) Application.Current.Resources[key.Value] = UiLocalization.English.Localize(key);
+    const string feed = """
+        {"results":[{"id":"entry"}],"list_items":{
+          "entry":{"id":"entry","item_type":"post","entity_id":"p","list_id":"list-1","list_name":"Reading","path":"/review/p"}},
+        "posts":{"p":{"id":"p","title":"Travel","post_type":"review","created_by":{"id":"a","username":"Alex"}}},
+        "rss_feed_items":{},"page_info":{"has_next_page":false}}
+        """;
+    using var model = new ListsViewModel(Client(LibraryPage, feed));
+    var session = new MutableStaffSessionStore();
+    var page = new ListsPage(model, session);
+    await page.LoadFollowsAsync(session.Current);
+    var controls = page.FindByName<VerticalStackLayout>("FollowedFeedControls");
+    ((IButtonController)Assert.Single(controls.Children.OfType<Button>())).SendClicked();
+    string Byline() => Assert.Single(VisualTreeElements.Descendants<Label>(controls),
+        label => label.Text?.Contains("Alex", StringComparison.Ordinal) == true).Text;
+    Assert.Equal("Review by Alex", Byline());
+    locale.ApplySavedLocale("fr");
+    Assert.Equal("Avis par Alex", Byline());
+  }
+
+  [Fact]
   public async Task ArticleCardShowsVotesAndMyChoiceWithoutABookmarkSidecar()
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
