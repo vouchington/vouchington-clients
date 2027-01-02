@@ -112,6 +112,26 @@ public sealed class PostComposeFollowUpTests
   }
 
   [Fact]
+  public void DraftAccountChangeIsRaisedOnlyWhenTheOwnerChanges()
+  {
+    var account = new Account();
+    using var model = new PostComposeViewModel(
+        new FollowUpPostsService(Anchor(true)), new AppConfig(new Uri("https://api.test")), sessionStore: account);
+    var changes = 0;
+    model.DraftAccountChanged += (_, _) => changes++;
+    model.AttachFollowUpSession();
+    account.SwitchTo("user-1");
+    Assert.Equal(0, changes);
+    account.SwitchTo("user-2");
+    Assert.Equal(1, changes);
+    model.DetachFollowUpSession();
+    account.SwitchTo("user-3");
+    Assert.Equal(1, changes);
+    model.AttachFollowUpSession();
+    Assert.Equal(2, changes);
+  }
+
+  [Fact]
   public async Task ReturningAfterAnAccountSwitchInvalidatesTheDraftAndALatePublish()
   {
     var account = new Account();
