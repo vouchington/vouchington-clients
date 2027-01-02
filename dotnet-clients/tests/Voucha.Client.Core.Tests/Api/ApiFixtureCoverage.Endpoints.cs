@@ -340,6 +340,7 @@ internal static partial class ApiFixtureCoverage
         ["native.fediverse.instances.page-2"] = VouchaApiEndpoints.FediverseInstances(after: "next", limit: 25),
         ["native.fediverse.instances.empty"] = VouchaApiEndpoints.FediverseInstances(query: "no-match-fixture-query"),
         ["native.fediverse.instance.slug"] = VouchaApiEndpoints.FediverseInstance("social-example"),
+        ["native.fediverse.instance.integration-status"] = VouchaApiEndpoints.FediverseIntegrationStatus("00000000-0000-7000-8000-00000000f001"),
         ["native.fediverse.instance.uuid"] = VouchaApiEndpoints.FediverseInstance("00000000-0000-7000-8000-00000000f003"),
         ["native.auth.bluesky.unlink.default"] = VouchaApiEndpoints.DisconnectBlueskyAccount(),
         ["swift.my.profile.default"] = VouchaApiEndpoints.MyProfile(),

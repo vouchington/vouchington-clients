@@ -18,8 +18,8 @@ public sealed class NewsFeedsViewModelVideoFeedTests
   ];
 
   [Theory]
-  [InlineData(NewsFeedScope.YourVideos, "/api/v1/feeds/rss_feed_items/any?limit=20&media_type=video")]
-  [InlineData(NewsFeedScope.AllVideos, "/api/v1/rss-feed-items?limit=20&media_type=video")]
+  [InlineData(NewsFeedScope.YourVideos, "/api/v1/feeds/rss_feed_items/any?limit=25&media_type=video")]
+  [InlineData(NewsFeedScope.AllVideos, "/api/v1/rss-feed-items?limit=25&media_type=video")]
   public async Task VideoFeedsFollowTheCursorAndKeepEveryItem(NewsFeedScope scope, string firstPath)
   {
     var handler = new RecordingHandler(

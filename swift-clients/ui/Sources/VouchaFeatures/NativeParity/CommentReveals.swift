@@ -20,6 +20,13 @@ final class CommentReveals {
 }
 
 extension CommentThreadPostSection {
+    var showsBodyContent: Bool {
+        switch post.contentPresentation(viewerId: currentUserId, isStaffViewer: isStaffViewer) {
+        case .content, .underReviewForStaff: true
+        case .removedForAuthor, .unavailable: false
+        }
+    }
+
     @ViewBuilder
     var postMarkdown: some View {
         if let markdown = post.markdown, !markdown.isEmpty {

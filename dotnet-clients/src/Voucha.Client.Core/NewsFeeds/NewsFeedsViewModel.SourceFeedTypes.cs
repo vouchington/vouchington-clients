@@ -54,7 +54,7 @@ public sealed partial class NewsFeedsViewModel
       scope.IsSourcesScope()
           ? newsFeedService.GetNewsFeedPageAsync(
               scope, sourceFeedType, after, limit: 25, cancellationToken: cancellationToken)
-          : newsFeedService.GetNewsFeedPageAsync(scope, after, limit: 20,
+          : newsFeedService.GetNewsFeedPageAsync(scope, after, limit: readerSettings.PageSize(InlineReading && CanReadInline),
               hasHackerNewsReferences: hasHackerNewsReferences, read: IsUnreadOnly && CanFilterUnread ? false : null,
               cancellationToken: cancellationToken);
 }

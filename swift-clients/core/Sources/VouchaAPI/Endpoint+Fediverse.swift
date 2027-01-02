@@ -22,6 +22,10 @@ public extension Endpoint {
         )
     }
 
+    static func fediverseIntegrationStatus(topicId: String) -> Endpoint {
+        Endpoint(.GET, path: "/api/v1/admin/fediverse/instances/\(pathSegment(topicId))/integration-status")
+    }
+
     static func fediverseInstance(idOrSlug: String) -> Endpoint {
         Endpoint(.GET, path: "/api/v1/fediverse/instances/\(pathSegment(idOrSlug))")
     }

@@ -17,6 +17,7 @@ struct NativeCommentThreadSurface: View {
     let turnstileSiteKey: String?
     let showSignIn: () -> Void
     let isStaffViewer: Bool
+    let isAdministrator: Bool
     let onNavigate: (String) -> Void
     @State
     var viewModel: NativeCommentThreadViewModel
@@ -48,6 +49,7 @@ struct NativeCommentThreadSurface: View {
         turnstileSiteKey: String? = nil,
         composer: NativeCommentThreadComposerState? = nil,
         isStaffViewer: Bool = false,
+        isAdministrator: Bool = false,
         onNavigate: @escaping (String) -> Void = { _ in },
         showSignIn: @escaping () -> Void
     ) {
@@ -61,6 +63,7 @@ struct NativeCommentThreadSurface: View {
         self.turnstileSiteKey = turnstileSiteKey
         self.showSignIn = showSignIn
         self.isStaffViewer = isStaffViewer
+        self.isAdministrator = isAdministrator
         self.onNavigate = onNavigate
         _composer = State(initialValue: composer)
         _viewModel = State(

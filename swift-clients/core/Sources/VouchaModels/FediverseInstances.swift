@@ -1,5 +1,14 @@
 import Foundation
 
+public struct FediverseIntegrationDecision: Codable, Sendable {
+    public enum Status: String, Codable, Sendable {
+        case allowed, blocked
+    }
+
+    public let topicId: String
+    public let integrationStatus: Status
+}
+
 public struct FediverseInstanceAttributes: Codable, Sendable {
     @RequiredNullable public var software: String?
     @RequiredNullable public var nodeinfoSoftwareVersion: String?

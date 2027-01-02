@@ -192,6 +192,7 @@ public partial class PostDetailPage : ContentPage
     ClearExperienceReferrals();
     DetachBluesky();
     ClearAuthorProof();
+    ClearStaffProof();
     DetachSessionChanged();
     base.OnDisappearing();
   }

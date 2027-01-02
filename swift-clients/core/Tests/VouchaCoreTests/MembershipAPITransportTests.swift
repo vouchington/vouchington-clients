@@ -65,6 +65,32 @@ final class MembershipAPITransportTests: XCTestCase {
         try Reply(status: status, body: nativeMembershipFixture("native.memberships.\(name).default"))
     }
 
+    func testAppleObservationsSendOnlyTheOriginalPurchasersIntent() async throws {
+        let accepted = try fixture("verification.pending", 202)
+        let api = try client([identity(), accepted, accepted])
+        let purchaseSession = try await session(api)
+        let token = UUID()
+        _ = try await purchaseSession.submitAppleObservation(
+            transactionID: 51, signedTransaction: "fixture.direct.signature",
+            ownership: .purchased(appAccountToken: token)
+        )
+        _ = try await purchaseSession.submitAppleObservation(
+            transactionID: 52, signedTransaction: "fixture.shared.signature", ownership: .familyShared
+        )
+        let requests = wire.captured.filter { $0.httpMethod == "POST" }
+        XCTAssertEqual(requests.map { $0.url?.path }, Array(repeating: "/api/v1/membership-verifications", count: 2))
+        let bodies = try requests.map { request in
+            try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(request.httpBody)) as? [String: Any])
+        }
+        XCTAssertEqual(bodies.first?["purchase_intent_id"] as? String, token.uuidString.lowercased())
+        XCTAssertNil(bodies.last?["purchase_intent_id"])
+        XCTAssertEqual(
+            bodies.last?["evidence"] as? [String: String],
+            ["signed_transaction_info": "fixture.shared.signature"]
+        )
+        XCTAssertTrue(store.launches.isEmpty)
+    }
+
     func testSubmissionPreservesPublishedEvidenceKeysForEachStore() async throws {
         let path = "api-fixtures/v1/manifest.json"
         let root = try ContractRoot.url(requiredPaths: [path])

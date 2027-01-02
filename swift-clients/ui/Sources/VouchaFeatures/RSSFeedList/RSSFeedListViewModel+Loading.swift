@@ -14,9 +14,19 @@ extension RSSFeedListViewModel {
     }
 
     /// Follows `has_next_page: true` through pages that add no rows, up to
-    /// `CursorPaginationLimits.maxConsecutiveEmptyPages`, so an empty or fully filtered page does not
+    /// the configured reader limit, so an empty or fully filtered page does not
     /// strand the feed on its empty state.
     private func loadFeedPages(startingWith first: CursorPageRequest) async {
+        if first.cursor == nil, viewer != nil {
+            let epoch = client.sessionEpoch
+            let settings = await client.readerPageSettings()
+            guard pagination.isCurrent(first), !Task.isCancelled, epoch == client.sessionEpoch else {
+                pagination.cancel(first)
+                return
+            }
+            readerPages = settings
+            pagination.applyReaderSettings(settings)
+        }
         var request = first
         while await loadFeedPage(request), let next = pagination.continueThroughEmptyPage() {
             request = next

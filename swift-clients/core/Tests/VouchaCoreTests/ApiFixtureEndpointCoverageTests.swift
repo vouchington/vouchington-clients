@@ -367,6 +367,7 @@ final class ApiFixtureEndpointCoverageTests: XCTestCase {
             "swift.rss-feed-items.feed.default": Endpoint.rssFeedItems(mediaType: "video"),
             "swift.integration.rss-feed-items.video": Endpoint.rssFeedItems(mediaType: "video"),
             "swift.integration.rss-feed-items.audio": Endpoint.rssFeedItems(mediaType: "audio"),
+            "native.comments.post-detail.capped-metrics": Endpoint.post(idOrSlug: "comment-root"),
             "native.comments.post-detail.default": Endpoint.post(idOrSlug: "comment-root"),
             "native.posts.author-review.ratings": Endpoint.post(idOrSlug: "two-topic-review"),
             "native.posts.author-community-review.pending-approval": Endpoint.post(idOrSlug: "waiting-community-post"),

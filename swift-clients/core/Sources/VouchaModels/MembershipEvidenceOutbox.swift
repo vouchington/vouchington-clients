@@ -8,6 +8,11 @@ public struct MembershipEvidenceOutbox: Sendable {
         let submission: NativeMembershipVerificationSubmission
     }
 
+    private struct AppleReplay: Codable {
+        let digest: Data
+        let key: String
+    }
+
     private static let lock = NSLock()
     private let storage: any MembershipEvidenceStorage
 
@@ -20,19 +25,24 @@ public struct MembershipEvidenceOutbox: Sendable {
     }
 
     func save(
-        _ submission: NativeMembershipVerificationSubmission,
+        _ candidate: NativeMembershipVerificationSubmission,
         transaction: String,
         scope: String
     ) throws -> NativeMembershipVerificationSubmission {
         try Self.lock.withLock {
+            let submission = try replayIfAccepted(candidate, transaction: transaction, scope: scope)
             var queue = try records(scope)
-            if let match = queue.first(where: {
-                $0.submission.provider == submission.provider && $0.transaction == transaction
-            }) {
-                guard try canonical(match.submission.evidence) == canonical(submission.evidence)
-                else { throw MembershipPurchaseError.conflictingEvidence }
-                // A duplicate store observation reuses the entire original request.
-                return match.submission
+            for record in queue where record.transaction == transaction &&
+                record.submission.provider == submission.provider {
+                let prior = record.submission
+                if try canonical(prior.evidence) == canonical(submission.evidence) {
+                    return prior
+                }
+                // A renewal-state change can re-sign the same StoreKit transaction before delivery.
+                guard submission.provider == "apple_app_store",
+                      prior.purchaseIntentId == submission.purchaseIntentId else {
+                    throw MembershipPurchaseError.conflictingEvidence
+                }
             }
             guard !transaction.isEmpty, !submission.idempotencyKey.isEmpty,
                   !queue.contains(where: { $0.submission.idempotencyKey == submission.idempotencyKey })
@@ -43,7 +53,9 @@ public struct MembershipEvidenceOutbox: Sendable {
         }
     }
 
-    func remove(_ submission: NativeMembershipVerificationSubmission, scope: String) throws {
+    func remove(
+        _ submission: NativeMembershipVerificationSubmission, scope: String, accepted: Bool = true
+    ) throws {
         try Self.lock.withLock {
             var queue = try records(scope)
             guard let index = queue.firstIndex(where: { $0.submission.idempotencyKey == submission.idempotencyKey })
@@ -52,9 +64,39 @@ public struct MembershipEvidenceOutbox: Sendable {
             guard current.provider == submission.provider, current.purchaseIntentId == submission.purchaseIntentId,
                   try canonical(current.evidence) == canonical(submission.evidence)
             else { throw MembershipPurchaseError.conflictingEvidence }
+            if accepted, current.provider == "apple_app_store" {
+                let digest = try fingerprint(current, transaction: queue[index].transaction)
+                var accepted = try replays(scope)
+                accepted.removeAll { $0.digest == digest }
+                accepted.append(AppleReplay(digest: digest, key: current.idempotencyKey))
+                // Keep the secure item small. Never evict an unacknowledged payment.
+                try storage.writeEvidence(JSONEncoder().encode(accepted.suffix(24)), scope: "apple-replay:" + scope)
+            }
             queue.remove(at: index)
             try storage.writeEvidence(queue.isEmpty ? nil : JSONEncoder().encode(queue), scope: scope)
         }
+    }
+
+    private func replays(_ scope: String) throws -> [AppleReplay] {
+        guard let data = try storage.readEvidence(scope: "apple-replay:" + scope) else { return [] }
+        return try JSONDecoder().decode([AppleReplay].self, from: data)
+    }
+
+    private func fingerprint(_ body: NativeMembershipVerificationSubmission, transaction: String) throws -> Data {
+        let identity = try [transaction, body.purchaseIntentId, canonical(body.evidence).base64EncodedString()]
+        return try membershipEvidenceDigest(JSONEncoder().encode(identity))
+    }
+
+    private func replayIfAccepted(
+        _ body: NativeMembershipVerificationSubmission, transaction: String, scope: String
+    ) throws -> NativeMembershipVerificationSubmission {
+        guard body.provider == "apple_app_store" else { return body }
+        let digest = try fingerprint(body, transaction: transaction)
+        guard let match = try replays(scope).first(where: { $0.digest == digest }) else { return body }
+        return NativeMembershipVerificationSubmission(
+            evidence: body.evidence, idempotencyKey: match.key,
+            provider: body.provider, purchaseIntentId: body.purchaseIntentId
+        )
     }
 
     private func canonical(_ evidence: DecodedJSONValue) throws -> Data {

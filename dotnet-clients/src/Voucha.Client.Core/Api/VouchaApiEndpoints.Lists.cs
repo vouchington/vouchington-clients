@@ -5,8 +5,8 @@ public static partial class VouchaApiEndpoints
   public static ApiRequest Lists(string? after = null, int limit = 25) =>
       Get("/api/v1/lists", Query(("limit", limit), ("after", after)));
 
-  public static ApiRequest FollowedListFeed(string? after = null) =>
-      Get("/api/v1/lists/feed", Query(("after", after)));
+  public static ApiRequest FollowedListFeed(string? after = null, int? limit = null) =>
+      Get("/api/v1/lists/feed", Query(("limit", limit), ("after", after)));
 
   public static ApiRequest FollowedLists(string? after = null) =>
       Get("/api/v1/lists/following", Query(("limit", 25), ("after", after)));

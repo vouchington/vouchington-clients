@@ -55,8 +55,35 @@ public sealed partial class ApiMembershipPurchaseTransportTests
     var store = new StoreKeys();
     var error = await Assert.ThrowsAsync<VouchaApiDecodeException>(() => Transport(http).CreateMicrosoftEvidenceAsync(
         Launch, store, new TicketClock(), TestContext.Current.CancellationToken));
+    Assert.Single(handler.Requests);
     Assert.Empty(store.Calls);
     Assert.DoesNotContain("fixture-", error.ToString(), StringComparison.Ordinal);
+  }
+
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  public async Task ExpiredTicketRefreshStartsBothExchangesOver(bool duringFirst)
+  {
+    var original = MembershipFixture.Json(Tickets);
+    var fresh = original.Replace("fixture-", "fresh-", StringComparison.Ordinal)
+        .Replace("2027-01-01", "2027-01-02", StringComparison.Ordinal);
+    using var handler = new RecordingHandler(
+    [
+      new RecordedResponse(original, HttpStatusCode.OK),
+      new RecordedResponse(fresh, HttpStatusCode.OK),
+    ]);
+    using var http = Http(handler);
+    var clock = new TicketClock { Expired = !duringFirst };
+    var store = new StoreKeys { OnCollections = () => clock.Expired = true };
+    var evidence = await Transport(http).CreateMicrosoftEvidenceAsync(
+        Launch, store, clock, TestContext.Current.CancellationToken);
+
+    Assert.Equal(2, handler.Requests.Count);
+    Assert.Equal(duringFirst ? 3 : 2, store.Calls.Count);
+    Assert.Equal("fresh-collections-ticket", store.Calls[^2].Item1);
+    Assert.Equal("fresh-purchase-ticket", store.Calls[^1].Item1);
+    Assert.Equal("fresh-collections-store-id-key", evidence.GetProperty("collections_store_id_key").GetString());
   }
 
   [Fact]
@@ -67,6 +94,7 @@ public sealed partial class ApiMembershipPurchaseTransportTests
     var store = new StoreKeys();
     var error = await Assert.ThrowsAsync<VouchaApiException>(() => Transport(http).CreateMicrosoftEvidenceAsync(
         Launch, store, new TicketClock(), TestContext.Current.CancellationToken));
+    Assert.Single(handler.Requests);
     Assert.Empty(store.Calls);
     Assert.DoesNotContain("fixture-", error.ToString(), StringComparison.Ordinal);
   }
@@ -80,8 +108,10 @@ public sealed partial class ApiMembershipPurchaseTransportTests
     using var http = Http(handler);
     var clock = new TicketClock { Expired = !duringFirst };
     var store = new StoreKeys { OnCollections = () => clock.Expired = true };
-    await Assert.ThrowsAsync<VouchaApiDecodeException>(() => Transport(http).CreateMicrosoftEvidenceAsync(
+    var error = await Assert.ThrowsAsync<MicrosoftServiceTicketsExpiredException>(() => Transport(http).CreateMicrosoftEvidenceAsync(
         Launch, store, clock, TestContext.Current.CancellationToken));
+    Assert.Equal(2, handler.Requests.Count);
+    Assert.DoesNotContain("fixture-", error.ToString(), StringComparison.Ordinal);
     Assert.Equal(duringFirst ? 1 : 0, store.Calls.Count);
   }
 
@@ -135,7 +165,7 @@ public sealed partial class ApiMembershipPurchaseTransportTests
     {
       Calls.Add((ticket, publisherUserId));
       OnCollections?.Invoke();
-      return Task.FromResult("fixture-collections-store-id-key");
+      return Task.FromResult(ticket == "fresh-collections-ticket" ? "fresh-collections-store-id-key" : "fixture-collections-store-id-key");
     }
 
     public Task<string> GetCustomerPurchaseIdAsync(string ticket, string publisherUserId, CancellationToken cancellationToken)

@@ -4,6 +4,7 @@ import VouchaModels
 
 extension NativeRouteSurfaceViewModel {
     func loadFediverseInstanceDetailRows(client: APIClient) async throws -> [NativeRouteDestinationRow] {
+        let epoch = client.sessionEpoch
         let response: FediverseInstanceDetailResponse = try await client.send(
             .fediverseInstance(idOrSlug: routeMatch?.param("idOrSlug") ?? routeMatch?.path.routeLastSegment ?? "")
         )
@@ -25,12 +26,21 @@ extension NativeRouteSurfaceViewModel {
         case false: appText(.nativeSwiftRouteSurfaceClosed)
         case nil: appText(.nativeSwiftRouteSurfaceUnknown)
         }
-        return fediverseInstanceDetailRows(
+        var rows = fediverseInstanceDetailRows(
             response: response,
             software: software,
             registration: registration,
             trust: FediverseTrustTier(election: response.hostnameElection).label
         )
+        guard isSignedIn, isAdministrator, client.sessionEpoch == epoch, !Task.isCancelled,
+              let decision: FediverseIntegrationDecision = try? await client.send(
+                  .fediverseIntegrationStatus(topicId: response.topic.id), expectedSessionEpoch: epoch
+              ), decision.topicId == response.topic.id, epoch == client.sessionEpoch,
+              !Task.isCancelled else { return rows }
+        let label: UiMessageKey = decision.integrationStatus == .allowed
+            ? .sharedModerationFederationAllowed : .sharedModerationFederationBlocked
+        rows.append(row("shield", appText(label), .verbatim("")))
+        return rows
     }
 
     private func fediverseInstanceDetailRows(

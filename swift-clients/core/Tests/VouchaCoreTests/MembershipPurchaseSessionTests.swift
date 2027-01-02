@@ -1,8 +1,132 @@
 import Foundation
+import VouchaCore
 @testable import VouchaModels
 import XCTest
 
 final class MembershipPurchaseSessionTests: XCTestCase {
+    func testInvalidIntentDoesNotLeaveAnUnsendableRequestOrAcceptedReplay() async throws {
+        let harness = try Harness(intent: .created(purchase("native.memberships.purchase-intent.apple.default")))
+        let owner = AppleTransactionOwnership.purchased(appAccountToken: UUID())
+        harness.transport.submitError = VouchaError.apiMessage(
+            statusCode: 422, preconditionCode: "INVALID_INPUT", message: "fixture"
+        )
+        do {
+            _ = try await harness.session.submitAppleObservation(
+                transactionID: 12, signedTransaction: "fixture.foreign", ownership: owner
+            )
+            XCTFail("Refused evidence must not finish the transaction")
+        } catch VouchaError.apiMessage(422, "INVALID_INPUT", _) {}
+        XCTAssertTrue(try harness.session.recoverPendingEvidence().isEmpty)
+        harness.transport.submissions = try [.created(verification("native.memberships.verification.pending.default"))]
+        _ = try await harness.session.submitAppleObservation(
+            transactionID: 12, signedTransaction: "fixture.foreign", ownership: owner
+        )
+        XCTAssertEqual(harness.transport.verificationBodies.map(\.idempotencyKey), ["idem-1", "idem-2"])
+    }
+
+    func testChangedSignatureCanArriveWhileEarlierEvidenceIsStillPending() async throws {
+        let harness = try Harness(intent: .created(purchase("native.memberships.purchase-intent.apple.default")))
+        harness.transport.submitError = CancellationError()
+        do {
+            _ = try await harness.session.submitAppleObservation(
+                transactionID: 12, signedTransaction: "fixture.first", ownership: .familyShared
+            )
+            XCTFail("Expected interrupted delivery")
+        } catch is CancellationError {}
+        let accepted = try verification("native.memberships.verification.pending.default")
+        harness.transport.submissions = [.created(accepted), .replayed(accepted)]
+        for signature in ["fixture.revoked", "fixture.revoked"] {
+            _ = try await harness.session.submitAppleObservation(
+                transactionID: 12, signedTransaction: signature, ownership: .familyShared
+            )
+        }
+        XCTAssertEqual(harness.transport.verificationBodies.map(\.idempotencyKey), ["idem-1", "idem-2", "idem-2"])
+        XCTAssertEqual(
+            try harness.outbox.pending(scope: harness.transport.evidenceScope).map(\.idempotencyKey),
+            ["idem-1"]
+        )
+    }
+
+    func testFamilyObservationOmitsIntentAndStopsAtAcceptance() async throws {
+        let harness = try Harness(intent: .created(purchase("native.memberships.purchase-intent.apple.default")))
+        harness.transport.submissions = try [.created(verification("native.memberships.verification.pending.default"))]
+        let result = try await harness.session.submitAppleObservation(
+            transactionID: 42, signedTransaction: "fixture.family.signature", ownership: .familyShared
+        )
+        XCTAssertEqual(result.verification.status, "pending")
+        let body = try XCTUnwrap(harness.transport.verificationBodies.first)
+        let encoder = JSONEncoder()
+        encoder.keyEncodingStrategy = .convertToSnakeCase
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: encoder.encode(body)) as? [String: Any])
+        XCTAssertNil(json["purchase_intent_id"])
+        XCTAssertEqual(json["evidence"] as? [String: String], ["signed_transaction_info": "fixture.family.signature"])
+        XCTAssertTrue(harness.store.launches.isEmpty)
+        XCTAssertTrue(try harness.outbox.pending(scope: harness.transport.evidenceScope).isEmpty)
+    }
+
+    func testRepeatedRestoreReplaysAcceptedEvidenceButForwardsARevocationSeparately() async throws {
+        let harness = try Harness(intent: .created(purchase("native.memberships.purchase-intent.apple.default")))
+        let accepted = try verification("native.memberships.verification.pending.default")
+        harness.transport.submissions = [.created(accepted), .replayed(accepted), .created(accepted)]
+        for signature in ["fixture.active", "fixture.active", "fixture.revoked"] {
+            _ = try await harness.session.submitAppleObservation(
+                transactionID: 42, signedTransaction: signature, ownership: .familyShared
+            )
+            XCTAssertTrue(try harness.outbox.pending(scope: harness.transport.evidenceScope).isEmpty)
+        }
+        let bodies = harness.transport.verificationBodies
+        XCTAssertEqual(bodies.map(\.idempotencyKey), ["idem-1", "idem-1", "idem-3"])
+        let other = NativeMembershipVerificationSubmission(
+            evidence: bodies[0].evidence, idempotencyKey: "other", provider: "apple_app_store", purchaseIntentId: nil
+        )
+        let saved = try harness.outbox.save(other, transaction: "42", scope: "second-account")
+        XCTAssertEqual(saved.idempotencyKey, "other")
+    }
+
+    func testPurchasedObservationReusesOriginalIntentAndOutboxKeyAfterInterruption() async throws {
+        let harness = try Harness(intent: .created(purchase("native.memberships.purchase-intent.apple.default")))
+        let token = UUID()
+        harness.transport.submitError = CancellationError()
+        let session = harness.session
+        do {
+            _ = try await session.submitAppleObservation(
+                transactionID: 7, signedTransaction: "fixture.direct.signature",
+                ownership: .purchased(appAccountToken: token)
+            )
+            XCTFail("Expected interrupted delivery")
+        } catch is CancellationError {}
+        XCTAssertTrue(try harness.outbox.pending(scope: "another-account").isEmpty)
+        harness.transport.submissions = try [.replayed(verification("native.memberships.verification.pending.default"))]
+        let result = try await session.submitAppleObservation(
+            transactionID: 7, signedTransaction: "fixture.direct.signature",
+            ownership: .purchased(appAccountToken: token)
+        )
+        XCTAssertTrue(result.replayed)
+        XCTAssertEqual(harness.transport.verificationBodies.map(\.idempotencyKey), ["idem-1", "idem-1"])
+        XCTAssertEqual(harness.transport.verificationBodies.last?.purchaseIntentId, token.uuidString.lowercased())
+        XCTAssertTrue(harness.store.launches.isEmpty)
+    }
+
+    func testObservationRejectsMissingEvidenceAndExpiredSessionBeforeSaving() async throws {
+        let harness = try Harness(intent: .created(purchase("native.memberships.purchase-intent.apple.default")))
+        do {
+            _ = try await harness.session.submitAppleObservation(
+                transactionID: 42, signedTransaction: " ", ownership: .familyShared
+            )
+            XCTFail("Expected missing evidence")
+        } catch MembershipPurchaseError.unexpectedResponse {}
+        harness.transport.isCurrent = false
+        XCTAssertThrowsError(try harness.session.checkAppleSession())
+        do {
+            _ = try await harness.session.submitAppleObservation(
+                transactionID: 42, signedTransaction: "fixture.family.signature", ownership: .familyShared
+            )
+            XCTFail("Expected stale session")
+        } catch is CancellationError {}
+        XCTAssertTrue(harness.keys.issued.isEmpty)
+        XCTAssertTrue(harness.transport.verificationBodies.isEmpty)
+    }
+
     func testStoreUpdateInterruptsAnAlreadySleepingPoll() async throws {
         let signals = MembershipPurchaseSignals()
         let clock = MembershipSignallingClock(signals: signals)
@@ -43,10 +167,39 @@ final class MembershipPurchaseSessionTests: XCTestCase {
         XCTAssertFalse(outcome.managementDestination?.contains("http") ?? false)
     }
 
+    func testUnrelatedAppleAccountTokenCannotPresentAPayment() async throws {
+        let source = try purchase("native.memberships.purchase-intent.apple.default").purchaseIntent
+        let mismatch = NativeMembershipPurchaseIntent(
+            id: UUID().uuidString, launch: source.launch, productId: source.productId,
+            provider: source.provider, replayed: false
+        )
+        let harness = try Harness(intent: .created(NativeMembershipPurchaseIntentResponse(purchaseIntent: mismatch)))
+        do {
+            _ = try await harness.purchase(overview: harness.empty)
+            XCTFail("Expected the account token to match the admitted intent")
+        } catch MembershipPurchaseError.unexpectedResponse {}
+        XCTAssertTrue(harness.store.launches.isEmpty)
+        XCTAssertTrue(harness.transport.verificationBodies.isEmpty)
+    }
+
+    func testInterruptedSubmissionLeavesTheTransactionUnfinished() async throws {
+        let harness = try Harness(intent: .created(purchase("native.memberships.purchase-intent.apple.default")))
+        harness.transport.submitError = CancellationError()
+        do {
+            _ = try await harness.purchase(overview: harness.empty)
+            XCTFail("Expected interrupted submission")
+        } catch is CancellationError {}
+        XCTAssertTrue(harness.store.finished.isEmpty)
+        XCTAssertEqual(try harness.outbox.pending(scope: harness.transport.evidenceScope).count, 1)
+    }
+
     func testAdmittedApplePurchasePostsFixtureEvidenceAndRemovesTheOutbox() async throws {
         let harness = try Harness(intent: .created(purchase("native.memberships.purchase-intent.apple.default")))
         harness.transport.submissions = try [.created(verification("native.memberships.verification.pending.default"))]
         harness.transport.statuses = try [verification("native.memberships.verification-status.verified.default")]
+        harness.transport.onVerification = {
+            XCTAssertEqual(harness.store.finished, ["transaction-1"])
+        }
         let outcome = try await harness.purchase(overview: harness.empty)
         XCTAssertTrue(outcome.sheetRequested)
         XCTAssertEqual(outcome.verificationStatus, "verified")
@@ -91,6 +244,7 @@ final class MembershipPurchaseSessionTests: XCTestCase {
             .submissions = try [.replayed(verification("native.memberships.verification-status.verified.default"))]
         let replayed = try await replay.purchase(overview: replay.empty)
         XCTAssertTrue(replayed.replayed)
+        XCTAssertEqual(replay.store.finished, ["transaction-1"])
         XCTAssertEqual(replayed.verificationStatus, "verified")
         let replayStored = try replay.outbox.pending(scope: replay.transport.evidenceScope)
             .contains { $0.idempotencyKey == "idem-1" }
@@ -160,7 +314,7 @@ private final class Harness {
         MembershipEvidenceOutbox(storage: storage)
     }
 
-    let keys = MembershipQueueKeys(values: ["idem-1", "idem-2"])
+    let keys = MembershipQueueKeys(values: ["idem-1", "idem-2", "idem-3"])
     let clock = MembershipManualClock(now: Date(timeIntervalSince1970: 0))
     let signals = MembershipPurchaseSignals()
     let empty: NativeMembershipOverview
@@ -175,11 +329,8 @@ private final class Harness {
         ).products
     }
 
-    func purchase(
-        overview: NativeMembershipOverview,
-        surface: NativeMembershipStore = .appleIOS
-    ) async throws -> MembershipPurchaseOutcome {
-        let session = MembershipPurchaseSession(
+    var session: MembershipPurchaseSession {
+        MembershipPurchaseSession(
             transport: transport,
             store: store,
             outbox: outbox,
@@ -187,7 +338,13 @@ private final class Harness {
             clock: clock,
             signals: signals
         )
-        return try await session.purchase(
+    }
+
+    func purchase(
+        overview: NativeMembershipOverview,
+        surface: NativeMembershipStore = .appleIOS
+    ) async throws -> MembershipPurchaseOutcome {
+        try await session.purchase(
             productId: transport.intentProductId,
             provider: transport.intentProvider,
             surface: surface,
@@ -272,6 +429,7 @@ private final class ScriptedTransport: MembershipPurchaseTransport, @unchecked S
 final class MembershipRecordingStore: MembershipStoreAdapter, @unchecked Sendable {
     private(set) var launches: [DecodedJSONValue] = []
     var onLaunch: () throws -> Void = {}
+    private(set) var finished: [String] = []
 
     func purchase(launch: DecodedJSONValue) async throws -> MembershipStorePurchase {
         launches.append(launch)
@@ -280,36 +438,10 @@ final class MembershipRecordingStore: MembershipStoreAdapter, @unchecked Sendabl
             DecodedJSONValue.self,
             from: Data(#"{"signed_transaction_info":"fixture-signed-transaction"}"#.utf8)
         )
-        return MembershipStorePurchase(transactionIdentity: "transaction-\(launches.count)", evidence: evidence)
-    }
-}
-
-final class MembershipQueueKeys: MembershipIdempotencyKeys, @unchecked Sendable {
-    var values: [String]
-    private(set) var issued: [String] = []
-
-    init(values: [String]) {
-        self.values = values
-    }
-
-    func next() -> String {
-        let key = values.removeFirst()
-        issued.append(key)
-        return key
-    }
-}
-
-final class MembershipManualClock: MembershipPurchaseClock, @unchecked Sendable {
-    var now: Date
-    private(set) var sleeps: [TimeInterval] = []
-
-    init(now: Date) {
-        self.now = now
-    }
-
-    func sleep(seconds: TimeInterval) async throws {
-        sleeps.append(seconds)
-        now = now.addingTimeInterval(seconds)
+        let id = "transaction-\(launches.count)"
+        return MembershipStorePurchase(transactionIdentity: id, evidence: evidence) {
+            self.finished.append(id)
+        }
     }
 }
 

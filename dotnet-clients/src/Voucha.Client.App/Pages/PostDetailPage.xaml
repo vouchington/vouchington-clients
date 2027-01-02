@@ -83,6 +83,7 @@
                     </VerticalStackLayout>
                     <ContentView x:Name="PostReadHost" />
                     <ContentView x:Name="AuthorProofHost" />
+                    <ContentView x:Name="StaffProofHost" />
                     <ContentView x:Name="SeriesHost" />
                     <ContentView x:Name="LinkedExperiencesHost" />
                     <ContentView x:Name="ExperienceReferralsHost" />

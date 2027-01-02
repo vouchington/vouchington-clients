@@ -2,6 +2,9 @@ import VouchaAPI
 
 extension EndpointManifestCoverage {
     static let nativeContentEndpoints: [ManifestRegisteredEndpoint] = [
+        ManifestRegisteredEndpoint(id: "native.comments.post-detail.capped-metrics") {
+            Endpoint.post(idOrSlug: "comment-root")
+        },
         ManifestRegisteredEndpoint(id: "native.comments.post-detail.default") {
             Endpoint.post(idOrSlug: "comment-root")
         },

@@ -1,6 +1,17 @@
 import Foundation
 
 public extension UiMessages {
+    static func postCount(_ value: Int, capped: Bool, unit: String, locale: Locale) -> String {
+        guard capped else { return number(value, locale: locale) }
+        let compact = value.formatted(.number.notation(.compactName).locale(resolvedLocale(locale).foundationLocale))
+        return string(UiMessage(
+            .sharedCountLabelFormatted,
+            parameters: ["formattedCount": compact + "+"],
+            numberParameters: ["count": Double(value)],
+            selectedCase: unit
+        ), locale: locale)
+    }
+
     static func number(_ value: Int64, locale: UiLocale) -> String {
         number(value, locale: locale.foundationLocale)
     }

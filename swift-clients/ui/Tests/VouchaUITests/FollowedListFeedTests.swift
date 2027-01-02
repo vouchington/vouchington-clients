@@ -88,7 +88,11 @@ final class FollowedListFeedTests: NativeRouteSurfaceViewModelTestCase {
         var post = try XCTUnwrap(envelope["post"] as? [String: Any])
         post["id"] = "p1"
         page["posts"] = ["p1": post]
-        page["posts_metrics"] = ["p1": ["count": ["descendants": 4, "children": 2]]]
+        page["posts_metrics"] = ["p1": [
+            "count": ["descendants": 4, "children": 2],
+            "count_capped": ["descendants": false, "children": false],
+            "bookmarks_capped": ["save": false, "follow": false]
+        ]]
         page["post_elections"] = ["p1": ["votes_score_net": 3, "votes_count_up": 4, "votes_count_down": 1]]
         page["election_votes"] = ["p1": ["__entity_type": "election_vote", "choice": "like"]]
         CannedFeedURLProtocol.handlers[path] = try (JSONSerialization.data(withJSONObject: page), 200)

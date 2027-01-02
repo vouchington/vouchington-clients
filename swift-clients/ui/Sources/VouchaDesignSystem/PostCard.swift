@@ -169,8 +169,11 @@ private extension PostCard {
             HStack(spacing: Spacing.xs) {
                 Image(systemName: "bubble.left")
                     .font(.system(size: 11))
-                Text(verbatim: UiMessages.number(metrics.count.descendants, locale: nativeUiLocale))
-                    .font(Typography.caption.monospacedDigit())
+                Text(verbatim: UiMessages.postCount(
+                    metrics.count.descendants, capped: metrics.countCapped.descendants,
+                    unit: "comment", locale: nativeUiLocale
+                ))
+                .font(Typography.caption.monospacedDigit())
             }
             .foregroundStyle(Colors.secondaryLabel)
         }

@@ -35,6 +35,8 @@ public sealed class CursorPaginationState<T, TId> where TId : notnull
   public bool CanAutomaticallyLoad => HasMore && !IsLoading && LastError is null;
   public bool NeedsManualContinuation => LastError is null && emptyPages.NeedsManualContinuation(HasMore);
 
+  internal void SetEmptyPageLimit(int limit) => emptyPages.Limit = limit;
+
   public CursorPageRequest? BeginInitialPageIfNeeded() =>
       loadedPage || LastError is not null ? null : BeginNextPage();
 
@@ -49,7 +51,7 @@ public sealed class CursorPaginationState<T, TId> where TId : notnull
   /// <summary>
   /// Starts the next page on its own when the last committed page added no rows but the server
   /// reported <c>has_next_page: true</c>. Null on rows, errors, the end of the list, or once
-  /// <see cref="EmptyPageContinuation.MaxConsecutiveEmptyPages"/> empty pages ran in a row.
+  /// the configured empty-page limit is reached.
   /// </summary>
   public CursorPageRequest? ContinueThroughEmptyPage() =>
       CanAutomaticallyLoad && emptyPages.ShouldContinue(HasMore) ? BeginPage() : null;
