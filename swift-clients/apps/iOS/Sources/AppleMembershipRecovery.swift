@@ -67,6 +67,8 @@ struct AppleMembershipRecovery {
         -> MembershipVerificationSubmissionResult? {
         let transaction = result.unsafePayloadValue
         guard transaction.productType == .autoRenewable, productIDs.contains(transaction.productID) else { return nil }
+        // A production entitlement may use the same identifier as a sandbox product.
+        guard transaction.environment == .sandbox || transaction.environment == .xcode else { return nil }
         let ownership: AppleTransactionOwnership
         if transaction.ownershipType == .purchased {
             guard let token = transaction.appAccountToken else { throw MembershipPurchaseError.unexpectedResponse }
