@@ -63,6 +63,11 @@ public sealed class ListFollows
     removed.Clear();
   }
 
+  public FollowedListFeed? Feed { get; private set; }
+
+  public FollowedListFeed? OpenFeed() => Active && PublicId is null
+      ? Feed ??= new FollowedListFeed(this, client) : null;
+
   public Task LoadAsync() => CanLoad ? RunAsync(null, ReadAsync) : Task.CompletedTask;
 
   private async Task ReadAsync()
@@ -133,13 +138,14 @@ public sealed class ListFollows
       if (PublicId is not null) Followed = follow;
       else
       {
+        Feed = null;
         removed.Add(id);
         pages.Remove(row => row.Id == id);
       }
     });
   }
 
-  private ApiRequest Scoped(ApiRequest request) => request with
+  internal ApiRequest Scoped(ApiRequest request) => request with
   {
     ExpectedSessionEpoch = viewer.NativeSessionEpoch,
     Headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["X-Expected-Viewer-Id"] = viewer.Identity!.Id },
