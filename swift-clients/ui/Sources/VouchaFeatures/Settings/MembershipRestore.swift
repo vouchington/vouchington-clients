@@ -5,12 +5,15 @@ import VouchaModels
 
 public struct MembershipRestore: Sendable {
     public enum Outcome: Sendable {
-        case empty, submitted, incomplete
+        case empty, submitted, incomplete(AppleRestoreFailure)
 
         var message: UiMessageKey {
             switch self {
             case .empty: .nativeMembershipRestoreEmpty
             case .submitted: .nativeMembershipRestoreSubmitted
+            case .incomplete(.network): .extractedAuthLoginFormUnableToConnectPleaseTryAgainA2f03233
+            case .incomplete(.rateLimited): .sharedRateLimitRetryLater
+            case .incomplete(.unavailable): .extractedCommunitiesPersonalEvalsUnavailable
             case .incomplete: .nativeMembershipRestoreFailed
             }
         }
@@ -98,7 +101,9 @@ extension SettingsViewModel {
             let plans: MembershipPlansResponse = try await client.send(.membershipPlans, expectedSessionEpoch: epoch)
             guard current(), canRestoreMembership else { return }
             guard Self.allowsTestRestore(plans.products) else {
-                applePrices = AppleMembershipPrices()
+                applePrices = AppleMembershipPrices(products: plans.products)
+                membershipCatalog = plans
+                AppleRestoreFailure.catalogChanged.record()
                 statusMessage = .message(.nativeMembershipRestoreFailed)
                 return
             }
@@ -109,10 +114,10 @@ extension SettingsViewModel {
             guard current() else { return }
             applyRestoreOverview(refreshed)
             statusMessage = .message(outcome.message)
-        } catch is CancellationError {
-            return
         } catch {
-            if current() { statusMessage = .message(.nativeMembershipRestoreFailed) }
+            guard current(), let failure = AppleRestoreFailure(classifying: error) else { return }
+            failure.record()
+            statusMessage = .message(MembershipRestore.Outcome.incomplete(failure).message)
         }
     }
 }

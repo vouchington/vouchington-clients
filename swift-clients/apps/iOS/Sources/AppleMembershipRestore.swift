@@ -16,14 +16,9 @@ enum AppleMembershipRestore {
             clock: RestoreClock()
         )
         let recovery = AppleMembershipRecovery(session: session, products: products)
-        let submissions: [AppleMembershipRecovery.Submission]
-        do {
-            submissions = try await recovery.restore()
-        } catch StoreKitError.userCancelled {
-            throw CancellationError()
-        }
-        let (complete, refreshed) = try await session.finishAppleRestore(submissions, progress: progress)
-        guard complete else { return (.incomplete, refreshed) }
+        let submissions = try await recovery.restore()
+        let (failure, refreshed) = try await session.finishAppleRestore(submissions, progress: progress)
+        if let failure { return (.incomplete(failure), refreshed) }
         return (submissions.isEmpty ? .empty : .submitted, refreshed)
     }
 }

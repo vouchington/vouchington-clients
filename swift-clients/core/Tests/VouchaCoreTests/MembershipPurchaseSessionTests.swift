@@ -64,6 +64,22 @@ final class MembershipPurchaseSessionTests: XCTestCase {
         XCTAssertTrue(try harness.outbox.pending(scope: harness.transport.evidenceScope).isEmpty)
     }
 
+    func testFailedTransactionsKeepOneSafeCategoryOrReportMixedCauses() async throws {
+        let harness = try Harness(intent: .created(purchase("native.memberships.purchase-intent.apple.default")))
+        let rejected = NativeMembershipVerificationResponse(verification: NativeMembershipVerification(
+            createdAt: "2026-09-10T00:00:00.000Z", id: "example", provider: "apple_app_store",
+            reasonCode: "wrong_account", status: "rejected"
+        ))
+        let single = try await harness.session.finishAppleRestore([.success(.replayed(rejected))])
+        XCTAssertEqual(single.failure, .rejected)
+        let partial = try await harness.session.finishAppleRestore([
+            .failure(VouchaError.api(statusCode: 429, preconditionCode: "private")),
+            .failure(AppleRestoreFailure.missingAccountToken)
+        ])
+        XCTAssertEqual(partial.failure, .mixed)
+        XCTAssertEqual(harness.transport.membershipCalls, 2)
+    }
+
     func testRestoreWaitsForAcceptedVerificationBeforeFinalMembershipRead() async throws {
         let harness = try Harness(intent: .created(purchase("native.memberships.purchase-intent.apple.default")))
         let pending = try verification("native.memberships.verification.pending.default")
@@ -71,14 +87,14 @@ final class MembershipPurchaseSessionTests: XCTestCase {
         harness.transport.statuses = [pending, verified]
         harness.transport.onVerification = { XCTAssertEqual(harness.transport.membershipCalls, 0) }
         let result = try await harness.session.finishAppleRestore([.success(.created(pending))])
-        XCTAssertTrue(result.complete)
+        XCTAssertNil(result.failure)
         XCTAssertEqual(harness.clock.sleeps, [1])
         XCTAssertTrue(harness.transport.statuses.isEmpty)
         XCTAssertEqual(harness.transport.membershipCalls, 1)
         XCTAssertTrue(harness.store.launches.isEmpty)
         let foreign = try verification("native.memberships.verification-status.rejected.default")
         let partial = try await harness.session.finishAppleRestore([.success(.created(foreign))])
-        XCTAssertFalse(partial.complete)
+        XCTAssertEqual(partial.failure, .verification)
     }
 
     @MainActor
@@ -95,7 +111,7 @@ final class MembershipPurchaseSessionTests: XCTestCase {
             XCTAssertEqual(harness.transport.membershipCalls, 1)
             gate.continuation.finish()
         }
-        XCTAssertTrue(result.complete)
+        XCTAssertNil(result.failure)
         XCTAssertEqual(harness.transport.membershipCalls, 2)
     }
 
@@ -476,23 +492,4 @@ private func verification(_ name: String) throws -> NativeMembershipVerification
         NativeMembershipVerificationResponse.self,
         from: nativeMembershipFixture(name)
     )
-}
-
-private func pendingVerification(reason: String) throws -> NativeMembershipVerificationResponse {
-    let body = """
-    {"verification":{"created_at":"2026-09-09T12:00:00.000Z","id":"00000000-0000-7000-8000-000000000807","provider":"apple_app_store","reason_code":"\(
-        reason
-    )","status":"pending"}}
-    """
-    return try makeVouchaDecoder().decode(NativeMembershipVerificationResponse.self, from: Data(body.utf8))
-}
-
-private struct MembershipSignallingClock: MembershipPurchaseClock {
-    let signals: MembershipPurchaseSignals
-
-    func sleep(seconds _: TimeInterval) async throws {
-        signals.noteStoreUpdate()
-        try Task.checkCancellation()
-        XCTFail("The store update must cancel the active wait")
-    }
 }
