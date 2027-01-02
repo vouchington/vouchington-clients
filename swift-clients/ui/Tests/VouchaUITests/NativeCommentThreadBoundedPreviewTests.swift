@@ -82,12 +82,47 @@ final class NativeCommentThreadBoundedPreviewTests: NativeRouteSurfaceViewModelT
         XCTAssertThrowsError(try nodeView(leaf, metrics: [:]) { _ in }.inspect().find(button: "Load more"))
     }
 
+    func testLoadedChildOnlyExhaustsAnExactReplyCount() throws {
+        let page = try envelope("short-continuation")
+        let parent = try XCTUnwrap(page.posts[head])
+        let reply = try XCTUnwrap(page.posts[child])
+        for capped in [false, true] {
+            let data = Data("""
+            {
+                "count": {"descendants": 1, "children": 1},
+                "count_capped": {"descendants": false, "children": \(capped)},
+                "bookmarks_capped": {"follow": false, "save": false}
+            }
+            """.utf8)
+            let metrics = try JSONDecoder.vouchaFixtureDecoder.decode(PostMetrics.self, from: data)
+            let view = nodeView(parent, metrics: [head: metrics], children: [.init(post: reply)]) { _ in }
+            if capped {
+                XCTAssertNoThrow(try view.inspect().find(button: "Load more"))
+            } else {
+                XCTAssertThrowsError(try view.inspect().find(button: "Load more"))
+            }
+        }
+    }
+
+    func testPostCardShowsLocalizedCommentMinimum() throws {
+        let detail = try JSONDecoder.vouchaFixtureDecoder.decode(
+            PostEnvelope.self, from: ApiFixtureLoader.data("native.comments.post-detail.capped-metrics")
+        )
+        let post = try detail.post.hydrated(
+            renderedHtml: nil, metrics: XCTUnwrap(detail.postMetrics), election: nil, voteChoice: nil
+        )
+        let card = PostCard(post: post)
+        XCTAssertNoThrow(try card.inspect().find(text: "1K+ comments"))
+        XCTAssertThrowsError(try card.inspect().find(text: "1,000"))
+    }
+
     private func nodeView(
         _ post: Post, metrics: [String: PostMetrics], collapsed: Set<String> = [],
-        load: @escaping (String) async -> Void
+        children: [NativeCommentThreadNode] = [], load: @escaping (String) async -> Void
     ) -> NativeCommentThreadNodeView {
         NativeCommentThreadNodeView(
-            node: NativeCommentThreadNode(post: post), rootPostId: root, rootPostType: "discussion", depth: 0,
+            node: NativeCommentThreadNode(post: post, children: children),
+            rootPostId: root, rootPostType: "discussion", depth: 0,
             collapsedIds: collapsed, isSignedIn: false, canCreateVote: false, showSignIn: {},
             currentUserId: nil, hideDownCount: false, inFlightVotePostIds: [], bookmarksByPostId: [:],
             postEmbedsByPostId: [:], voteChoiceByPostId: [:], postMetricsById: metrics,
