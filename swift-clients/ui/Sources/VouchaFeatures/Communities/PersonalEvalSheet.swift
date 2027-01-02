@@ -64,7 +64,9 @@ struct PersonalEvalSheet: View {
         }
         .task { await model.refresh() }
         .onChange(of: model.ended, initial: true) { _, ended in if ended { dismiss() } }
-        .onDisappear { secret = ""
+        .onChange(of: model.options == nil) { _, missing in if missing { secret = "" } }
+        .onDisappear {
+            secret = ""
             model.end()
         }
     }
