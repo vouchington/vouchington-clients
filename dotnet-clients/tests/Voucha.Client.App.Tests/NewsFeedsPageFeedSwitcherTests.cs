@@ -63,6 +63,7 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     public void RecordRssFeedView(string rssFeedId) => throw new NotSupportedException();
     public void RecordRssFeedItemView(string itemId) => throw new NotSupportedException();
     public Action? PrepareItemOpen(string itemId) => null;
+    public Action? PrepareItemButtonClose(string itemId) => null;
     public PlaybackObservation? ObservePlayback(string targetKind, string targetId) => throw new NotSupportedException();
     public void RecordReaderClick(ReaderClick click, Uri destination) => throw new NotSupportedException();
   }
