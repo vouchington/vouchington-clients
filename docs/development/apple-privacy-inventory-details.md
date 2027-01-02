@@ -73,9 +73,6 @@ batches signed-in activity for `POST /api/v1/events`. It checks Global Privacy C
 before queuing and before dispatch. It discards pending events when the session changes.
 Both Apple app manifests declare linked ProductInteraction for Analytics with tracking disabled.
 
-The [event definitions](../../swift-clients/core/Sources/VouchaAPI/Endpoint+ProductSignals.swift)
-use different fields for each interaction.
-
 - Page views identify the kind of page and its ID. Landing clicks identify the item and
   optionally a group member. Article, source and Hacker News clicks use the relevant post,
   RSS item, story or comment IDs. They omit the destination URL.
@@ -84,11 +81,8 @@ use different fields for each interaction.
   search text while [retention enforcement](https://github.com/vouchington/vouchington/issues/1952)
   is pending. Typing and automatic searches do not generate search events.
 
-The [request builder](../../swift-clients/core/Sources/VouchaAPI/APIClient.swift) sets
-`x-voucha-client`, `x-voucha-platform` and `x-voucha-app-version` on the request. These
-values are outside the event body. The server associates the batch with the authenticated
-session. Event properties omit email, username, IP address, free-form content, referrer and
-campaign strings.
+`APIClient` sends `x-voucha-client`, `x-voucha-platform` and `x-voucha-app-version` as headers.
+Event properties omit email, username, IP address, free-form content, referrer and campaign strings.
 
 For builds containing the [reader parity changes](https://github.com/vouchington/vouchington-clients/issues/1654),
 also check post, topic and profile page IDs, and list impressions with item ID, position and
