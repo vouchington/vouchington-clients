@@ -95,7 +95,7 @@ final class CommunityClassifierSlotModel {
             guard epoch == client.sessionEpoch else { return }
             evalsEnabled = result.personalEvalsEnabled == true
             slot = result.classifierSlot
-            if slot == nil { readNotice = .nativeSwiftRouteSurfaceNoResults }
+            if slot == nil, !evalsEnabled { readNotice = .nativeSwiftRouteSurfaceNoResults }
         } catch {
             if epoch == client.sessionEpoch { readNotice = .extractedCommunitiesPersonalEvalsUnavailable }
         }

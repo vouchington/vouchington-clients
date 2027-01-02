@@ -63,7 +63,10 @@ final class PersonalEvalTests: NativeRouteSurfaceViewModelTestCase {
             (options, 200, 0), (ApiFixtureLoader.data("native.personal-evals.save-key"), 200, 0),
             (options, 200, 0), (options, 200, 0)
         ]
-        CannedFeedURLProtocol.handlers[root + "/suites"] = (ApiFixtureLoader.data("native.personal-evals.create-suite"), 200)
+        CannedFeedURLProtocol.handlers[root + "/suites"] = (
+            ApiFixtureLoader.data("native.personal-evals.create-suite"),
+            200
+        )
         await model.refresh()
         await model.save(provider: "openai", key: "short")
         await model.save(provider: "openai", key: "fixture-only-demo")
@@ -87,7 +90,10 @@ final class PersonalEvalTests: NativeRouteSurfaceViewModelTestCase {
         let view = PersonalEvalSheet(model: model)
         _ = try view.inspect().find(button: uiEnglish(.extractedCommunitiesPersonalEvalsRemove))
         XCTAssertThrowsError(try view.inspect().find(button: uiEnglish(.extractedCommunitiesPersonalEvalsSave)))
-        CannedFeedURLProtocol.handlers["\(account)/\(key.id)"] = (ApiFixtureLoader.data("native.personal-evals.remove-key"), 200)
+        CannedFeedURLProtocol.handlers["\(account)/\(key.id)"] = (
+            ApiFixtureLoader.data("native.personal-evals.remove-key"),
+            200
+        )
         CannedFeedURLProtocol.suspendResponse(path: account)
         let remove = Task { await model.remove(key) }
         let held = await CannedFeedURLProtocol.waitForSuspendedResponse(path: account)

@@ -64,10 +64,14 @@ struct PersonalEvalSheet: View {
         }
         .task { await model.refresh() }
         .onChange(of: model.ended, initial: true) { _, ended in if ended { dismiss() } }
-        .onDisappear { secret = ""; model.end() }
+        .onDisappear { secret = ""
+            model.end()
+        }
     }
 
-    func copy(_ key: UiMessageKey) -> String { UiMessages.string(key, locale: locale) }
+    func copy(_ key: UiMessageKey) -> String {
+        UiMessages.string(key, locale: locale)
+    }
 
     @ViewBuilder
     private var keyEditor: some View {

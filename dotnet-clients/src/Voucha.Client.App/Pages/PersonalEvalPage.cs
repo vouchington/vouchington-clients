@@ -15,6 +15,7 @@ public sealed partial class PersonalEvalPage : ContentPage
   private readonly Editor sample = new() { MaxLength = 10000, AutomationId = "eval-sample" };
   private readonly CommunityRuleActionView action = new("eval-action");
   private readonly CheckBox matches = new();
+  private readonly Button create = new() { AutomationId = "eval-create" };
   private bool started;
 
   public PersonalEvalPage(PersonalEvalViewModel model)
@@ -22,6 +23,10 @@ public sealed partial class PersonalEvalPage : ContentPage
     this.model = model ?? throw new ArgumentNullException(nameof(model));
     SetDynamicResource(TitleProperty, UiMessageKey.ExtractedCommunitiesPersonalEvalsTitle.Value);
     action.Show(CommunityRuleActions.RecordOnly);
+    UiCopy.Bind(create, Button.TextProperty, UiMessageKey.ExtractedCommunitiesPersonalEvalsCreate);
+    create.Clicked += async (_, _) => await CreateAsync().ConfigureAwait(true);
+    rule.TextChanged += (_, _) => UpdateCreate();
+    sample.TextChanged += (_, _) => UpdateCreate();
     provider.SelectedIndexChanged += (_, _) => secret.Text = null;
     UiCopy.Bind(secret, Entry.PlaceholderProperty, UiMessageKey.ExtractedCommunitiesPersonalEvalsKey);
     UiCopy.Bind(rule, Editor.PlaceholderProperty, UiMessageKey.ExtractedCommunitiesPersonalEvalsRule);
@@ -104,8 +109,12 @@ public sealed partial class PersonalEvalPage : ContentPage
     stack.Children.Add(sample);
     Copy(UiMessageKey.ExtractedCommunitiesPersonalEvalsMatches);
     stack.Children.Add(matches);
-    Add("create", UiMessageKey.ExtractedCommunitiesPersonalEvalsCreate, CreateAsync);
+    UpdateCreate();
+    stack.Children.Add(create);
   }
+
+  private void UpdateCreate() =>
+      create.IsEnabled = !string.IsNullOrWhiteSpace(rule.Text) && !string.IsNullOrWhiteSpace(sample.Text);
 
   private void OnSecretChanged(object? sender, TextChangedEventArgs args)
   {
@@ -129,7 +138,7 @@ public sealed partial class PersonalEvalPage : ContentPage
     matches.IsChecked = false;
   }
 
-  private void Copy(UiMessageKey key) => stack.Children.Add(UiCopy.Bind(new Label(), Label.TextProperty, key));
+  private void Copy(UiMessageKey key) => stack.Children.Add(new Label { Text = UiCopy.Localize(key) });
 
   private void Value(UiText text) => stack.Children.Add(new Label { Text = UiCopy.Resolve(text) });
 

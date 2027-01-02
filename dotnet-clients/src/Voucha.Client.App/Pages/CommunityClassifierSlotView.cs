@@ -36,7 +36,7 @@ public sealed class CommunityClassifierSlotView : VerticalStackLayout
     if (model.ClassifierSlotNotice is { } notice)
     {
       if (notice != UiMessageKey.NativeDotnetGrowthUnavailable) Copy(notice);
-      if (slot is null)
+      if (slot is null && model.PersonalEvalCommunity is null)
       {
         var status = UiText.Joined(" · ", [
             UiText.Localized(UiMessageKey.NativeDotnetResidualStatus),

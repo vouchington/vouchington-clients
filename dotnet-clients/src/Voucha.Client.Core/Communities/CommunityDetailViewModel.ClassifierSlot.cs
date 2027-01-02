@@ -25,7 +25,7 @@ public sealed partial class CommunityDetailViewModel
 
   public void DismissClassifierSlot()
   {
-    if (ClassifierSlot is null && ClassifierSlotNotice is null && !IsClassifierSlotBusy) return;
+    if (PersonalEvalCommunity is null && ClassifierSlot is null && ClassifierSlotNotice is null && !IsClassifierSlotBusy) return;
     classifierSlotRevision++;
     PersonalEvalCommunity = null;
     ClassifierSlot = null;

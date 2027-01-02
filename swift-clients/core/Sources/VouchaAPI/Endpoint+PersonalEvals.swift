@@ -79,7 +79,9 @@ public struct PersonalEvalAdmission: Codable, Sendable {
 private struct ProviderKeySubmission: Encodable, CustomDebugStringConvertible {
     let provider: String
     let apiKey: String
-    var debugDescription: String { "ProviderKeySubmission(redacted)" }
+    var debugDescription: String {
+        "ProviderKeySubmission(redacted)"
+    }
 }
 
 private struct SuiteCreation: Encodable {

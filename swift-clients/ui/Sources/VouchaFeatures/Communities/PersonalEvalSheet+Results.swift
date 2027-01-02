@@ -68,7 +68,11 @@ extension PersonalEvalSheet {
             Text(verbatim: UiMessages.string(.joined([.externalProvider(run.model), run.statusLabel]), locale: locale))
             Text(UiMessages.string(.message(
                 .extractedCommunitiesPersonalEvalsTotals, textParameters: ["suite": .protocolValue(run.setId)],
-                numberParameters: ["passed": Double(run.passed), "failed": Double(run.failed), "errors": Double(run.errors)]
+                numberParameters: [
+                    "passed": Double(run.passed),
+                    "failed": Double(run.failed),
+                    "errors": Double(run.errors)
+                ]
             ), locale: locale))
         }
     }

@@ -11,9 +11,9 @@ let personalEvalRequests: [String: Endpoint] = [
     "native.personal-evals.cases": .personalEvalCases(suite),
     "native.personal-evals.save-key": .saveEvalKey(slug, provider: "openai", key: "fixture-only-demo"),
     "native.personal-evals.create-suite": .createEvalSuite(
-            slug, rule: "Mentions train travel", text: "The train leaves at nine.",
-            matches: true, action: "record_only"
-        ),
+        slug, rule: "Mentions train travel", text: "The train leaves at nine.",
+        matches: true, action: "record_only"
+    ),
     "native.personal-evals.run": .runPersonalEval(slug, set: suite, key: key),
     "native.personal-evals.my-keys": .myEvalKeys(),
     "native.personal-evals.remove-key": .removeEvalKey(key)

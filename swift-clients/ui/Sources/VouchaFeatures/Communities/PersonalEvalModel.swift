@@ -44,10 +44,13 @@ final class PersonalEvalModel {
     }
 
     var canCreate: Bool {
-        [rule, sample].allSatisfy { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && $0.utf16.count <= 10000 }
+        [rule, sample]
+            .allSatisfy { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && $0.utf16.count <= 10_000 }
     }
 
-    private var current: Bool { !ended && epoch == client.sessionEpoch }
+    private var current: Bool {
+        !ended && epoch == client.sessionEpoch
+    }
 
     private func clear() {
         keys = []
@@ -63,8 +66,7 @@ final class PersonalEvalModel {
     func end() {
         ended = true
         clear()
-        rule = ""
-        sample = ""
+        (rule, sample) = ("", "")
         queued = nil
         notice = nil
         error = nil
@@ -131,6 +133,9 @@ final class PersonalEvalModel {
         }
     }
 
+}
+
+extension PersonalEvalModel {
     func save(provider: String, key: String) async {
         guard let slug, options != nil, (12 ... 512).contains(key.utf16.count) else { return }
         await mutate(.extractedCommunitiesPersonalEvalsSaved) {
@@ -151,15 +156,13 @@ final class PersonalEvalModel {
     }
 
     func create() async {
-        guard let slug, options != nil, canCreate else { return }
+        guard let slug, options != nil, canCreate, action.isSelectable else { return }
         await mutate(.extractedCommunitiesPersonalEvalsCreated) {
             let _: PersonalEvalAdmission = try await client.send(
                 .createEvalSuite(slug, rule: rule, text: sample, matches: matches, action: action.rawValue),
                 expectedSessionEpoch: epoch
             )
-            rule = ""
-            sample = ""
-            matches = false
+            (rule, sample, matches) = ("", "", false)
         }
     }
 
