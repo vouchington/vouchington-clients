@@ -49,10 +49,6 @@ public struct MembershipPlanPresentation: Identifiable, Equatable, Sendable {
 }
 
 public extension SettingsViewModel {
-    var membershipPlans: [String: [MembershipSkuSummary]] {
-        membershipCatalog?.plans ?? [:]
-    }
-
     var membershipBenefitCatalog: MembershipBenefitCatalog? {
         membershipCatalog?.benefitCatalog
     }
@@ -130,7 +126,8 @@ public extension SettingsViewModel {
 
     private func storePriceOptions(for plan: String) -> [MembershipPlanPresentation.PriceOption] {
         guard !membershipSnapshotIsStale else { return [] }
-        return applePrices.resolved.filter { $0.plan == plan }.map { quote in
+        let prices = applePrices.resolved.filter { $0.plan == plan }
+        return prices.sorted { $0.product.amount < $1.product.amount }.map { quote in
             MembershipPlanPresentation.PriceOption(
                 id: quote.product.id,
                 priceText: quote.product.displayPrice,

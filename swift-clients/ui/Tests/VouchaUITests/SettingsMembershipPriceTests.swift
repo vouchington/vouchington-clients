@@ -1,4 +1,5 @@
 import Foundation
+import StoreKit
 import ViewInspector
 @testable import VouchaFeatures
 import VouchaTestSupport
@@ -21,6 +22,41 @@ final class SettingsMembershipPriceTests: NativeRouteSurfaceViewModelTestCase {
         let model = try SettingsViewModel(client: makeClient())
         await model.load()
         return model
+    }
+
+    func testOnlySingleMonthOrYearAutoRenewableStorePricesAreEligible() throws {
+        func quote(
+            _ unit: Product.SubscriptionPeriod.Unit?,
+            value: Int = 1,
+            type: Product.ProductType = .autoRenewable
+        ) -> Price? {
+            Price.subscription(
+                type: type, period: (unit, value), id: "plus",
+                displayPrice: "12,50 €", price: (12.5, "EUR")
+            )
+        }
+
+        XCTAssertEqual(quote(.month)?.interval, "monthly")
+        let annual = try XCTUnwrap(quote(.year))
+        XCTAssertEqual(annual.interval, "yearly")
+        XCTAssertEqual(annual.displayPrice, "12,50 €")
+        XCTAssertEqual(annual.amount, 12.5)
+        XCTAssertEqual(annual.currency, "EUR")
+        XCTAssertNil(quote(.week))
+        XCTAssertNil(quote(nil))
+        XCTAssertNil(quote(.month, value: 3))
+        XCTAssertNil(quote(.month, type: .nonRenewable))
+    }
+
+    func testStartingPriceUsesTheLowestStoreAmountForTheSamePlan() async throws {
+        let model = try await loadedSettings()
+        let monthly = Price(id: "month", interval: "monthly", displayPrice: "$8", amount: 8, currency: "USD")
+        let annual = Price(id: "year", interval: "yearly", displayPrice: "$80", amount: 80, currency: "USD")
+        model.applePrices.resolved = [("plus", annual), ("plus", monthly)]
+        let plan = model.membershipPlanPresentations[1]
+        XCTAssertTrue(plan.priceSummaryText.contains("$8"))
+        XCTAssertFalse(plan.priceSummaryText.contains("$80"))
+        XCTAssertEqual(plan.priceOptions.map(\.intervalText), ["Monthly", "Yearly"])
     }
 
     func testStorePriceIsRenderedVerbatimOnlyForMatchedPlanAndPeriod() async throws {
