@@ -43,6 +43,7 @@
       "s:14VouchaFeatures10AppSectionO5title5usingSS0A12Localization18UiLocaleControllerC_tF",
       "s:14VouchaFeatures16HouseholdSurfaceV9viewModelAcA0c4ViewF0C_tcfc",
       "s:14VouchaFeatures16ImportExportViewV5route9viewModelAcA0cD5RouteO_AA0cdeH0Ctcfc",
+      "s:14VouchaFeatures17MembershipRestoreV3runA2C7OutcomeO_0A6Models06NativeC8OverviewVt0A3API9APIClientC_SSs6UInt64VSayAG0C14CatalogProductVGyAIYbScMYcXEtYaYbKScMYcc_tcfc",
       "s:14VouchaFeatures17SettingsViewModelC12portalNotice33_77307F7E182FDD9BF139DBAFDF4FCF66LL14createdSession0A12Localization12UiMessageKeyVSb_tF",
       "s:14VouchaFeatures17SettingsViewModelC14checkoutNotice33_77307F7E182FDD9BF139DBAFDF4FCF66LL14createdSession0A12Localization12UiMessageKeyVSb_tF",
       "s:14VouchaFeatures17SettingsViewModelC16cancelMembershipyyYaF",
@@ -207,12 +208,17 @@
       "s:9VouchaAPI9APIClientC18contributionStatus6actionAA012ContributionE8ResponseVSSSg_tYaKF",
       "s:e:s:10VouchaCore27InMemoryLocalLLMSecretStoreC19migrateLegacyAPIKey2toy10Foundation4UUIDV_tYaF-VouchaCore",
       "s:e:s:12VouchaModels25MembershipPurchaseSessionV010checkAppleE0yyKF-VouchaModels",
+      "s:e:s:12VouchaModels25MembershipPurchaseSessionV18finishAppleRestore_8progressSb8complete_AA06NativeC8OverviewV8overviewtSays6ResultOyAA0c22VerificationSubmissionN0Os5Error_pGG_yAHYbScMYcXEtYaKF-VouchaModels",
       "s:e:s:12VouchaModels25MembershipPurchaseSessionV4poll2id8providerAA06NativeC12VerificationVSS_SStYaKF-VouchaModels",
       "s:e:s:9VouchaAPI22RssFeedDeletionOutcomeO0A8FeaturesE10messageKey0A12Localization09UiMessageI0Vvp-VouchaFeatures",
       "s:s22KeyedDecodingContainerV12VouchaModelsE6decode_6forKeyAC16TolerantNullableVyqd__GAHm_xtKSeRd__SERd__s8SendableRd__lF"
     ]
   },
   "reasons": {
+    "#89 AppleMembershipRestore constructs the Settings action and observes accepted transactions only on iOS, outside the macOS app index.": [
+      "s:14VouchaFeatures17MembershipRestoreV3runA2C7OutcomeO_0A6Models06NativeC8OverviewVt0A3API9APIClientC_SSs6UInt64VSayAG0C14CatalogProductVGyAIYbScMYcXEtYaYbKScMYcc_tcfc",
+      "s:e:s:12VouchaModels25MembershipPurchaseSessionV18finishAppleRestore_8progressSb8complete_AA06NativeC8OverviewV8overviewtSays6ResultOyAA0c22VerificationSubmissionN0Os5Error_pGG_yAHYbScMYcXEtYaKF-VouchaModels"
+    ],
     "#89 AppleMembershipRecovery uses StoreKit observation and replay APIs on iOS, outside the macOS app index.": [
       "s:10VouchaCore24membershipEvidenceDigesty10Foundation4DataVAEF",
       "s:12VouchaModels25AppleTransactionOwnershipO",

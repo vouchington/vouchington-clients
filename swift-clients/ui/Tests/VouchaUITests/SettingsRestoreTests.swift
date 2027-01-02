@@ -22,12 +22,15 @@ final class SettingsRestoreTests: NativeRouteSurfaceViewModelTestCase, CompleteS
     func testSubmittingAndEmptyResultsUseTheRefreshedMembershipOnly() async throws {
         let model = try await settings()
         let original = try XCTUnwrap(model.membershipOverview)
-        let action = MembershipRestore { client, account, epoch, products in
+        let action = MembershipRestore { client, account, epoch, products, progress in
             XCTAssertEqual(epoch, client.sessionEpoch)
             XCTAssertEqual(account, model.identity?.id)
             XCTAssertFalse(products.isEmpty)
+            model.membershipOverview = nil
+            progress(original)
+            XCTAssertNotNil(model.membershipOverview)
             XCTAssertTrue(model.restoreInFlight)
-            await model.restoreMembership(MembershipRestore { _, _, _, _ in
+            await model.restoreMembership(MembershipRestore { _, _, _, _, _ in
                 XCTFail("Duplicate restore")
                 return (.empty, original)
             })
@@ -37,10 +40,10 @@ final class SettingsRestoreTests: NativeRouteSurfaceViewModelTestCase, CompleteS
         XCTAssertNoThrow(try button.inspect().find(button: "Restore purchases"))
         try await verify(model, action, "Purchases submitted for verification.")
         XCTAssertEqual(model.membership?.plan, original.membership?.plan)
-        try await verify(model, MembershipRestore { _, _, _, _ in (.empty, original) }, "No purchases found.")
+        try await verify(model, MembershipRestore { _, _, _, _, _ in (.empty, original) }, "No purchases found.")
         try await verify(
             model,
-            MembershipRestore { _, _, _, _ in (.incomplete, original) },
+            MembershipRestore { _, _, _, _, _ in (.incomplete, original) },
             "Couldn’t restore purchases. Try again."
         )
     }
@@ -55,7 +58,7 @@ final class SettingsRestoreTests: NativeRouteSurfaceViewModelTestCase, CompleteS
             .replacingOccurrences(of: #""test""#, with: #""production""#)
         CannedFeedURLProtocol.handlers["/api/v1/memberships/plans"] = (Data(production.utf8), 200)
         let testProducts = model.applePrices.products
-        await model.restoreMembership(MembershipRestore { _, _, _, _ in
+        await model.restoreMembership(MembershipRestore { _, _, _, _, _ in
             XCTFail("StoreKit must not open when the catalog changed to production")
             throw CancellationError()
         })
@@ -74,13 +77,16 @@ final class SettingsRestoreTests: NativeRouteSurfaceViewModelTestCase, CompleteS
         let original = try XCTUnwrap(model.membershipOverview)
         try await verify(
             model,
-            MembershipRestore { _, _, _, _ in throw URLError(.cannotConnectToHost) },
+            MembershipRestore { _, _, _, _, _ in throw URLError(.cannotConnectToHost) },
             "Couldn’t restore purchases. Try again."
         )
-        await model.restoreMembership(MembershipRestore { _, _, _, _ in throw CancellationError() })
+        await model.restoreMembership(MembershipRestore { _, _, _, _, _ in throw CancellationError() })
         XCTAssertNil(model.statusMessage)
-        await model.restoreMembership(MembershipRestore { _, _, _, _ in
+        await model.restoreMembership(MembershipRestore { _, _, _, _, progress in
             await model.load()
+            model.membershipOverview = nil
+            progress(original)
+            XCTAssertNil(model.membershipOverview)
             return (.submitted, original)
         })
         XCTAssertNil(model.statusMessage)

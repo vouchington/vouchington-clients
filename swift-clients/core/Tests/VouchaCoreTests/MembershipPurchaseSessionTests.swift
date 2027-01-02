@@ -64,15 +64,13 @@ final class MembershipPurchaseSessionTests: XCTestCase {
         XCTAssertTrue(try harness.outbox.pending(scope: harness.transport.evidenceScope).isEmpty)
     }
 
-    func testRestoreWaitsForAcceptedVerificationsBeforeOneFinalMembershipRead() async throws {
+    func testRestoreWaitsForAcceptedVerificationBeforeFinalMembershipRead() async throws {
         let harness = try Harness(intent: .created(purchase("native.memberships.purchase-intent.apple.default")))
         let pending = try verification("native.memberships.verification.pending.default")
         let verified = try verification("native.memberships.verification-status.verified.default")
-        harness.transport.statuses = [pending, verified, verified]
+        harness.transport.statuses = [pending, verified]
         harness.transport.onVerification = { XCTAssertEqual(harness.transport.membershipCalls, 0) }
-        let result = try await harness.session.finishAppleRestore([
-            .success(.created(pending)), .success(.replayed(verified)), .success(.replayed(pending))
-        ])
+        let result = try await harness.session.finishAppleRestore([.success(.created(pending))])
         XCTAssertTrue(result.complete)
         XCTAssertEqual(harness.clock.sleeps, [1])
         XCTAssertTrue(harness.transport.statuses.isEmpty)
@@ -81,6 +79,24 @@ final class MembershipPurchaseSessionTests: XCTestCase {
         let foreign = try verification("native.memberships.verification-status.rejected.default")
         let partial = try await harness.session.finishAppleRestore([.success(.created(foreign))])
         XCTAssertFalse(partial.complete)
+    }
+
+    @MainActor
+    func testVerifiedReplayRefreshesMembershipWhileAnotherObservationIsPending() async throws {
+        let harness = try Harness(intent: .created(purchase("native.memberships.purchase-intent.apple.default")))
+        let pending = try verification("native.memberships.verification.pending.default")
+        let verified = try verification("native.memberships.verification-status.verified.default")
+        harness.transport.statuses = [verified]
+        let gate = AsyncStream<Void>.makeStream()
+        harness.transport.waitForProgress = gate.stream
+        let result = try await harness.session.finishAppleRestore([
+            .success(.created(pending)), .success(.replayed(verified))
+        ]) { _ in
+            XCTAssertEqual(harness.transport.membershipCalls, 1)
+            gate.continuation.finish()
+        }
+        XCTAssertTrue(result.complete)
+        XCTAssertEqual(harness.transport.membershipCalls, 2)
     }
 
     func testRepeatedRestoreReplaysAcceptedEvidenceButForwardsARevocationSeparately() async throws {
@@ -395,6 +411,7 @@ private final class ScriptedTransport: MembershipPurchaseTransport, @unchecked S
     var submitError: Error?
     var membershipError: Error?
     var onVerification: () -> Void = {}
+    var waitForProgress: AsyncStream<Void>?
     private(set) var membershipCalls = 0
     private(set) var verificationBodies: [NativeMembershipVerificationSubmission] = []
     private var submitCount = 0
@@ -434,6 +451,7 @@ private final class ScriptedTransport: MembershipPurchaseTransport, @unchecked S
     }
 
     func verification(id: String) async throws -> NativeMembershipVerificationResponse {
+        if let waitForProgress { for await _ in waitForProgress {} }
         onVerification()
         onVerification = {}
         // The published status fixtures represent separate purchases. Model one evolving record here.
@@ -450,25 +468,6 @@ private final class ScriptedTransport: MembershipPurchaseTransport, @unchecked S
             throw membershipError
         }
         return overviews.isEmpty ? try decodeOverview("native.memberships.me.default") : overviews[0]
-    }
-}
-
-final class MembershipRecordingStore: MembershipStoreAdapter, @unchecked Sendable {
-    private(set) var launches: [DecodedJSONValue] = []
-    var onLaunch: () throws -> Void = {}
-    private(set) var finished: [String] = []
-
-    func purchase(launch: DecodedJSONValue) async throws -> MembershipStorePurchase {
-        launches.append(launch)
-        try onLaunch()
-        let evidence = try JSONDecoder().decode(
-            DecodedJSONValue.self,
-            from: Data(#"{"signed_transaction_info":"fixture-signed-transaction"}"#.utf8)
-        )
-        let id = "transaction-\(launches.count)"
-        return MembershipStorePurchase(transactionIdentity: id, evidence: evidence) {
-            self.finished.append(id)
-        }
     }
 }
 

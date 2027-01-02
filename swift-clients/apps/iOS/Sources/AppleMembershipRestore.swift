@@ -6,7 +6,7 @@ import VouchaFeatures
 import VouchaModels
 
 enum AppleMembershipRestore {
-    static let action = MembershipRestore { client, account, epoch, products in
+    static let action = MembershipRestore { client, account, epoch, products, progress in
         let transport = try await MembershipAPITransport(client: client, accountId: account, expectedEpoch: epoch)
         let session = MembershipPurchaseSession(
             transport: transport,
@@ -22,7 +22,7 @@ enum AppleMembershipRestore {
         } catch StoreKitError.userCancelled {
             throw CancellationError()
         }
-        let (complete, refreshed) = try await session.finishAppleRestore(submissions)
+        let (complete, refreshed) = try await session.finishAppleRestore(submissions, progress: progress)
         guard complete else { return (.incomplete, refreshed) }
         return (submissions.isEmpty ? .empty : .submitted, refreshed)
     }

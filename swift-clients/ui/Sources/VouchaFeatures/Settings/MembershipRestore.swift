@@ -6,15 +6,22 @@ import VouchaModels
 public struct MembershipRestore: Sendable {
     public enum Outcome: Sendable {
         case empty, submitted, incomplete
+
+        var message: UiMessageKey {
+            switch self {
+            case .empty: .nativeMembershipRestoreEmpty
+            case .submitted: .nativeMembershipRestoreSubmitted
+            case .incomplete: .nativeMembershipRestoreFailed
+            }
+        }
     }
 
     public typealias Run = @MainActor @Sendable (
-        APIClient, String, UInt64, [MembershipCatalogProduct]
+        APIClient, String, UInt64, [MembershipCatalogProduct], @MainActor @Sendable (NativeMembershipOverview) -> Void
     ) async throws -> (Outcome, NativeMembershipOverview)
 
     let run: Run
 
-    // periphery:ignore - AppleMembershipRestore constructs this in the iOS app outside the macOS index.
     public init(run: @escaping Run) {
         self.run = run
     }
@@ -63,10 +70,17 @@ extension SettingsViewModel {
         return !providers.isEmpty && providers.allSatisfy { $0.environment == "test" && !$0.productId.isEmpty }
     }
 
+    private func applyRestoreOverview(_ overview: NativeMembershipOverview) {
+        membershipOverview = overview
+        membership = overview.membership
+        membershipSnapshotIsStale = false
+    }
+
     func restoreMembership(_ action: MembershipRestore) async {
         guard canRestoreMembership, !restoreInFlight, let client, let account = identity?.id else { return }
         let epoch = client.sessionEpoch
         let generation = settingsLoadGeneration
+        @MainActor
         func current() -> Bool {
             !Task.isCancelled && client.sessionEpoch == epoch && identity?.id == account &&
                 generation == settingsLoadGeneration
@@ -83,16 +97,13 @@ extension SettingsViewModel {
                 statusMessage = .message(.nativeMembershipRestoreFailed)
                 return
             }
-            let (outcome, refreshed) = try await action.run(client, account, epoch, plans.products)
-            guard current() else { return }
-            membershipOverview = refreshed
-            membership = refreshed.membership
-            membershipSnapshotIsStale = false
-            statusMessage = switch outcome {
-            case .empty: .message(.nativeMembershipRestoreEmpty)
-            case .submitted: .message(.nativeMembershipRestoreSubmitted)
-            case .incomplete: .message(.nativeMembershipRestoreFailed)
+            let (outcome, refreshed) = try await action.run(client, account, epoch, plans.products) { overview in
+                guard current() else { return }
+                self.applyRestoreOverview(overview)
             }
+            guard current() else { return }
+            applyRestoreOverview(refreshed)
+            statusMessage = .message(outcome.message)
         } catch is CancellationError {
             return
         } catch {
