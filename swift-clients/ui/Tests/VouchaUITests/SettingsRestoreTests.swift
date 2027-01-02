@@ -72,6 +72,35 @@ final class SettingsRestoreTests: NativeRouteSurfaceViewModelTestCase, CompleteS
         XCTAssertFalse(model.canRestoreMembership)
     }
 
+    func testLeavingSettingsCancelsRestoreAndDropsLateProgress() async throws {
+        let model = try await settings()
+        let overview = try XCTUnwrap(model.membershipOverview)
+        let started = AsyncStream<Void>.makeStream()
+        let pending = AsyncStream<Void>.makeStream()
+        defer { pending.continuation.finish() }
+        let action = MembershipRestore { _, _, _, _, progress in
+            started.continuation.finish()
+            for await _ in pending.stream {}
+            XCTAssertTrue(Task.isCancelled)
+            progress(overview)
+            return (.submitted, overview)
+        }
+        let button = MembershipRestoreButton(model: model, action: action)
+        try button.inspect().find(button: "Restore purchases").tap()
+        let task = try XCTUnwrap(model.restoreTask)
+        for await _ in started.stream {}
+        XCTAssertTrue(model.restoreInFlight)
+        model.membershipOverview = nil
+        try SettingsSurface(viewModel: model).inspect().find(ViewType.ScrollView.self).callOnDisappear()
+        XCTAssertTrue(task.isCancelled)
+        pending.continuation.finish()
+        await task.value
+        XCTAssertNil(model.restoreTask)
+        XCTAssertFalse(model.restoreInFlight)
+        XCTAssertNil(model.membershipOverview)
+        XCTAssertNil(model.statusMessage)
+    }
+
     func testCancellationFailureAndSupersededRefresh() async throws {
         let model = try await settings()
         let original = try XCTUnwrap(model.membershipOverview)

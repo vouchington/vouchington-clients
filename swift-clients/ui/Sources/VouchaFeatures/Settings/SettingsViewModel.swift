@@ -52,6 +52,8 @@ public final class SettingsViewModel {
     public internal(set) var membershipOverview: NativeMembershipOverview?
     public internal(set) var membershipSnapshotIsStale = false
     var restoreInFlight = false
+    @ObservationIgnored
+    var restoreTask: Task<Void, Never>?
     var applePrices = AppleMembershipPrices()
     var membershipCatalog: MembershipPlansResponse?
     public internal(set) var dataRequest: UserDataRequest?

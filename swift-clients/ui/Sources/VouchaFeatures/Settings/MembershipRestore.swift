@@ -46,7 +46,12 @@ struct MembershipRestoreButton: View {
 
     var body: some View {
         Button {
-            Task { await model.restoreMembership(action) }
+            guard model.restoreTask == nil else { return }
+            model.restoreTask = Task {
+                defer { model.restoreTask = nil }
+                guard !Task.isCancelled else { return }
+                await model.restoreMembership(action)
+            }
         } label: {
             Text(UiMessages.string(
                 model.restoreInFlight ? .nativeMembershipRestoreInProgress : .nativeMembershipRestorePurchases,
