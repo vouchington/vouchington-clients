@@ -9,6 +9,37 @@ namespace Voucha.Client.Core.Tests.Fediverse;
 
 public sealed class FediverseAdministratorTests
 {
+  [Fact]
+  public async Task InterruptedPrivateResponseLeavesPublicDetailsAvailable()
+  {
+    using var handler = new InterruptedDecision();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new FediverseInstanceDetailViewModel(new VouchaApiClient(http));
+    await model.LoadAsync("social-example", true, TestContext.Current.CancellationToken);
+    Assert.True(handler.Requested);
+    Assert.Equal("social.example", model.Name);
+    Assert.Null(model.ErrorMessage);
+    Assert.False(model.HasIntegrationLabel);
+  }
+
+  private sealed class InterruptedDecision : HttpMessageHandler
+  {
+    public bool Requested { get; private set; }
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      if (request.RequestUri!.AbsolutePath.EndsWith("/integration-status", StringComparison.Ordinal))
+      {
+        Requested = true;
+        throw new HttpIOException(HttpRequestError.ResponseEnded);
+      }
+      return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+      {
+        Content = new StringContent(ApiFixtureLoader.LoadResponse("native.fediverse.instance.slug")),
+      });
+    }
+  }
+
   [Theory]
   [InlineData(false, HttpStatusCode.OK, "blocked", null)]
   [InlineData(true, HttpStatusCode.Forbidden, "blocked", null)]

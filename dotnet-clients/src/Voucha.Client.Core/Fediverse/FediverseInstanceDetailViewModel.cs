@@ -115,7 +115,7 @@ public sealed class FediverseInstanceDetailViewModel : ObservableObject, IDispos
       OnPropertyChanged(nameof(IntegrationLabel));
       OnPropertyChanged(nameof(HasIntegrationLabel));
     }
-    catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException
+    catch (Exception ex) when (ex is HttpRequestException or IOException or System.Text.Json.JsonException
         || (ex is OperationCanceledException && !token.IsCancellationRequested))
     {
       // The private decision is optional. Keep the public profile available after a refusal.
