@@ -68,6 +68,14 @@ public struct ListItem: Codable, Identifiable, Sendable {
     public let createdAt: Date
     @TolerantNullable
     public var mediaType: String?
+    public let path: String?
+    public let isRead: Bool?
+    public let entityType: String?
+
+    private enum CodingKeys: String, CodingKey {
+        case id, listId, itemType, entityId, entityLabel, orderIndex, createdAt, mediaType, path, isRead
+        case entityType = "__entityType"
+    }
 
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
@@ -79,6 +87,9 @@ public struct ListItem: Codable, Identifiable, Sendable {
         try container.encodeIfPresent(orderIndex, forKey: .orderIndex)
         try container.encode(createdAt, forKey: .createdAt)
         try container.encode(mediaType, forKey: .mediaType)
+        try container.encodeIfPresent(path, forKey: .path)
+        try container.encodeIfPresent(isRead, forKey: .isRead)
+        try container.encodeIfPresent(entityType, forKey: .entityType)
     }
 }
 
@@ -92,9 +103,7 @@ public struct ListReference: Codable, Identifiable, Sendable {
     }
 }
 
-public struct ListItemReference: Codable, Identifiable, Sendable {
-    public let id: String
-}
+public typealias ListItemReference = ListReference
 
 public struct ListsSearchResponse: Codable, Sendable {
     public let results: [ListReference]
@@ -106,6 +115,27 @@ public struct ListItemsResponse: Codable, Sendable {
     public let results: [ListItemReference]
     public let pageInfo: Page<ListItemReference>.PageInfo
     public let listItems: [String: ListItem]
+    public let hydration: ReadingCardEntities
+
+    private enum CodingKeys: String, CodingKey {
+        case results, pageInfo, listItems
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        results = try fields.decode([ListItemReference].self, forKey: .results)
+        pageInfo = try fields.decode(Page<ListItemReference>.PageInfo.self, forKey: .pageInfo)
+        listItems = try fields.decode([String: ListItem].self, forKey: .listItems)
+        hydration = try ReadingCardEntities(from: decoder)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var fields = encoder.container(keyedBy: CodingKeys.self)
+        try fields.encode(results, forKey: .results)
+        try fields.encode(pageInfo, forKey: .pageInfo)
+        try fields.encode(listItems, forKey: .listItems)
+        try hydration.encode(to: encoder)
+    }
 }
 
 public struct ListResponse: Codable, Sendable {

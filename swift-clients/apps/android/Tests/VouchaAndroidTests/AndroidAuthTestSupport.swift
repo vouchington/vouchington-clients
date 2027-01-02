@@ -118,7 +118,7 @@ final class AndroidAuthURLProtocol: URLProtocol {
         switch path {
         case "/api/v1/auth/native/email-address/login":
             Data(#"{"mfaRequired":true,"loginAttemptId":"mfa-attempt"}"#.utf8)
-        case "/api/v1/my/identity":
+        case "/api/v1/my/identity", "/api/v1/memberships/me":
             identity
         case "/mutation":
             Data(#"{"code":"BOT_CHALLENGE_REQUIRED","action":"bot-challenge.mutation","message":"Verify"}"#.utf8)

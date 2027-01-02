@@ -56,9 +56,11 @@ struct ContentView: View {
                     if let userID = account.session.currentUserId, let epoch = account.session.publishedSessionEpoch {
                         NavigationStack {
                             AndroidProfileView(
-                                client: account.apiClient, config: account.config, userID: userID, epoch: epoch
+                                client: account.apiClient, config: account.config, userID: userID, epoch: epoch,
+                                currentUserID: { account.session.currentUserId }
                             )
                             .id(epoch)
+                            .id(userID)
                             .navigationTitle(message(.nativeSwiftProfileProfile))
                         }
                         .tabItem { Text(message(.nativeSwiftProfileProfile)) }

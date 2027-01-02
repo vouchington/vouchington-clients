@@ -83,6 +83,10 @@ public static partial class MauiProgram
             sp.GetRequiredService<ImageUploadHttpClient>()));
     builder.Services.AddSingleton<IDirectMessagesService, ApiDirectMessagesService>();
     builder.Services.AddSingleton<IMembershipAdministrationService, ApiMembershipAdministrationService>();
+#if WINDOWS
+    builder.Services.AddSingleton<Func<Microsoft.UI.Xaml.Window, Voucha.Client.Core.NativeBilling.IMicrosoftPurchaseContext>>(
+        owner => new WindowsMembershipStoreContext(owner));
+#endif
     AddIdentityVerificationServices(builder.Services);
     builder.Services.AddSingleton<INotificationsService, ApiNotificationsService>();
     AddChatServices(builder.Services);
