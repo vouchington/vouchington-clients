@@ -38,6 +38,22 @@ public sealed class MicrosoftMembershipStoreAdapter(
   private readonly TimeProvider clock = clock ?? throw new ArgumentNullException(nameof(clock));
   private int active;
 
+  public static string? ActiveSubscriptionSku(string productId, IEnumerable<(string Sku, bool Active)> licenses)
+  {
+    ArgumentException.ThrowIfNullOrWhiteSpace(productId);
+    ArgumentNullException.ThrowIfNull(licenses);
+    string? owned = null;
+    foreach (var (sku, active) in licenses)
+    {
+      if (!active) continue;
+      if (string.IsNullOrWhiteSpace(sku)) throw new MicrosoftStoreReconciliationException();
+      if (!sku.StartsWith(productId + "/", StringComparison.Ordinal)) continue;
+      if (owned is not null) throw new MicrosoftStoreReconciliationException();
+      owned = sku;
+    }
+    return owned;
+  }
+
   public async Task<MembershipStorePurchase> PurchaseAsync(JsonElement launch, CancellationToken cancellationToken)
   {
     cancellationToken.ThrowIfCancellationRequested();

@@ -36,10 +36,15 @@ public sealed partial class ApiMembershipPurchaseTransportTests
   [InlineData((MicrosoftPurchaseStatus)99)]
   [InlineData(MicrosoftPurchaseStatus.Succeeded)]
   [InlineData(MicrosoftPurchaseStatus.AlreadyPurchased)]
-  public async Task UncertainPaymentReconcilesOnExplicitRetryWithoutAnotherSheet(MicrosoftPurchaseStatus status)
+  [InlineData(MicrosoftPurchaseStatus.Succeeded, true)]
+  public async Task UncertainPaymentReconcilesOnExplicitRetryWithoutAnotherSheet(
+      MicrosoftPurchaseStatus status, bool timeout = false)
   {
     using var handler = Response(Tickets);
-    using var http = Http(handler);
+    using var http = new HttpClient(new EpochHandler(new TimeoutOnceHandler(handler, timeout)))
+    {
+      BaseAddress = new Uri("https://example.test"),
+    };
     var store = new StoreKeys { Result = status };
     var adapter = new MicrosoftMembershipStoreAdapter(store, Transport(http), new TicketClock());
     var harness = Harness.Created("native.memberships.purchase-intent.microsoft.default");
@@ -52,7 +57,7 @@ public sealed partial class ApiMembershipPurchaseTransportTests
     Task<MembershipPurchaseOutcome> Buy() => session.PurchaseAsync(id, "microsoft_store",
         NativeMembershipStore.MicrosoftStore, [plan with { Id = id }], harness.Empty, TestContext.Current.CancellationToken);
 
-    if (status == MicrosoftPurchaseStatus.Succeeded)
+    if (status == MicrosoftPurchaseStatus.Succeeded && !timeout)
       store.OnCollections = () => throw new IOException("fixture-sensitive-collections");
     if (status == MicrosoftPurchaseStatus.AlreadyPurchased)
       store.OnPurchase = () => throw new IOException("fixture-sensitive-purchase");
@@ -76,6 +81,18 @@ public sealed partial class ApiMembershipPurchaseTransportTests
     Assert.Equal([Product], store.Purchased);
     Assert.Equal(["idem-1", "idem-1"], harness.Transport.IntentBodies.Select(body => body.IdempotencyKey));
     Assert.Equal("idem-1", Assert.Single(harness.Transport.VerificationBodies).IdempotencyKey);
+  }
+
+  [Fact]
+  public void ExpiredOrUnrelatedLicensesDoNotBlockResubscription()
+  {
+    Assert.Null(MicrosoftMembershipStoreAdapter.ActiveSubscriptionSku(Product, []));
+    Assert.Null(MicrosoftMembershipStoreAdapter.ActiveSubscriptionSku(Product, [(StoreSku, false), (Product + "2/0010", true)]));
+    Assert.Equal(StoreSku, MicrosoftMembershipStoreAdapter.ActiveSubscriptionSku(Product, [(StoreSku, true)]));
+    Assert.Throws<MicrosoftStoreReconciliationException>(() =>
+        MicrosoftMembershipStoreAdapter.ActiveSubscriptionSku(Product, [(StoreSku, true), (Product + "/0002", true)]));
+    Assert.Throws<MicrosoftStoreReconciliationException>(() =>
+        MicrosoftMembershipStoreAdapter.ActiveSubscriptionSku(Product, [("", true)]));
   }
 
   [Theory]
@@ -123,6 +140,16 @@ public sealed partial class ApiMembershipPurchaseTransportTests
     Assert.Single(store.Queried);
     Assert.Empty(store.Purchased);
     Assert.Empty(handler.Requests);
+  }
+
+  private sealed class TimeoutOnceHandler(HttpMessageHandler inner, bool timeout) : DelegatingHandler(inner)
+  {
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      if (!timeout) return base.SendAsync(request, cancellationToken);
+      timeout = false;
+      throw new TaskCanceledException("fixture-sensitive-timeout");
+    }
   }
 
   private sealed partial class StoreKeys : IMicrosoftPurchaseContext

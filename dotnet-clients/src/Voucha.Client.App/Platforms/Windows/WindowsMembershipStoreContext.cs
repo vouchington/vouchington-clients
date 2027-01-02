@@ -16,14 +16,10 @@ internal sealed class WindowsMembershipStoreContext(Microsoft.UI.Xaml.Window own
       MainThread.InvokeOnMainThreadAsync<string?>(async () =>
       {
         cancellationToken.ThrowIfCancellationRequested();
-        var result = await Context.GetUserCollectionAsync(["Durable"]).AsTask(cancellationToken);
-        if (result.ExtendedError is not null) throw new MicrosoftStoreReconciliationException();
-        if (!result.Products.TryGetValue(productId, out var product)) return null;
-        if (product.StoreId != productId) throw new MicrosoftStoreReconciliationException();
-        var owned = product.Skus.Where(sku => sku.IsSubscription && sku.IsInUserCollection).ToArray();
-        if (owned.Length != 1 || string.IsNullOrWhiteSpace(owned[0].StoreId))
-          throw new MicrosoftStoreReconciliationException();
-        return owned[0].StoreId;
+        var license = await Context.GetAppLicenseAsync().AsTask(cancellationToken);
+        if (!license.IsActive) throw new MicrosoftStoreReconciliationException();
+        return MicrosoftMembershipStoreAdapter.ActiveSubscriptionSku(productId,
+            license.AddOnLicenses.Values.Select(item => (item.SkuStoreId, item.IsActive)));
       });
 
   public Task<MicrosoftPurchaseStatus> RequestPurchaseAsync(string productId, CancellationToken cancellationToken) =>
