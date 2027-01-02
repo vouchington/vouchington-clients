@@ -97,7 +97,8 @@ final class AndroidMembershipModel {
     }
 
     func restore(
-        using run: (APIClient, String, UInt64, AndroidPlayCatalog) async throws -> UiMessageKey = AndroidPlayRestore.run
+        using run: (APIClient, String, UInt64, AndroidPlayCatalog, @MainActor () async -> Void) async throws
+            -> UiMessageKey = AndroidPlayRestore.run
     ) async {
         guard canRestore, let catalog, !Task.isCancelled else { return }
         let token = generation
@@ -105,7 +106,11 @@ final class AndroidMembershipModel {
         restoreStatus = .nativeMembershipRestoreInProgress
         defer { if generation == token { restoring = false } }
         do {
-            let outcome = try await run(client, userID, epoch, catalog)
+            let outcome = try await run(client, userID, epoch, catalog) {
+                guard token == generation, current, !Task.isCancelled, let updated = try? await read(),
+                      token == generation, current, !Task.isCancelled else { return }
+                snapshot = updated
+            }
             guard token == generation, current, !Task.isCancelled else { return }
             let updated = try await read()
             guard token == generation, current, !Task.isCancelled else { return }

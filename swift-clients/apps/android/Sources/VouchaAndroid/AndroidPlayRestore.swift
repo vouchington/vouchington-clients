@@ -16,7 +16,8 @@ extension AndroidPlayCatalog {
 
 enum AndroidPlayRestore {
     static func run(
-        _ client: APIClient, _ userID: String, _ epoch: UInt64, _ expected: AndroidPlayCatalog
+        _ client: APIClient, _ userID: String, _ epoch: UInt64, _ expected: AndroidPlayCatalog,
+        _ refresh: @MainActor () async -> Void
     ) async throws -> UiMessageKey {
         let transport = try await MembershipAPITransport(client: client, accountId: userID, expectedEpoch: epoch)
         guard try await AndroidPlayCatalog.load(client, epoch: epoch) == expected else {
@@ -42,19 +43,40 @@ enum AndroidPlayRestore {
                 failed = true
             }
         }
-        // Deliver every token before waiting for a pending purchase to settle.
-        for result in accepted {
-            try Task.checkCancellation()
-            do {
-                let status = try await session.finishPlayObservation(result)
-                if status.status != "verified" { failed = true }
-            } catch {
-                try transport.checkSession()
-                failed = true
-            }
+        let complete = try await observe(accepted, refresh: refresh) { result in
+            try await session.finishPlayObservation(result).status == "verified"
         }
-        if failed { return .nativeMembershipRestoreFailed }
+        try transport.checkSession()
+        if failed || !complete { return .nativeMembershipRestoreFailed }
         return rows.isEmpty ? .nativeMembershipRestoreEmpty : .nativeMembershipRestoreSubmitted
+    }
+
+    /// An unsettled purchase must not hide a verified entitlement from another token.
+    static func observe(
+        _ accepted: [MembershipVerificationSubmissionResult],
+        refresh: @MainActor () async -> Void,
+        verify: @escaping @Sendable (MembershipVerificationSubmissionResult) async throws -> Bool
+    ) async throws -> Bool {
+        try await withThrowingTaskGroup(of: Bool.self) { group in
+            for result in accepted {
+                group.addTask {
+                    do {
+                        return try await verify(result)
+                    } catch is CancellationError {
+                        throw CancellationError()
+                    } catch {
+                        return false
+                    }
+                }
+            }
+            var success = true
+            for try await verified in group {
+                try Task.checkCancellation()
+                if !verified { success = false }
+                if verified, !group.isEmpty { await refresh() }
+            }
+            return success
+        }
     }
 
     private static func query(_ catalog: AndroidPlayCatalog) async throws -> [AndroidPlayCatalog.Row] {

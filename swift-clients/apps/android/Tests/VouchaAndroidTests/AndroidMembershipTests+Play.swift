@@ -11,6 +11,47 @@ import XCTest
 
 extension AndroidMembershipTests {
     @MainActor
+    func testVerifiedPlanAppearsWhileAnotherPlayPurchaseIsPending() async throws {
+        let client = try makeClient()
+        let model = AndroidMembershipModel(
+            client: client, userID: "one", epoch: client.sessionEpoch, currentUserID: { "one" }
+        )
+        AndroidAuthURLProtocol.setIdentity(Data(#"{"membership":null}"#.utf8))
+        await model.load()
+        let test = try playProduct("test")
+        await model.loadCatalog { _, _ in AndroidPlayCatalog([test]) }
+        let results = try ["pending", "settled"].map { id in
+            let data = Data("""
+            {"verification":{"id":"\(
+                id
+            )","status":"pending","provider":"google_play","reasonCode":null,"createdAt":"now"}}
+            """.utf8)
+            return try MembershipVerificationSubmissionResult.created(
+                JSONDecoder().decode(NativeMembershipVerificationResponse.self, from: data)
+            )
+        }
+        let (gate, signal) = AsyncStream<Void>.makeStream()
+        await model.restore { _, _, _, _, refresh in
+            AndroidAuthURLProtocol.setIdentity(Data(#"{"membership":{"plan":"plus","status":"active"}}"#.utf8))
+            let success = try await AndroidPlayRestore.observe(results, refresh: {
+                await refresh()
+                XCTAssertTrue(model.restoring)
+                XCTAssertEqual(model.plan, .nativeSwiftPresentationValuesPlus)
+                signal.finish()
+            }) { result in
+                if result.verification.id == "pending" {
+                    for await _ in gate {}
+                }
+                return true
+            }
+            XCTAssertTrue(success)
+            return .nativeMembershipRestoreSubmitted
+        }
+        XCTAssertEqual(model.plan, .nativeSwiftPresentationValuesPlus)
+        XCTAssertEqual(AndroidAuthURLProtocol.requestSnapshot().count, 3)
+    }
+
+    @MainActor
     func testCatalogFailurePreservesPlanAndAllowsRetryWithoutQueryingPlay() async throws {
         let client = try makeClient()
         let model = AndroidMembershipModel(
@@ -41,7 +82,7 @@ extension AndroidMembershipTests {
         AndroidAuthURLProtocol.setIdentity(Data(#"{"membership":null}"#.utf8))
         await model.load()
         XCTAssertFalse(model.canRestore)
-        await model.restore { _, _, _, _ in
+        await model.restore { _, _, _, _, _ in
             XCTFail("A missing catalog must not start Play")
             return .nativeMembershipRestoreEmpty
         }
@@ -53,7 +94,7 @@ extension AndroidMembershipTests {
         await model.loadCatalog { _, _ in AndroidPlayCatalog([test]) }
         XCTAssertTrue(model.canRestore)
         XCTAssertEqual(AndroidAuthURLProtocol.requestSnapshot().count, 1)
-        await model.restore { _, user, _, catalog in
+        await model.restore { _, user, _, catalog, _ in
             XCTAssertFalse(model.canRestore)
             XCTAssertEqual(user, "one")
             XCTAssertEqual(catalog.plans.first?.product, "voucha.plus.monthly")
@@ -61,7 +102,7 @@ extension AndroidMembershipTests {
         }
         XCTAssertEqual(model.feedback, .nativeMembershipRestoreSubmitted)
         XCTAssertEqual(AndroidAuthURLProtocol.requestSnapshot().count, 2)
-        await model.restore { _, _, _, _ in
+        await model.restore { _, _, _, _, _ in
             client.fenceSessionRequests()
             return .nativeMembershipRestoreEmpty
         }
@@ -81,9 +122,9 @@ extension AndroidMembershipTests {
         let product = try playProduct("test")
         await model.load()
         await model.loadCatalog { _, _ in AndroidPlayCatalog([product]) }
-        await model.restore { _, _, _, _ in
+        await model.restore { _, _, _, _, _ in
             XCTAssertEqual(model.feedback, .nativeMembershipRestoreInProgress)
-            await model.restore { _, _, _, _ in
+            await model.restore { _, _, _, _, _ in
                 XCTFail("A second tap cannot start another Play request")
                 return .nativeMembershipRestoreSubmitted
             }
