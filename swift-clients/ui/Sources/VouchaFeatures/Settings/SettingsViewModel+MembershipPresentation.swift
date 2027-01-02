@@ -95,9 +95,10 @@ public extension SettingsViewModel {
 
     private func presentation(for plan: String) -> MembershipPlanPresentation {
         let isCurrent = currentMembershipPlanId == plan
+        let options = storePriceOptions(for: plan)
         let priceSummaryText = plan == "free"
             ? localized(.nativeSwiftMembershipFree)
-            : paidPriceSummary(showsStoreSchedule: false)
+            : paidPriceSummary(options)
         return MembershipPlanPresentation(
             id: plan,
             title: membershipPlanTitle(plan),
@@ -105,7 +106,7 @@ public extension SettingsViewModel {
                 ? currentMembershipStateText ?? localized(.nativeSwiftMembershipCurrentPlanPeriod)
                 : nil,
             priceSummaryText: priceSummaryText,
-            priceOptions: storePriceOptions(for: plan, showsStoreSchedule: false),
+            priceOptions: options,
             featureBullets: membershipFeatures(for: plan),
             purchaseButtonTitle: purchaseTitle(for: plan, isCurrent: isCurrent),
             purchaseButtonHint: purchaseHint(for: plan),
@@ -113,26 +114,19 @@ public extension SettingsViewModel {
         )
     }
 
-    private func paidPriceSummary(showsStoreSchedule: Bool) -> String {
-        guard showsStoreSchedule else {
-            return localized(.nativeSwiftMembershipPriceUnavailable)
-        }
-        return localized(
-            .nativeSwiftMembershipStartingAt,
-            parameters: ["price": localized(.nativeSwiftMembershipPrice)]
-        )
+    private func paidPriceSummary(_ options: [MembershipPlanPresentation.PriceOption]) -> String {
+        guard let first = options.first else { return localized(.nativeSwiftMembershipPriceUnavailable) }
+        guard options.count > 1 else { return localized(.nativeSwiftMembershipPrice) }
+        return localized(.nativeSwiftMembershipStartingAt, parameters: ["price": first.priceText])
     }
 
-    private func storePriceOptions(
-        for plan: String,
-        showsStoreSchedule: Bool
-    ) -> [MembershipPlanPresentation.PriceOption] {
-        guard showsStoreSchedule, plan != "free" else { return [] }
-        return membershipPlans[plan, default: []].map { sku in
+    private func storePriceOptions(for plan: String) -> [MembershipPlanPresentation.PriceOption] {
+        guard !membershipSnapshotIsStale else { return [] }
+        return applePrices.resolved.filter { $0.plan == plan }.map { quote in
             MembershipPlanPresentation.PriceOption(
-                id: sku.id,
-                priceText: localized(.nativeSwiftMembershipPriceUnavailable),
-                intervalText: normalizedMembershipInterval(sku.interval)
+                id: quote.product.id,
+                priceText: quote.product.displayPrice,
+                intervalText: normalizedMembershipInterval(quote.product.interval)
             )
         }
     }

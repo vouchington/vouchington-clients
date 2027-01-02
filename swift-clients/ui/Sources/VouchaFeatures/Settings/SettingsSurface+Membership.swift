@@ -36,6 +36,9 @@ extension SettingsSurface {
                         membershipPlanCard(plan)
                     }
                 }
+                .task(id: viewModel.applePrices.id) {
+                    await viewModel.loadApplePrices()
+                }
             }
         }
     }
