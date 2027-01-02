@@ -12,6 +12,46 @@ namespace Voucha.Client.Core.Tests.Analytics;
 
 public sealed class ProductSurfaceSignalTests
 {
+  [Theory]
+  [InlineData(EntityPage.Post, "post")]
+  [InlineData(EntityPage.User, "user")]
+  public async Task MountedVisitCountsViewerSwitchButIgnoresRefreshAndUnfinishedLoads(EntityPage page, string kind)
+  {
+    const string id = "00000000-0000-7000-8000-000000000001";
+    var session = new PublicLandingSession();
+    using var handler = new SessionProductSurfaceAnalyticsTests.RecordingHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
+    var signals = new SessionProductSurfaceAnalytics(new VouchaApiClient(http), session, _ => Task.CompletedTask);
+    var visit = new VisibleEntityVisit();
+    var token = TestContext.Current.CancellationToken;
+    visit.Prepare(session, signals, page)!(id);
+    await signals.LastDispatch.WaitAsync(token);
+    session.Set("viewer-1");
+    visit.Prepare(session, signals, page)!(id);
+    Assert.Single(handler.Bodies);
+    var late = visit.Prepare(session, signals, page)!;
+    session.Set("viewer-2");
+    late(id);
+    Assert.NotNull(visit.Prepare(session, signals, page));
+    Assert.Single(handler.Bodies);
+    visit.Prepare(session, signals, page)!(id);
+    await signals.LastDispatch.WaitAsync(token);
+    Assert.Equal(2, handler.Bodies.Count);
+    visit.Reset();
+    visit.Prepare(session, signals, page)!(id);
+    await signals.LastDispatch.WaitAsync(token);
+    Assert.Equal(3, handler.Bodies.Count);
+    session.Set(null);
+    Assert.Null(visit.Prepare(session, signals, page));
+    Assert.All(handler.Bodies, payload =>
+    {
+      using var document = JsonDocument.Parse(payload!);
+      var row = Assert.Single(document.RootElement.GetProperty("events").EnumerateArray());
+      Assert.Equal(kind, row.GetProperty("page_kind").GetString());
+      Assert.Equal(id, row.GetProperty("page_id").GetString());
+    });
+  }
+
   [Fact]
   public async Task EntityVisitsUseResolvedIdsAndDropStaleOrAnonymousLoads()
   {

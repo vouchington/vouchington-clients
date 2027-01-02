@@ -12,7 +12,7 @@ public partial class ProfilePage
 {
   private string? lastSessionUserId;
 
-  private string? viewedProfile;
+  private readonly VisibleEntityVisit viewedProfile = new();
   private int profilePageRevision;
   private bool lastAdministrator;
   private bool IsAdministrator =>
@@ -28,7 +28,7 @@ public partial class ProfilePage
   {
     if (string.IsNullOrWhiteSpace(idOrUsername)) return;
     var revision = ++profilePageRevision;
-    var visit = serviceProvider?.GetService<IProductSurfaceAnalytics>()?.PrepareEntityVisit(EntityPage.User);
+    var visit = viewedProfile.Prepare(sessionStore, serviceProvider?.GetService<IProductSurfaceAnalytics>(), EntityPage.User);
     await viewModel.LoadPublicScopeAsync(idOrUsername, hasLoaded ? viewModel.ProfileScope : initialScope).ConfigureAwait(true);
     if (revision != profilePageRevision || viewModel.State != LoadState.Loaded) return;
     RecordProfileVisit(visit);
@@ -38,9 +38,8 @@ public partial class ProfilePage
   private void RecordProfileVisit(Action<string>? visit)
   {
     if (visit is not null && sessionChangedSubscription.IsAttached && viewModel.ProfileScope.IsOverview
-        && viewModel.User?.Id is { } id && viewedProfile != id)
+        && viewModel.User?.Id is { } id)
     {
-      viewedProfile = id;
       visit(id);
     }
   }
@@ -49,7 +48,7 @@ public partial class ProfilePage
   {
     var revision = profilePageRevision;
     var visit = !string.IsNullOrWhiteSpace(idOrUsername) && !viewModel.ProfileScope.IsOverview
-        ? serviceProvider?.GetService<IProductSurfaceAnalytics>()?.PrepareEntityVisit(EntityPage.User) : null;
+        ? viewedProfile.Prepare(sessionStore, serviceProvider?.GetService<IProductSurfaceAnalytics>(), EntityPage.User) : null;
     await viewModel.SelectScopeAsync(row.Collection).ConfigureAwait(true);
     if (revision == profilePageRevision && viewModel.State == LoadState.Loaded && viewModel.CollectionErrorMessage is null)
       RecordProfileVisit(visit);
