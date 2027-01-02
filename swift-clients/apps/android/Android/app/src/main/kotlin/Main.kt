@@ -38,6 +38,7 @@ open class AndroidAppMain: Application {
     override fun onCreate() {
         super.onCreate()
         pendingTurnContext = applicationContext
+        PlayRestoreBridge.attach(applicationContext)
         logger.info("starting app")
         cookieSnapshotContext = applicationContext
         ProcessInfo.launch(applicationContext)
