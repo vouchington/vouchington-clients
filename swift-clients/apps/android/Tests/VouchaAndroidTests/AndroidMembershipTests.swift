@@ -117,7 +117,7 @@ final class AndroidMembershipTests: XCTestCase {
         weak var model: AndroidMembershipModel?
     }
 
-    private func makeClient() throws -> APIClient {
+    func makeClient() throws -> APIClient {
         try APIClient(
             config: AppConfig(baseURL: XCTUnwrap(URL(string: "https://example.test"))),
             cookieStorage: XCTUnwrap(URLSessionConfiguration.ephemeral.httpCookieStorage),

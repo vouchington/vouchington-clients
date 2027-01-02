@@ -1,7 +1,8 @@
 # Android Play Console policy checklist
 
-Draft for [#65](https://github.com/vouchington/vouchington-clients/issues/65). The dependency,
-profile photo and telemetry inventory was checked against `42ff76f9` on 2026-12-27.
+Draft for [#65](https://github.com/vouchington/vouchington-clients/issues/65). The original
+dependency, profile photo and telemetry inventory was checked against `42ff76f9` on 2026-12-27.
+The Play Billing and local JUnit declarations were checked against `bb2a2e96` on 2027-01-02.
 The earlier policy review dates to 2026-10-21.
 This is a release preparation worksheet, not submitted declarations, a privacy certification, or
 release approval. Every unchecked item needs release-owner evidence. Recheck policy links and

@@ -9,13 +9,13 @@ import VouchaTestSupport
 import XCTest
 
 final class MembershipAPITransportTests: XCTestCase {
-    private typealias Reply = SessionRecoveryTransport.Reply
+    typealias Reply = SessionRecoveryTransport.Reply
     private let host = "membership-\(UUID().uuidString.lowercased()).test"
-    private let wire = SessionRecoveryTransport()
-    private let storage = MembershipEvidenceStorageDouble()
-    private let store = MembershipRecordingStore()
-    private let key = "00000000-0000-7000-8000-000000000803"
-    private let nextKey = "00000000-0000-7000-8000-000000000804"
+    let wire = SessionRecoveryTransport()
+    let storage = MembershipEvidenceStorageDouble()
+    let store = MembershipRecordingStore()
+    let key = "00000000-0000-7000-8000-000000000803"
+    let nextKey = "00000000-0000-7000-8000-000000000804"
     private let verificationId = "00000000-0000-7000-8000-000000000807"
 
     override func tearDown() {
@@ -23,7 +23,7 @@ final class MembershipAPITransportTests: XCTestCase {
         super.tearDown()
     }
 
-    private func client(_ responses: [Reply]) throws -> APIClient {
+    func client(_ responses: [Reply]) throws -> APIClient {
         wire.handler = { _, index in
             guard index <= responses.count else { return Reply(status: 500, body: Data()) }
             return responses[index - 1]
@@ -57,7 +57,7 @@ final class MembershipAPITransportTests: XCTestCase {
         )
     }
 
-    private func identity(_ id: String = "user-1") -> Reply {
+    func identity(_ id: String = "user-1") -> Reply {
         Reply(status: 200, body: Data(#"{"identity":{"id":"\#(id)"}}"#.utf8))
     }
 

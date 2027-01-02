@@ -8,7 +8,7 @@ public struct MembershipEvidenceOutbox: Sendable {
         let submission: NativeMembershipVerificationSubmission
     }
 
-    private struct AppleReplay: Codable {
+    private struct StoreReplay: Codable {
         let digest: Data
         let key: String
     }
@@ -64,22 +64,30 @@ public struct MembershipEvidenceOutbox: Sendable {
             guard current.provider == submission.provider, current.purchaseIntentId == submission.purchaseIntentId,
                   try canonical(current.evidence) == canonical(submission.evidence)
             else { throw MembershipPurchaseError.conflictingEvidence }
-            if accepted, current.provider == "apple_app_store" {
+            if accepted, let replayScope = replayScope(current.provider, scope: scope) {
                 let digest = try fingerprint(current, transaction: queue[index].transaction)
-                var accepted = try replays(scope)
+                var accepted = try replays(replayScope)
                 accepted.removeAll { $0.digest == digest }
-                accepted.append(AppleReplay(digest: digest, key: current.idempotencyKey))
+                accepted.append(StoreReplay(digest: digest, key: current.idempotencyKey))
                 // Keep the secure item small. Never evict an unacknowledged payment.
-                try storage.writeEvidence(JSONEncoder().encode(accepted.suffix(24)), scope: "apple-replay:" + scope)
+                try storage.writeEvidence(JSONEncoder().encode(accepted.suffix(24)), scope: replayScope)
             }
             queue.remove(at: index)
             try storage.writeEvidence(queue.isEmpty ? nil : JSONEncoder().encode(queue), scope: scope)
         }
     }
 
-    private func replays(_ scope: String) throws -> [AppleReplay] {
-        guard let data = try storage.readEvidence(scope: "apple-replay:" + scope) else { return [] }
-        return try JSONDecoder().decode([AppleReplay].self, from: data)
+    private func replayScope(_ provider: String, scope: String) -> String? {
+        switch provider {
+        case "apple_app_store": "apple-replay:" + scope
+        case "google_play": "play-replay:" + scope
+        default: nil
+        }
+    }
+
+    private func replays(_ scope: String) throws -> [StoreReplay] {
+        guard let data = try storage.readEvidence(scope: scope) else { return [] }
+        return try JSONDecoder().decode([StoreReplay].self, from: data)
     }
 
     private func fingerprint(_ body: NativeMembershipVerificationSubmission, transaction: String) throws -> Data {
@@ -90,9 +98,9 @@ public struct MembershipEvidenceOutbox: Sendable {
     private func replayIfAccepted(
         _ body: NativeMembershipVerificationSubmission, transaction: String, scope: String
     ) throws -> NativeMembershipVerificationSubmission {
-        guard body.provider == "apple_app_store" else { return body }
+        guard let replayScope = replayScope(body.provider, scope: scope) else { return body }
         let digest = try fingerprint(body, transaction: transaction)
-        guard let match = try replays(scope).first(where: { $0.digest == digest }) else { return body }
+        guard let match = try replays(replayScope).first(where: { $0.digest == digest }) else { return body }
         return NativeMembershipVerificationSubmission(
             evidence: body.evidence, idempotencyKey: match.key,
             provider: body.provider, purchaseIntentId: body.purchaseIntentId

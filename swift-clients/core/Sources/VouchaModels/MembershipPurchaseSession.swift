@@ -10,7 +10,7 @@ public struct MembershipPurchaseSession: Sendable {
     private let store: any MembershipStoreAdapter
     let outbox: MembershipEvidenceOutbox
     private let attempts = AttemptKeys()
-    private let keys: any MembershipIdempotencyKeys
+    let keys: any MembershipIdempotencyKeys
     let clock: any MembershipPurchaseClock
     let signals: MembershipPurchaseSignals
 
