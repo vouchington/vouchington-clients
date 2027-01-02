@@ -90,10 +90,13 @@ internal sealed class ReaderViewport
     positions.Clear();
     if (!active || items() is not { } source) return;
     var next = context();
-    if (observations is not { IsCurrent: true } || next?.Matches(displayed) != true)
+    // A refresh can clear the community and rows before the replacement arrives.
+    // Keep the seen set but no positions while the list has no displayed context.
+    if (next is null) return;
+    if (observations is not { IsCurrent: true } || !next.Matches(displayed))
     {
       displayed = next;
-      observations = next is null ? null : analytics.BeginList(next.List);
+      observations = analytics.BeginList(next.List);
     }
     if (observations is null) return;
     var index = 0;

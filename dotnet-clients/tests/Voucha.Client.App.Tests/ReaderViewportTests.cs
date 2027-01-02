@@ -141,15 +141,52 @@ public sealed class ReaderViewportTests
     tracker.Measure();
     await handler.Next(new(next.Id), 2);
 
+    var later = Article(5);
+    list.ItemsSource = new[] { lead, later };
     group.IsExpanded = false;
-    var replacement = Article(5);
-    list.ItemsSource = new[] { lead, replacement };
+    card.BindingContext = later;
+    tracker.Measure();
+    await handler.Next(new(later.Id), 1);
+
+    var replacement = Article(6);
+    list.ItemsSource = new[] { replacement };
     card.BindingContext = replacement;
     tracker.Measure();
-    await handler.Next(new(replacement.Id), 1);
+    await handler.Next(new(replacement.Id), 0);
 
     static NewsFeedItem Article(int number) =>
         new($"00000000-0000-7000-8000-{number:D12}", "Title", "Source", "", null, DateTimeOffset.UnixEpoch);
+  }
+
+  [Fact]
+  public async Task ClearingTheCommunityWhileReloadingDoesNotCountTheSamePostAgain()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    _ = new Application();
+    using var handler = new Events();
+    using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
+    var signals = new SessionProductSurfaceAnalytics(new VouchaApiClient(http), new ConfirmationSessionStore());
+    var first = new Row("00000000-0000-7000-8000-000000000001");
+    var second = new Row("00000000-0000-7000-8000-000000000002");
+    var list = new CollectionView { ItemsSource = new[] { first } };
+    var card = new Border { BindingContext = first };
+    var community = new ReaderList("community_posts", "00000000-0000-7000-8000-000000000003");
+    ReaderContext? displayed = new(community, "posts");
+    var tracker = new ReaderViewport(new ContentPage { Content = list }, list, signals,
+        () => displayed, item => ((Row)item).Id, (_, _) => true);
+    tracker.SetActive(true);
+    tracker.Track(card);
+    tracker.Measure();
+    await handler.Next(first, 0);
+
+    displayed = null;
+    list.ItemsSource = Array.Empty<Row>();
+    displayed = new(community, "posts");
+    list.ItemsSource = new[] { first, second };
+    tracker.Measure();
+    card.BindingContext = second;
+    tracker.Measure();
+    await handler.Next(second, 1);
   }
 
   private sealed record Row(string Id);
