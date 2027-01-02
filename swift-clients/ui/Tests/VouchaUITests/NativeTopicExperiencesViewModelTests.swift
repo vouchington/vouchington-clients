@@ -9,11 +9,13 @@ final class NativeTopicExperiencesViewModelTests: NativeRouteSurfaceViewModelTes
     func testShowLoadsTheSummaryAndTheFirstPageWithTheWebsQuery() async throws {
         TopicExperiencesStub.producer()
         let topic = TopicExperiencesStub.producerTopic
-        let model = try NativeTopicExperiencesViewModel(client: makeClient())
+        var resolved: [String] = []
+        let model = try NativeTopicExperiencesViewModel(client: makeClient()) { resolved.append($0) }
 
         await model.show(topic: topic)
         await model.show(topic: topic)
 
+        XCTAssertEqual(resolved, ["id-\(topic)", "id-\(topic)"])
         XCTAssertEqual(model.summary.map(\.count), [1, 1, 1])
         XCTAssertEqual(model.pagination.items.map { $0.id.suffix(4) }.sorted(), ["1111", "1112", "1113", "1114"])
         XCTAssertFalse(model.pagination.hasMore)

@@ -13,6 +13,39 @@ namespace Voucha.Client.Core.Tests.Analytics;
 public sealed class ProductSurfaceSignalTests
 {
   [Fact]
+  public async Task EntityVisitsUseResolvedIdsAndDropStaleOrAnonymousLoads()
+  {
+    const string id = "00000000-0000-7000-8000-000000000001";
+    var session = new PublicLandingSession();
+    var handler = new SessionProductSurfaceAnalyticsTests.RecordingHandler();
+    using var http = new HttpClient(handler) { BaseAddress = new("https://api.test") };
+    var flush = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var signals = new SessionProductSurfaceAnalytics(new VouchaApiClient(http), session, token => flush.Task.WaitAsync(token));
+    var stale = Assert.IsType<Action<string>>(signals.PrepareEntityVisit(EntityPage.User));
+    session.Set(null);
+    Assert.Null(signals.PrepareEntityVisit(EntityPage.Post));
+    session.Set("next");
+    stale(id);
+    signals.PrepareEntityVisit(EntityPage.Post)!("private-slug");
+    using var topic = new TopicDetailViewModel(new TopicService("topic", []), productSignals: signals);
+    await topic.LoadAsync(id, TestContext.Current.CancellationToken);
+    await topic.LoadAsync(id, TestContext.Current.CancellationToken);
+    signals.PrepareEntityVisit(EntityPage.Post)!(id);
+    signals.PrepareEntityVisit(EntityPage.User)!(id);
+    flush.SetResult();
+    await signals.LastDispatch.WaitAsync(TestContext.Current.CancellationToken);
+    using var body = JsonDocument.Parse(Assert.Single(handler.Bodies)!);
+    var rows = body.RootElement.GetProperty("events").EnumerateArray().ToArray();
+    Assert.Equal(["topic", "post", "user"], rows.Select(row => row.GetProperty("page_kind").GetString()));
+    Assert.All(rows, row =>
+    {
+      Assert.Equal(3, row.EnumerateObject().Count());
+      Assert.Equal("page_view", row.GetProperty("type").GetString());
+      Assert.Equal(id, row.GetProperty("page_id").GetString());
+    });
+  }
+
+  [Fact]
   public async Task FeedArticleAndLandingActionsReachTheSessionTransportInOneBatch()
   {
     const string feed = "00000000-0000-7000-8000-000000000001";
@@ -263,6 +296,7 @@ public sealed class ProductSurfaceSignalTests
 
     public List<string> ItemViews { get; } = [];
 
+    public Action<string>? PrepareEntityVisit(EntityPage page) => null;
     public void RecordLandingPageVisit(string landingPageId) =>
         throw new NotSupportedException();
 

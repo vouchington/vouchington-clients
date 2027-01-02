@@ -1,6 +1,9 @@
 using System.Diagnostics.CodeAnalysis;
 
+using Microsoft.Extensions.DependencyInjection;
+using Voucha.Client.Core.Analytics;
 using Voucha.Client.Core.Auth;
+using Voucha.Client.Core.Profiles;
 using Voucha.Client.Core.Support;
 
 namespace Voucha.Client.App.Pages;
@@ -9,6 +12,7 @@ public partial class ProfilePage
 {
   private string? lastSessionUserId;
 
+  private string? viewedProfile;
   private int profilePageRevision;
   private bool lastAdministrator;
   private bool IsAdministrator =>
@@ -24,9 +28,31 @@ public partial class ProfilePage
   {
     if (string.IsNullOrWhiteSpace(idOrUsername)) return;
     var revision = ++profilePageRevision;
+    var visit = serviceProvider?.GetService<IProductSurfaceAnalytics>()?.PrepareEntityVisit(EntityPage.User);
     await viewModel.LoadPublicScopeAsync(idOrUsername, hasLoaded ? viewModel.ProfileScope : initialScope).ConfigureAwait(true);
     if (revision != profilePageRevision || viewModel.State != LoadState.Loaded) return;
+    RecordProfileVisit(visit);
     await viewModel.LoadAdminLandingPagesAsync(viewModel.User?.Id ?? string.Empty, IsAdministrator).ConfigureAwait(true);
+  }
+
+  private void RecordProfileVisit(Action<string>? visit)
+  {
+    if (visit is not null && sessionChangedSubscription.IsAttached && viewModel.ProfileScope.IsOverview
+        && viewModel.User?.Id is { } id && viewedProfile != id)
+    {
+      viewedProfile = id;
+      visit(id);
+    }
+  }
+
+  private async Task SelectProfileScopeAsync(ProfileScopeTabRow row)
+  {
+    var revision = profilePageRevision;
+    var visit = !string.IsNullOrWhiteSpace(idOrUsername) && !viewModel.ProfileScope.IsOverview
+        ? serviceProvider?.GetService<IProductSurfaceAnalytics>()?.PrepareEntityVisit(EntityPage.User) : null;
+    await viewModel.SelectScopeAsync(row.Collection).ConfigureAwait(true);
+    if (revision == profilePageRevision && viewModel.State == LoadState.Loaded && viewModel.CollectionErrorMessage is null)
+      RecordProfileVisit(visit);
   }
 
   private bool IsStaffViewer => sessionStore.Current.Identity?.Roles?.Any(role =>

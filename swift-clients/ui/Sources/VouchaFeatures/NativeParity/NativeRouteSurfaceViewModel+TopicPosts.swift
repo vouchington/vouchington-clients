@@ -36,6 +36,7 @@ extension NativeRouteSurfaceViewModel {
             topicDetailId = response.topic.id
         }
         guard let topicDetailId else { return nil }
+        recordEntityVisit(.topic, id: topicDetailId)
         return collection == "reviews" ? .reviewTopic(topicDetailId) : .topics(topicDetailId)
     }
 }

@@ -21,7 +21,8 @@ public sealed class ProfilePageSourceTests
     Assert.Contains("IsVisible=\"{Binding CanFollowUser}\"", xaml, StringComparison.Ordinal);
     Assert.Contains("IsVisible=\"{Binding CanUnfollowUser}\"", xaml, StringComparison.Ordinal);
     Assert.Contains("Clicked=\"OnLoadMoreClicked\"", xaml, StringComparison.Ordinal);
-    Assert.Contains("RunProfileActionAsync(() => viewModel.SelectScopeAsync(row.Collection))", scopes, StringComparison.Ordinal);
+    Assert.Contains("RunProfileActionAsync(() => SelectProfileScopeAsync(row))", scopes, StringComparison.Ordinal);
+    Assert.Contains("viewModel.SelectScopeAsync(row.Collection)", ReadPage("ProfilePage.StaffProvenance.cs"), StringComparison.Ordinal);
     Assert.Contains("RunProfileActionAsync(() => viewModel.LoadMoreAsync())", scopes, StringComparison.Ordinal);
     Assert.Contains("catch (Exception ex)", safeRun, StringComparison.Ordinal);
     Assert.Contains("viewModel.ReportUnexpectedProfileActionError(ex);", safeRun, StringComparison.Ordinal);

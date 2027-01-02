@@ -59,6 +59,7 @@ extension NativeCommentThreadViewModel {
         applyReviewLinks(detailResponse)
         rootPost = detailResponse.post.withRenderedHtml(detailResponse.html)
         communityReviewState = detailResponse.communityReviewState
+        recordVisiblePost()
         communityRejectionReason = communityReviewState?.isReadOnly == true ? detailResponse
             .communityRejectionReason : nil
         postMetricsById = [rootPostId: detailResponse.postMetrics].compactMapValues { $0 }
