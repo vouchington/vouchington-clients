@@ -61,6 +61,7 @@ public extension NativeRouteSurfaceViewModel {
             guard ownsInitialLoad(moderationTransparencyLoadRevision, filterRevision: hackerNewsFilterRevision)
             else { return }
             state = .loaded
+            recordLoadedEntityVisit()
             if destination == .topicDetail || destination == .sourceDetail {
                 await appendTopicPreviews(client: client)
             }

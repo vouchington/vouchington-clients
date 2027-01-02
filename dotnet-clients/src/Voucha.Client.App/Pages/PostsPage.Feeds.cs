@@ -6,6 +6,17 @@ namespace Voucha.Client.App.Pages;
 
 public partial class PostsPage
 {
+  private Task LoadCurrentAsync()
+  {
+    var browses = mode == "browse" || !sessionStore.Current.IsAuthenticated;
+    viewModel.UseAccount(sessionStore.Current.Identity?.Id);
+    TimeRangePicker.IsVisible = browses;
+    UpdateFeedHeader(!browses);
+    return browses
+          ? viewModel.LoadBrowseAsync(postTypes, viewModel.TimeRange.RequestValue, hasHackerNewsReferences: hasHackerNewsReferences, scope: browseScope)
+          : viewModel.LoadFeedAsync(feed.FeedType, postTypes, PostTimeRanges.LastWeek);
+  }
+
   private PostFeed feed = PostFeed.Following;
   private bool syncingFeedPicker;
 
@@ -13,6 +24,7 @@ public partial class PostsPage
   public void ConfigureFeed(PostFeed selected)
   {
     browseScope = null;
+    scopedTopicId = null;
     mode = "feed";
     feed = selected;
     postTypes = null;

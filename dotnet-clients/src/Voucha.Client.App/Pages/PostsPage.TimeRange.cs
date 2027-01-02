@@ -6,6 +6,7 @@ namespace Voucha.Client.App.Pages;
 
 public partial class PostsPage
 {
+  private string? scopedTopicId;
   private FetchPostsRequest? browseScope;
 
   // The view model clears the filter when the backend flag turns off; mirror it so the page never
@@ -19,6 +20,7 @@ public partial class PostsPage
   public void ConfigureBrowseScope(FetchPostsRequest scope, bool topicScope = false)
   {
     browseScope = scope;
+    scopedTopicId = topicScope ? scope.ReviewTopic ?? scope.Topics : null;
     mode = "browse";
     postTypes = scope.PostTypes;
     TimeRangePicker.IsVisible = true;

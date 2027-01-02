@@ -18,13 +18,15 @@ final class NativeTopicExperiencesViewModel {
     private(set) var search = ""
 
     private let client: APIClient
+    private let onResolved: (String) -> Void
     private var topic = ""
     private(set) var topicId: String?
     private var summaryGeneration = 0
     private var requestedCursors: Set<String> = []
 
     /// The web applies no age filter until one is chosen.
-    init(client: APIClient, timeRange: PostTimeRange = .allTime) {
+    init(client: APIClient, timeRange: PostTimeRange = .allTime, onResolved: @escaping (String) -> Void = { _ in }) {
+        self.onResolved = onResolved
         self.client = client
         self.timeRange = timeRange
     }
@@ -42,6 +44,7 @@ final class NativeTopicExperiencesViewModel {
             summaryGeneration += 1
             resetList()
         }
+        if let topicId { onResolved(topicId) }
         let firstPage = pagination.beginInitialPageIfNeeded()
         async let summaryLoad: Void = loadSummaryIfNeeded()
         async let listLoad: Void = load(firstPage)
@@ -135,7 +138,11 @@ final class NativeTopicExperiencesViewModel {
         if let topicId { return topicId }
         let requested = topic
         let response: NativeTopicDetailResponse = try await client.send(.topic(id: requested))
-        if requested == topic { topicId = response.topic.id }
+        try Task.checkCancellation()
+        if requested == topic {
+            topicId = response.topic.id
+            onResolved(response.topic.id)
+        }
         return response.topic.id
     }
 

@@ -4,6 +4,15 @@ namespace Voucha.Client.Core.Topics;
 
 public sealed partial class TopicExperiencesViewModel
 {
+  public Action<string>? TopicResolved { get; set; }
+
+  private void ReportTopic(string id)
+  {
+    var report = TopicResolved;
+    TopicResolved = null;
+    report?.Invoke(id);
+  }
+
   public bool IsSummaryLoading { get; private set; }
   public UiText? SummaryErrorText { get; private set; }
   public string? SummaryErrorMessage => Resolve(SummaryErrorText);

@@ -4,27 +4,6 @@ using Voucha.Client.Core.Auth;
 
 namespace Voucha.Client.Core.Analytics;
 
-public interface IProductSurfaceAnalytics
-{
-  void RecordLandingPageVisit(string landingPageId);
-
-  void RecordLandingPageClick(string landingPageId, LandingPageClickSignal signal);
-
-  void RecordRssFeedView(string rssFeedId);
-
-  void RecordRssFeedItemView(string itemId);
-
-  void RecordFilter(ReaderFilter filter);
-
-  Action? PrepareItemOpen(string itemId);
-
-  Action? PrepareItemButtonClose(string itemId);
-
-  PlaybackObservation? ObservePlayback(string targetKind, string targetId);
-
-  void RecordReaderClick(ReaderClick click, Uri destination);
-}
-
 public sealed partial class SessionProductSurfaceAnalytics : IProductSurfaceAnalytics, IReaderImpressionAnalytics
 {
   private readonly VouchaApiClient client;
@@ -50,6 +29,20 @@ public sealed partial class SessionProductSurfaceAnalytics : IProductSurfaceAnal
   }
 
   internal Task LastDispatch { get; private set; } = Task.CompletedTask;
+
+  public Action<string>? PrepareEntityVisit(EntityPage page)
+  {
+    var owner = sessionStore.Current;
+    if (!owner.IsAuthenticated || client.GlobalPrivacyControlEnabled) return null;
+    var kind = page switch
+    {
+      EntityPage.Topic => "topic",
+      EntityPage.Post => "post",
+      EntityPage.User => "user",
+      _ => throw new ArgumentOutOfRangeException(nameof(page)),
+    };
+    return id => Dispatch(new("page_view", kind, id), owner);
+  }
 
   public void RecordLandingPageVisit(string landingPageId) =>
       Dispatch(new("page_view", "landing_page", landingPageId));

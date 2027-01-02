@@ -29,10 +29,7 @@ public sealed partial class SettingsViewModel
     }
 
     membershipSnapshotIsStale = true;
-    MembershipLifecycleLines = MembershipLifecyclePresentation.Lines(
-        MembershipOverview,
-        membershipSnapshotIsStale,
-        localization);
+    ClearMembershipAction();
   }
 
   private void ApplyNativeMembershipOverview(
@@ -44,8 +41,15 @@ public sealed partial class SettingsViewModel
     membershipSnapshotIsStale = false;
     lastMembershipBenefitCatalog = benefitCatalog;
     UpdateMembershipSummary();
-    MembershipPlanOptions = BuildNativeMembershipPlanOptions(overview, benefitCatalog);
-    MembershipLifecycleLines = MembershipLifecyclePresentation.Lines(overview, stale: false, localization);
+    RefreshMembershipPresentation(overview);
+    NotifyMembershipAction();
+  }
+
+  private void RefreshMembershipPresentation(NativeMembershipOverview overview)
+  {
+    MembershipPlanOptions = BuildNativeMembershipPlanOptions(overview, lastMembershipBenefitCatalog);
+    MembershipLifecycleLines = MembershipLifecyclePresentation.Lines(
+        overview, membershipSnapshotIsStale, localization, ShowsMicrosoftSubscriptions);
   }
 
   private MembershipPlanOptionViewModel[] BuildNativeMembershipPlanOptions(
@@ -72,7 +76,8 @@ public sealed partial class SettingsViewModel
               : UiText.Localized(UiMessageKey.NativeDotnetResidualBillingUnavailable),
           isCurrentPlan,
           BuildMembershipBenefitBullets(definition.Slug, benefitCatalog),
-          localization);
+          localization)
+      { ShowPurchaseExplanation = isCurrentPlan || !ShowsMicrosoftSubscriptions };
     }).ToArray();
   }
 

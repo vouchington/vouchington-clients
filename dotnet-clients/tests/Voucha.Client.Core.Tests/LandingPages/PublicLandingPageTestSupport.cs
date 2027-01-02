@@ -43,6 +43,7 @@ internal sealed class PublicLandingSignals : IProductSurfaceAnalytics
 {
   public List<string> Visits { get; } = [];
   public List<(string Page, LandingPageClickSignal Signal)> Clicks { get; } = [];
+  public Action<string>? PrepareEntityVisit(EntityPage page) => null;
   public void RecordLandingPageVisit(string landingPageId) => Visits.Add(landingPageId);
   public void RecordLandingPageClick(string landingPageId, LandingPageClickSignal signal) => Clicks.Add((landingPageId, signal));
   public void RecordRssFeedView(string rssFeedId) => throw new InvalidOperationException();
