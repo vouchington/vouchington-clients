@@ -116,7 +116,9 @@ struct NativeSearchSurface: View {
         .accessibilityIdentifier("fediverse-provider-filter-\(provider.rawValue)")
         .accessibilityAddTraits(provider == viewModel.fediverseProvider ? .isSelected : [])
     }
+}
 
+extension NativeSearchSurface {
     @ViewBuilder
     private var results: some View {
         if viewModel.webResults.selected, let client = viewModel.client {
