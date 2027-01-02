@@ -17,6 +17,12 @@ release manifest and resolved runtime dependency graph have not been audited her
 The Android package target links core, API, auth, models and localization, plus Skip
 dependencies. Sharing models with the Apple clients does not enable all their forms.
 
+- Profile reads the signed-in account’s membership and product catalog from Voucha.
+  Only an explicit Restore request with test products starts a Play subscription query.
+  `AndroidPlayRestore.swift` submits matching purchase tokens to Voucha for verification.
+  The account’s encrypted outbox retains pending evidence for retry. Check purchase history,
+  identifiers, transmission and retention in the signed build before completing Data safety.
+  New purchases remain disabled.
 - `AndroidProfileView.swift` and `AndroidAvatarModel.swift` keep the selected photo in
   memory until discard, reset or successful save. `AvatarPickerBridge.kt` uses
   `GetContent` for one image. Save uploads the original bytes. The bounded thumbnail
