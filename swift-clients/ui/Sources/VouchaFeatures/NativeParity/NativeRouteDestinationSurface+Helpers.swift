@@ -105,7 +105,12 @@ extension NativeRouteDestinationSurface {
         .id("\(routeMatch?.path ?? "")|\(currentUserId ?? "")|\(notificationActivationToken)")
     }
 
+    var isCommunityNewsRoute: Bool {
+        isSignedIn && entry.destinationIdentifier == .feedNews && routeMatch?.path == "/feed/news/communities"
+    }
+
     var shouldLoadRouteSurfaceContent: Bool {
+        if isCommunityNewsRoute, viewModel.client != nil, playbackController != nil { return false }
         if isPostFeedRoute, viewModel.client != nil {
             return false
         }

@@ -14,7 +14,14 @@ enum NativeRouteCatalogFeedsAndPosts {
         .included(
             destinationIdentifier: .feedNews,
             representativePath: "/feed/news",
-            patterns: ["/feed/news", "/news", "/feed/news/friends", "/feed/news/sources", "/feed/news/topics"]
+            patterns: [
+                "/feed/news",
+                "/news",
+                "/feed/news/friends",
+                "/feed/news/sources",
+                "/feed/news/topics",
+                "/feed/news/communities"
+            ]
         ),
         .included(
             destinationIdentifier: .feedPodcasts,

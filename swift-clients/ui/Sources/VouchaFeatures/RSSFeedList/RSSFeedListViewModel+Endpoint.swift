@@ -5,7 +5,7 @@ extension RSSFeedListViewModel {
         switch feedSource {
         case .your:
             Endpoint.rssFeedItems(
-                feedType: contentType.feedType,
+                feedType: contentType == .news ? newsScope.rawValue : contentType.feedType,
                 after: cursor,
                 mediaType: contentType.mediaType,
                 hasHackerNewsReferences: hasHackerNewsReferences && isHackerNewsFilterVisible ? true : nil,

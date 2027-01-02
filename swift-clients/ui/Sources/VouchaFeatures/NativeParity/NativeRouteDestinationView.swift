@@ -89,6 +89,15 @@ struct NativeRouteDestinationSurface: View {
                 integrityRouteContent
             } else if isPostFeedRoute, let client = viewModel.client {
                 postFeedContent(client: client)
+            } else if isCommunityNewsRoute, let client = viewModel.client, let playbackController {
+                CommunityNewsRoute(
+                    client: client,
+                    playback: playbackController,
+                    userId: currentUserId,
+                    canVote: canCastPublicVotes,
+                    showSignIn: showSignIn
+                )
+                .id("\(currentUserId ?? "")|\(notificationActivationToken)")
             } else {
                 scrollContent
             }
