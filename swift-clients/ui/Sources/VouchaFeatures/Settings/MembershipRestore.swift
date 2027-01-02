@@ -54,9 +54,7 @@ extension SettingsViewModel {
     var canRestoreMembership: Bool {
         guard case .loaded = state, membershipOverview != nil, !membershipSnapshotIsStale,
               identity != nil else { return false }
-        let providers = applePrices.products.flatMap(\.providers).filter {
-            $0.provider == "apple_app_store" && $0.applicationId == "ai.voucha.ios"
-        }
+        let providers = applePrices.products.flatMap(\.providers).filter(AppleMembershipApplication.ios.matches)
         return !providers.isEmpty && providers.allSatisfy { $0.environment == "test" && !$0.productId.isEmpty }
     }
 
