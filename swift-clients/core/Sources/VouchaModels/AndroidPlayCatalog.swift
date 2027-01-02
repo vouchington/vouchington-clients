@@ -1,5 +1,6 @@
 import Foundation
 
+// periphery:ignore - AndroidPlayRestore consumes this in the Android target outside the macOS index.
 public struct AndroidPlayCatalog: Equatable, Sendable {
     public struct Plan: Encodable, Equatable, Sendable {
         public let application: String

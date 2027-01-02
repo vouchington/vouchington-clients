@@ -9,6 +9,33 @@ import VouchaTestSupport
 import XCTest
 
 extension MembershipAPITransportTests {
+    func testPlayRestoreObservesAcceptedIDBeforeRefreshingMembership() async throws {
+        let data = try nativeMembershipFixture("native.memberships.verification.pending.google")
+        var body = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        var item = try XCTUnwrap(body["verification"] as? [String: Any])
+        item["status"] = "verified"
+        item["reason_code"] = NSNull()
+        body["verification"] = item
+        let api = try client([
+            identity(), Reply(status: 202, body: data),
+            Reply(status: 200, body: JSONSerialization.data(withJSONObject: body)),
+            Reply(status: 200, body: nativeMembershipFixture("native.memberships.me.default"))
+        ])
+        let transport = try await MembershipAPITransport(
+            client: api, accountId: "user-1", expectedEpoch: api.sessionEpoch
+        )
+        let recovery = MembershipPurchaseSession(
+            transport: transport, store: store, outbox: MembershipEvidenceOutbox(storage: storage),
+            keys: MembershipQueueKeys(values: [key]), clock: MembershipManualClock(now: Date())
+        )
+        let result = try await recovery.submitPlayObservation(token: "fixture-play-purchase-token", pending: false)
+        let verified = try await recovery.finishPlayObservation(result)
+        XCTAssertEqual(verified.status, "verified")
+        XCTAssertEqual(wire.captured.count, 4)
+        XCTAssertEqual(wire.captured[2].url?.lastPathComponent, result.verification.id)
+        XCTAssertEqual(wire.captured[3].url?.lastPathComponent, "me")
+    }
+
     func testPlayRestoreReplaysTheSamePhaseAndRechecksSettlementWithoutAnIntent() async throws {
         let data = try nativeMembershipFixture("native.memberships.verification.pending.google")
         let accepted = Reply(status: 202, body: data)

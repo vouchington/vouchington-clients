@@ -84,9 +84,16 @@ final class AndroidMembershipModel {
     ) async {
         guard current, snapshot != nil, !busy, !restoring else { return }
         let token = generation
-        let result = try? await fetch(client, epoch)
-        guard token == generation, current, !Task.isCancelled else { return }
-        catalog = result
+        do {
+            let result = try await fetch(client, epoch)
+            guard token == generation, current, !Task.isCancelled else { return }
+            catalog = result
+            loadFailed = false
+        } catch {
+            guard token == generation, current, !Task.isCancelled else { return }
+            catalog = nil
+            loadFailed = true
+        }
     }
 
     func restore(

@@ -11,6 +11,28 @@ import XCTest
 
 extension AndroidMembershipTests {
     @MainActor
+    func testCatalogFailurePreservesPlanAndAllowsRetryWithoutQueryingPlay() async throws {
+        let client = try makeClient()
+        let model = AndroidMembershipModel(
+            client: client, userID: "one", epoch: client.sessionEpoch, currentUserID: { "one" }
+        )
+        AndroidAuthURLProtocol.setIdentity(Data(#"{"membership":null}"#.utf8))
+        await model.load()
+        await model.loadCatalog { _, _ in throw URLError(.notConnectedToInternet) }
+        XCTAssertTrue(model.failed)
+        XCTAssertEqual(model.plan, .nativeSwiftMembershipFree)
+        XCTAssertFalse(model.canRestore)
+        await model.load()
+        await model.loadCatalog { _, _ in nil }
+        XCTAssertFalse(model.failed)
+        XCTAssertFalse(model.canRestore)
+        let test = try playProduct("test")
+        await model.loadCatalog { _, _ in AndroidPlayCatalog([test]) }
+        XCTAssertTrue(model.canRestore)
+        XCTAssertEqual(AndroidAuthURLProtocol.requestSnapshot().count, 2)
+    }
+
+    @MainActor
     func testOnlyExplicitRestoreForTestProductsRefreshesMembership() async throws {
         let client = try makeClient()
         let model = AndroidMembershipModel(

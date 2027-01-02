@@ -1,7 +1,20 @@
 import Foundation
 import VouchaCore
 
+// periphery:ignore - AndroidPlayRestore submits and observes purchases outside the macOS index.
 public extension MembershipPurchaseSession {
+    func finishPlayObservation(
+        _ submitted: MembershipVerificationSubmissionResult
+    ) async throws -> NativeMembershipVerification {
+        try transport.checkSession()
+        let item = submitted.verification
+        guard item.provider == "google_play" else { throw MembershipPurchaseError.unexpectedResponse }
+        if MembershipVerificationPolling.isTerminal(status: item.status, reasonCode: item.reasonCode) {
+            return item
+        }
+        return try await poll(id: item.id, provider: item.provider)
+    }
+
     /// The provider query, never a new intent, supplies evidence for an explicit restore.
     func submitPlayObservation(
         token: String, pending: Bool

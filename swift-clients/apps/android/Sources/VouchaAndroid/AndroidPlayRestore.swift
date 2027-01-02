@@ -31,10 +31,23 @@ enum AndroidPlayRestore {
             ), keys: Keys(), clock: Clock()
         )
         var failed = false
+        var accepted: [MembershipVerificationSubmissionResult] = []
         for row in rows {
             try transport.checkSession()
             do {
-                _ = try await session.submitPlayObservation(token: row.token, pending: row.status == .pending)
+                let result = try await session.submitPlayObservation(token: row.token, pending: row.status == .pending)
+                accepted.append(result)
+            } catch {
+                try transport.checkSession()
+                failed = true
+            }
+        }
+        // Deliver every token before waiting for a pending purchase to settle.
+        for result in accepted {
+            try Task.checkCancellation()
+            do {
+                let status = try await session.finishPlayObservation(result)
+                if status.status != "verified" { failed = true }
             } catch {
                 try transport.checkSession()
                 failed = true
