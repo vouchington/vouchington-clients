@@ -13,13 +13,15 @@ namespace Voucha.Client.App.Tests;
 public sealed partial class PublicEntityProvenanceRenderingTests
 {
   [Theory]
-  [InlineData("follow", "proxy_follow", "Follow community news", "Following community news")]
-  [InlineData("mute", "proxy_mute", "Mute community news", "Community news muted")]
-  public async Task CommunityNewsActionsAreIndependentOfJoining(string list, string predicate, string off, string on)
+  [InlineData("follow", "proxy_follow", "Follow community news", "Following community news", false)]
+  [InlineData("mute", "proxy_mute", "Mute community news", "Community news muted", false)]
+  [InlineData("follow", "proxy_follow", "Follow community news", "Following community news", true)]
+  [InlineData("mute", "proxy_mute", "Mute community news", "Community news muted", true)]
+  public async Task CommunityNewsActionsAreIndependentOfJoining(string list, string predicate, string off, string on, bool applying)
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
     InstallPageStyles();
-    using var handler = new CommunityNewsHandler(list);
+    using var handler = new CommunityNewsHandler(list) { Applying = applying };
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
     var session = new MutableStaffSessionStore();
     using var model = new CommunityDetailViewModel(new ApiCommunitiesService(new VouchaApiClient(http)), session);
@@ -34,6 +36,7 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     Assert.True(await model.ToggleNewsAsync(token));
     Assert.Equal(off, button.Text);
     Assert.Null(model.Membership);
+    Assert.Equal(applying, model.HasPendingApplication);
     Assert.Equal(["GET /api/v1/bookmarks/community/community-1", $"PUT /api/v1/bookmarks/community/community-1/{predicate}",
         $"DELETE /api/v1/bookmarks/community/community-1/{predicate}"], handler.Actions);
   }
@@ -74,6 +77,7 @@ public sealed partial class PublicEntityProvenanceRenderingTests
   {
     public List<string> Actions { get; } = [];
     public bool Forbidden { get; init; }
+    public bool Applying { get; init; }
     public TaskCompletionSource<HttpResponseMessage>? Pending { get; init; }
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -90,6 +94,7 @@ public sealed partial class PublicEntityProvenanceRenderingTests
       if (path.EndsWith("/posts", StringComparison.Ordinal)) return Json(Fixture("web.communities.posts.default"));
       if (path.EndsWith("/counts", StringComparison.Ordinal)) return Json(Fixture("web.communities.list-items.counts.default"));
       var detail = JsonNode.Parse(Fixture("web.communities.show.default"))!;
+      detail["has_pending_application"] = Applying;
       detail["community"]!["list_type"] = list;
       return Json(detail.ToJsonString());
     }

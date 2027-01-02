@@ -43,6 +43,11 @@ public sealed partial class CommunityDetailViewModel
       }
       if (Membership is null && (HasPendingApplication || (Community?.Visibility != "public" && !CanManageCommunity)))
       {
+        if (Community?.Visibility == "public")
+        {
+          await ReadNewsAsync(loadRevision, cancellationToken).ConfigureAwait(true);
+          if (!IsCurrent()) return SettleReplacedLoad(loadRevision);
+        }
         CompleteLoad();
         return true;
       }
