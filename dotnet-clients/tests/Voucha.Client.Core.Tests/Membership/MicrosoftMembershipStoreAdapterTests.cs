@@ -32,6 +32,7 @@ public sealed partial class ApiMembershipPurchaseTransportTests
   [Theory]
   [InlineData(MicrosoftPurchaseStatus.NetworkError)]
   [InlineData(MicrosoftPurchaseStatus.ServerError)]
+  [InlineData(MicrosoftPurchaseStatus.Unknown)]
   [InlineData((MicrosoftPurchaseStatus)99)]
   public async Task UncertainPaymentReconcilesOnExplicitRetryWithoutAnotherSheet(MicrosoftPurchaseStatus status)
   {
@@ -114,7 +115,7 @@ public sealed partial class ApiMembershipPurchaseTransportTests
     Assert.Empty(handler.Requests);
   }
 
-  private sealed partial class StoreKeys
+  private sealed partial class StoreKeys : IMicrosoftPurchaseContext
   {
     public List<string> Queried { get; } = [];
     public List<string> Purchased { get; } = [];
@@ -133,6 +134,7 @@ public sealed partial class ApiMembershipPurchaseTransportTests
     public Task<MicrosoftPurchaseStatus> RequestPurchaseAsync(string productId, CancellationToken cancellationToken)
     {
       Purchased.Add(productId);
+      if (Result == MicrosoftPurchaseStatus.Unknown) throw new IOException("Lost purchase result");
       return Task.FromResult(Result);
     }
   }

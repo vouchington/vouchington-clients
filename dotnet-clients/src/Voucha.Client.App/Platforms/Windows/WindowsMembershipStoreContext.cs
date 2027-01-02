@@ -40,7 +40,7 @@ internal sealed class WindowsMembershipStoreContext(Microsoft.UI.Xaml.Window own
         {
           StorePurchaseStatus.Succeeded => MicrosoftPurchaseStatus.Succeeded,
           StorePurchaseStatus.AlreadyPurchased => MicrosoftPurchaseStatus.AlreadyPurchased,
-          StorePurchaseStatus.NotPurchased => MicrosoftPurchaseStatus.NotPurchased,
+          StorePurchaseStatus.NotPurchased when result.ExtendedError is null => MicrosoftPurchaseStatus.NotPurchased,
           StorePurchaseStatus.NetworkError => MicrosoftPurchaseStatus.NetworkError,
           StorePurchaseStatus.ServerError => MicrosoftPurchaseStatus.ServerError,
           _ => throw new MicrosoftStoreReconciliationException(),

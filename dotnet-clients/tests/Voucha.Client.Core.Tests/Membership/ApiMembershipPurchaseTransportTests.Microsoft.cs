@@ -124,7 +124,7 @@ public sealed partial class ApiMembershipPurchaseTransportTests
         new DateTimeOffset(2027, 1, 1, 0, 0, 0, TimeSpan.Zero).AddSeconds(Expired ? 0 : -1);
   }
 
-  private sealed partial class StoreKeys : IMicrosoftPurchaseContext
+  private sealed partial class StoreKeys : IMicrosoftStoreKeyProvider
   {
     public List<(string, string)> Calls { get; } = [];
     public Action? OnCollections { get; set; }

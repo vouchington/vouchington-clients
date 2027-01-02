@@ -5,6 +5,7 @@ namespace Voucha.Client.Core.NativeBilling;
 
 public enum MicrosoftPurchaseStatus
 {
+  Unknown,
   Succeeded,
   AlreadyPurchased,
   NotPurchased,
@@ -23,6 +24,10 @@ public interface IMicrosoftPurchaseContext : IMicrosoftStoreKeyProvider
 public sealed class MicrosoftStoreReconciliationException : Exception
 {
   public MicrosoftStoreReconciliationException() : base("Microsoft Store reconciliation required.") { }
+
+  public MicrosoftStoreReconciliationException(string message) : base(message) { }
+
+  public MicrosoftStoreReconciliationException(string message, Exception innerException) : base(message, innerException) { }
 }
 
 public sealed class MicrosoftMembershipStoreAdapter(
@@ -65,6 +70,13 @@ public sealed class MicrosoftMembershipStoreAdapter(
       var evidence = await transport.CreateMicrosoftEvidenceAsync(launch, store, clock, cancellationToken).ConfigureAwait(false);
       // StorePurchaseResult has no transaction ID. Verification is bound to the intent and evidence.
       return new(null, evidence, SheetRequested: owned is null);
+    }
+    catch (Exception error) when (error is System.Runtime.InteropServices.COMException or IOException or
+        HttpRequestException or TimeoutException)
+    {
+      // A failed call may have reached the Store. Never treat it as proof the user did not pay.
+      cancellationToken.ThrowIfCancellationRequested();
+      throw new MicrosoftStoreReconciliationException();
     }
     finally
     {
