@@ -77,7 +77,7 @@ public struct MembershipEvidenceOutbox: Sendable {
     }
 
     private func fingerprint(_ body: NativeMembershipVerificationSubmission, transaction: String) throws -> Data {
-        let identity = [transaction, body.purchaseIntentId, try canonical(body.evidence).base64EncodedString()]
+        let identity = try [transaction, body.purchaseIntentId, canonical(body.evidence).base64EncodedString()]
         return try membershipEvidenceDigest(JSONEncoder().encode(identity))
     }
 
@@ -88,7 +88,8 @@ public struct MembershipEvidenceOutbox: Sendable {
         let digest = try fingerprint(body, transaction: transaction)
         guard let match = try replays(scope).first(where: { $0.digest == digest }) else { return body }
         return NativeMembershipVerificationSubmission(
-            evidence: body.evidence, idempotencyKey: match.key, provider: body.provider, purchaseIntentId: body.purchaseIntentId
+            evidence: body.evidence, idempotencyKey: match.key,
+            provider: body.provider, purchaseIntentId: body.purchaseIntentId
         )
     }
 
