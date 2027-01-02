@@ -9,6 +9,7 @@ public sealed class EmptyPageContinuation
 {
   public const int MaxConsecutiveEmptyPages = 5;
 
+  internal int Limit { get; set; } = MaxConsecutiveEmptyPages;
   public int ConsecutiveEmptyPages { get; private set; }
 
   /// <summary>Re-arms the budget for a user- or view-initiated page.</summary>
@@ -17,8 +18,8 @@ public sealed class EmptyPageContinuation
   public void Record(bool addedRows) => ConsecutiveEmptyPages = addedRows ? 0 : ConsecutiveEmptyPages + 1;
 
   public bool ShouldContinue(bool hasMore) =>
-      hasMore && ConsecutiveEmptyPages > 0 && ConsecutiveEmptyPages < MaxConsecutiveEmptyPages;
+      hasMore && ConsecutiveEmptyPages > 0 && ConsecutiveEmptyPages < Limit;
 
   public bool NeedsManualContinuation(bool hasMore) =>
-      hasMore && ConsecutiveEmptyPages >= MaxConsecutiveEmptyPages;
+      hasMore && ConsecutiveEmptyPages >= Limit;
 }

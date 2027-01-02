@@ -52,7 +52,9 @@ public sealed partial class PublicEntityProvenanceRenderingTests
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-      if (request.RequestUri!.AbsolutePath == "/api/v1/lists/feed")
+      if (request.RequestUri!.AbsolutePath == "/api/v1/content-limits")
+        return new HttpResponseMessage { Content = new StringContent("{}") };
+      if (request.RequestUri.AbsolutePath == "/api/v1/lists/feed")
         return new HttpResponseMessage { Content = new StringContent(Fixture("native.followed-list-feed.default")) };
       await Release.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
       return new HttpResponseMessage { Content = new StringContent(LibraryPage) };
@@ -75,7 +77,7 @@ public sealed partial class PublicEntityProvenanceRenderingTests
         "posts":{"p":{"id":"p","title":"Travel","post_type":"review","created_by":{"id":"a","username":"Alex"}}},
         "rss_feed_items":{},"page_info":{"has_next_page":false}}
         """;
-    using var model = new ListsViewModel(Client(LibraryPage, feed));
+    using var model = new ListsViewModel(Client(LibraryPage, "{}", feed));
     var session = new MutableStaffSessionStore();
     var page = new ListsPage(model, session);
     await page.LoadFollowsAsync(session.Current);
@@ -102,7 +104,7 @@ public sealed partial class PublicEntityProvenanceRenderingTests
         "rss_feed_item_elections":{"a":{"id":"a","votes_count_up":18,"votes_count_down":4}},
         "election_votes":{"a":{"entity_id":"a","choice":"like"}},"page_info":{"has_next_page":false}}
         """;
-    using var model = new ListsViewModel(Client(LibraryPage, feed));
+    using var model = new ListsViewModel(Client(LibraryPage, "{}", feed));
     var session = new MutableStaffSessionStore();
     var page = new ListsPage(model, session);
     await page.LoadFollowsAsync(session.Current);
@@ -122,7 +124,7 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     InstallPageStyles();
     using var copy = UiCopy.PushLocalization(UiLocalization.English);
     foreach (var key in UiMessageKey.All) Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
-    using var model = new ListsViewModel(Client(LibraryPage, Fixture("native.followed-list-feed.default"), "{}", "{}"));
+    using var model = new ListsViewModel(Client(LibraryPage, "{}", Fixture("native.followed-list-feed.default"), "{}", "{}"));
     var session = new MutableStaffSessionStore();
     var page = new ListsPage(model, session);
     await page.LoadFollowsAsync(session.Current);
@@ -186,7 +188,7 @@ public sealed partial class PublicEntityProvenanceRenderingTests
         "post_elections":{"p":{"id":"p","votes_count_up":21,"votes_count_down":3}},
         "election_votes":{"p":{"entity_id":"p","choice":"like"}},"page_info":{"has_next_page":false}}
         """;
-    using var model = new ListsViewModel(Client(LibraryPage, feed));
+    using var model = new ListsViewModel(Client(LibraryPage, "{}", feed));
     var session = new MutableStaffSessionStore();
     var page = new ListsPage(model, session);
     await page.LoadFollowsAsync(session.Current);
@@ -216,7 +218,7 @@ public sealed partial class PublicEntityProvenanceRenderingTests
           "next":{"id":"next","item_type":"rss_feed_item","entity_id":"b","list_id":"list-1","list_name":"Reading","path":"/news?rss_item=b"}},
         "posts":{},"rss_feed_items":{"b":{"id":"b","data":{"title":"Next article"}}},"page_info":{"has_next_page":false}}
         """;
-    using var model = new ListsViewModel(Client(LibraryPage, first, next));
+    using var model = new ListsViewModel(Client(LibraryPage, "{}", first, next));
     var session = new MutableStaffSessionStore();
     var page = new ListsPage(model, session);
     await page.LoadFollowsAsync(session.Current);
@@ -244,7 +246,7 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     InstallPageStyles();
     using var copy = UiCopy.PushLocalization(UiLocalization.English);
     foreach (var key in UiMessageKey.All) Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
-    using var model = new ListsViewModel(Client(LibraryPage, "{}",
+    using var model = new ListsViewModel(Client(LibraryPage, "{}", "{}",
         """{"results":[],"list_items":{},"posts":{},"rss_feed_items":{},"bookmarks":{},"page_info":{"has_next_page":false}}"""));
     var session = new MutableStaffSessionStore();
     var page = new ListsPage(model, session);

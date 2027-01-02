@@ -25,7 +25,7 @@ public partial class ListsPage
     {
       if (follows != model || !model.Active) return;
       expandedFeed = expandedFeed is { Active: true } ? null : model.OpenFeed();
-      if (expandedFeed is { Started: false } opened) _ = RefreshFeedAsync(model, opened.LoadAsync());
+      if (expandedFeed is { Started: false } opened) _ = RefreshFeedAsync(model, opened.LoadAsync(inlineFeed));
       else RenderFeed(model);
     };
     return toggle;
@@ -128,7 +128,7 @@ public partial class ListsPage
   private async Task LoadMoreAsync(ListFollows model, FollowedListFeed feed)
   {
     var before = feed.Rows.Count;
-    var load = feed.LoadAsync();
+    var load = feed.LoadAsync(inlineFeed);
     if (!load.IsCompleted) RenderFeed(model);
     await load.ConfigureAwait(true);
     if (expandedFeed == feed) RenderFeed(model, firstNew: before);

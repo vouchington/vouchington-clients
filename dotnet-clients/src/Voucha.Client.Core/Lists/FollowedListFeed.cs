@@ -16,6 +16,7 @@ public sealed record FollowedFeedRow(
 
 public sealed class FollowedListFeed
 {
+  private ReaderPageSettings? settings;
   private readonly ListFollows library;
   private readonly TimeProvider clock;
   private readonly VouchaApiClient client;
@@ -39,7 +40,7 @@ public sealed class FollowedListFeed
   public UiText? LoadError { get; private set; }
   public bool Started { get; private set; }
 
-  public async Task LoadAsync()
+  public async Task LoadAsync(bool inline = false)
   {
     if (!HasMore || Loading) return;
     Loading = Started = true;
@@ -47,10 +48,15 @@ public sealed class FollowedListFeed
     var request = pages.BeginNextPage();
     try
     {
+      if (settings is null)
+      {
+        settings = await ReaderPageSettings.LoadAsync(client, CancellationToken.None).ConfigureAwait(true);
+        pages.SetEmptyPageLimit(settings.EmptyPageLimit);
+      }
       while (request is not null && Active)
       {
         var page = await client.SendAsync<FollowedListFeedResponse>(
-            library.Scoped(VouchaApiEndpoints.FollowedListFeed(request.Cursor))).ConfigureAwait(true);
+            library.Scoped(VouchaApiEndpoints.FollowedListFeed(request.Cursor, settings.PageSize(inline)))).ConfigureAwait(true);
         if (!Active) return;
         if (page?.PageInfo is not { } info || page.Results is null || page.ListItems is null
             || page.RssFeedItems is null || page.Posts is null) throw new InvalidDataException();

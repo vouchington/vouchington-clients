@@ -10,11 +10,11 @@ public struct ContentLimitsResponse: Codable, Sendable, Equatable {
 }
 
 public struct ReaderLimits: Codable, Equatable, Sendable {
-    public let emptyPageLimit: Int
-    public let compactPageSize: Int
-    public let inlinePageSize: Int
-    public let readBatchSize: Int
-    public let readDelayMs: Int
-    public let scrollWindowMs: Int
-    public let maxJumpPercent: Int
+    public let emptyPageLimit: Int?
+    public let compactPageSize: Int?
+    public let inlinePageSize: Int?
+    public let readBatchSize: Int?
+    public let readDelayMs: Int?
+    public let scrollWindowMs: Int?
+    public let maxJumpPercent: Int?
 }

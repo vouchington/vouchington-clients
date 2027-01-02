@@ -14,7 +14,7 @@ public sealed class CatalystAuthNewsHandlerTests
   private const string Tokens = "/api/v1/auth/native/email-address/tokens";
   private const string Login = "/api/v1/auth/native/email-address/login";
   private const string Identity = "/api/v1/my/identity";
-  private const string News = "/api/v1/feeds/rss_feed_items/any?limit=20&media_type=article";
+  private const string News = "/api/v1/feeds/rss_feed_items/any?limit=25&media_type=article";
 
   [Fact]
   public async Task BootstrapNeverAuthenticatesAndLoginRequiresAcceptedChallenge()
@@ -74,8 +74,8 @@ public sealed class CatalystAuthNewsHandlerTests
   }
 
   [Theory]
-  [InlineData("GET", "/api/v1/feeds/rss_feed_items/any?limit=25&media_type=article")]
-  [InlineData("GET", "/api/v1/feeds/rss_feed_items/any?limit=20&media_type=video")]
+  [InlineData("GET", "/api/v1/feeds/rss_feed_items/any?limit=20&media_type=article")]
+  [InlineData("GET", "/api/v1/feeds/rss_feed_items/any?limit=25&media_type=video")]
   [InlineData("POST", News)]
   [InlineData("GET", "https://voucha.ai/api/v1/my/identity")]
   [InlineData("GET", "http://ui-testing.voucha.invalid/api/v1/my/identity")]

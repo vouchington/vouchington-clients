@@ -29,9 +29,9 @@ public sealed class HackerNewsFilterTests
     await viewModel.LoadMoreAsync(TestContext.Current.CancellationToken);
 
     Assert.Collection(handler.Paths,
-        path => ApiQueryAssertions.Equal("/api/v1/rss-feed-items?limit=20&media_type=audio", path),
-        path => ApiQueryAssertions.Equal("/api/v1/rss-feed-items?limit=20&media_type=audio&has_hacker_news_references=true", path),
-        path => ApiQueryAssertions.Equal("/api/v1/rss-feed-items?limit=20&after=filtered&media_type=audio&has_hacker_news_references=true", path));
+        path => ApiQueryAssertions.Equal("/api/v1/rss-feed-items?limit=25&media_type=audio", path),
+        path => ApiQueryAssertions.Equal("/api/v1/rss-feed-items?limit=25&media_type=audio&has_hacker_news_references=true", path),
+        path => ApiQueryAssertions.Equal("/api/v1/rss-feed-items?limit=25&after=filtered&media_type=audio&has_hacker_news_references=true", path));
     Assert.False(viewModel.HasMore);
   }
 
