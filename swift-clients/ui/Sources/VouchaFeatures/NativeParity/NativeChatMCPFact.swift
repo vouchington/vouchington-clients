@@ -17,6 +17,8 @@ enum NativeChatMCPFact: Equatable {
     case countries([String])
     case currencies([String])
     case financialProfile(NativeChatFinancialProfileFact?)
+    case notificationRead
+    case notificationDeletionQueued
     case bookmark(NativeChatBookmarkFact)
     case copyrightNotices([NativeChatCopyrightNoticeFact])
     case repeatInfringers([NativeChatRepeatInfringerFact])

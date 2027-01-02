@@ -50,6 +50,10 @@ struct NativeChatToolResultStatusView: View {
                         Text(verbatim: UiMessages.string(.protocolValue(rows.joined(separator: ", ")), locale: locale))
                     case let .financialProfile(profile):
                         NativeChatFinancialProfileFactView(profile: profile, locale: locale)
+                    case .notificationRead:
+                        Text(UiMessages.string(.nativeMcpFactsNotificationsRead, locale: locale))
+                    case .notificationDeletionQueued:
+                        Text(UiMessages.string(.nativeMcpFactsNotificationsDeletionQueued, locale: locale))
                     case let .bookmark(bookmark):
                         NativeChatBookmarkFactView(bookmark: bookmark, locale: locale)
                     case let .copyrightNotices(notices):

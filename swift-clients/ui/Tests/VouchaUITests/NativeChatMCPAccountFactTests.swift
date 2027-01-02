@@ -17,6 +17,7 @@ final class NativeChatMCPAccountFactTests: NativeRouteSurfaceViewModelTestCase {
         "native.mcp.mark-notifications-read.all-empty", "native.mcp.mark-notifications-read.all-complete",
         "native.mcp.mark-notifications-read.all-queued",
         "native.mcp.get-domain-ratings.hostname", "native.mcp.get-domain-ratings.url",
+        "native.mcp.mark-notifications-read.one", "native.mcp.delete-notification",
         "native.mcp.read-reference-data.countries", "native.mcp.read-reference-data.currencies",
         "native.mcp.get-my-financial-profile.null", "native.mcp.get-my-financial-profile.populated",
         "native.mcp.manage-bookmark.set", "native.mcp.manage-bookmark.remove",
@@ -47,6 +48,27 @@ final class NativeChatMCPAccountFactTests: NativeRouteSurfaceViewModelTestCase {
 
     private let english = Locale(identifier: "en")
     private let persistencePath = "/api/v1/conversations/conversation-1/client-generated-chat"
+
+    func testSingleNotificationReceiptsRequireTheSelectedCallAndOnlySuccess() throws {
+        let read = try XCTUnwrap(NativeChatMCPHTTPFixture("native.mcp.mark-notifications-read.one").builtInFact)
+        let deletion = try XCTUnwrap(NativeChatMCPHTTPFixture("native.mcp.delete-notification").builtInFact)
+        XCTAssertEqual(read, .notificationRead)
+        XCTAssertEqual(deletion, .notificationDeletionQueued)
+        XCTAssertTrue(try renderedTexts(read).contains(uiEnglish(.nativeMcpFactsNotificationsRead)))
+        XCTAssertTrue(try renderedTexts(deletion).contains(uiEnglish(.nativeMcpFactsNotificationsDeletionQueued)))
+        let input = DecodedJSONValue.object(["notification_id": .string(UUID().uuidString)])
+        XCTAssertNil(NativeChatMCPFact.make(
+            tool: "mark_notifications_read", option: .string("one"), arguments: input,
+            content: .object(["success": .bool(true), "marked_read": .integer(1)])
+        ))
+        XCTAssertNil(NativeChatMCPFact.make(
+            tool: "delete_notification", option: nil, arguments: input, content: .object(["success": .bool(false)])
+        ))
+        XCTAssertNil(NativeChatMCPFact.make(
+            tool: "delete_notification", option: nil, arguments: .object(["notification_id": .string("invalid")]),
+            content: .object(["success": .bool(true)])
+        ))
+    }
 
     func testFixturesDecodeToTypedFacts() throws {
         XCTAssertEqual(
