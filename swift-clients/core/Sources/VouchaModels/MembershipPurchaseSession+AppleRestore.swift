@@ -1,7 +1,7 @@
 import Foundation
 
 public extension MembershipPurchaseSession {
-    /// StoreKit has finished the accepted transactions. Refresh once after observing their server results.
+    // StoreKit has finished the accepted transactions. Refresh once after observing their server results.
     // periphery:ignore - AppleMembershipRestore invokes this from iOS outside the macOS index.
     func finishAppleRestore(
         _ submissions: [Result<MembershipVerificationSubmissionResult, Error>]
