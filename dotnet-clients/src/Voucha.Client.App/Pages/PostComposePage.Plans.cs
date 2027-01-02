@@ -13,6 +13,7 @@ public partial class PostComposePage
     if (!viewModel.CanViewPlans || plansRequest is not null || isPublishingInProgress) return;
     using var request = new CancellationTokenSource();
     plansRequest = request;
+    viewModel.DraftAccountChanged += OnComparisonAccountChanged;
     ViewPlansButton.IsEnabled = false;
     PlansFailure.IsVisible = false;
     try
@@ -25,17 +26,34 @@ public partial class PostComposePage
         return;
       }
       var comparison = new MembershipPlanComparison(UiCopy.CurrentLocalization);
-      await Navigation.PushAsync(new MembershipPlansPage(comparison.Cards(catalog))).ConfigureAwait(true);
+      var page = new MembershipPlansPage(comparison.Cards(catalog));
+      comparingPlans = true;
+      await Navigation.PushAsync(page).ConfigureAwait(true);
     }
     catch (Exception)
     {
+      FinishComparison();
       PlansFailure.IsVisible = !request.IsCancellationRequested && viewModel.CanViewPlans;
     }
     finally
     {
+      if (!comparingPlans) FinishComparison();
       plansRequest = null;
       ViewPlansButton.IsEnabled = true;
     }
+  }
+
+  private void FinishComparison()
+  {
+    comparingPlans = false;
+    viewModel.DraftAccountChanged -= OnComparisonAccountChanged;
+  }
+
+  private void OnComparisonAccountChanged(object? sender, EventArgs args)
+  {
+    plansRequest?.Cancel();
+    imageSelectionBatchCancellationSource?.Cancel();
+    viewModel.ResetDraft();
   }
 }
 

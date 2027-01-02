@@ -13,6 +13,7 @@ public partial class PostComposePage : ContentPage
   private CancellationTokenSource? plansRequest;
   private readonly VouchaApiClient plansClient;
   private bool isPublishingInProgress;
+  private bool comparingPlans;
   private readonly ITurnstileTokenProvider turnstileTokenProvider;
   private readonly PostComposeViewModel viewModel;
   private readonly EmailVerificationRecoveryCoordinator emailRecovery;
@@ -38,16 +39,33 @@ public partial class PostComposePage : ContentPage
   {
     base.OnAppearing();
     viewModel.AttachFollowUpSession();
+    if (comparingPlans)
+    {
+      FinishComparison();
+      return;
+    }
     _ = viewModel.LoadImageLimitAsync();
   }
 
   protected override void OnDisappearing()
   {
+    if (!comparingPlans) LeaveComposer();
+    base.OnDisappearing();
+  }
+
+  protected override void OnParentSet()
+  {
+    base.OnParentSet();
+    if (Parent is null && comparingPlans) LeaveComposer();
+  }
+
+  private void LeaveComposer()
+  {
+    FinishComparison();
     plansRequest?.Cancel();
     imageSelectionBatchCancellationSource?.Cancel();
     viewModel.DetachFollowUpSession();
     viewModel.EndLocalImagePreviewSession();
-    base.OnDisappearing();
   }
 
   [SuppressMessage(
