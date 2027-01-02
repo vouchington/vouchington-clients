@@ -14,11 +14,11 @@ public interface IMicrosoftStoreKeyProvider
 /// <summary>The replacement service tickets also expired before both Store calls could start.</summary>
 public sealed class MicrosoftServiceTicketsExpiredException : Exception
 {
-  public MicrosoftServiceTicketsExpiredException() : base("Microsoft Store service tickets expired.") { }
+  public MicrosoftServiceTicketsExpiredException() : this("Microsoft Store service tickets expired.") { }
 
-  public MicrosoftServiceTicketsExpiredException(string message) : base(message) { }
+  public MicrosoftServiceTicketsExpiredException(string message) : this(message, null) { }
 
-  public MicrosoftServiceTicketsExpiredException(string message, Exception innerException) : base(message, innerException) { }
+  public MicrosoftServiceTicketsExpiredException(string message, Exception? innerException) : base(message, innerException) { }
 }
 
 public sealed partial class ApiMembershipPurchaseTransport
