@@ -5,20 +5,22 @@ import VouchaLocalization
 import VouchaModels
 
 struct NativeFocusedRssFeedItemSurface: View {
-    @Environment(\.locale)
-    private var nativeUiLocale
-    @Bindable
-    var viewModel: NativeRouteSurfaceViewModel
+    @Environment(\.locale) private var nativeUiLocale
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.isPresented) private var isPresented
+    private let returnToFeed: (() -> Void)?
+    @Bindable var viewModel: NativeRouteSurfaceViewModel
     let playbackController: PodcastPlaybackController?
     let currentUserId: String?
-    @AccessibilityFocusState
-    private var articleFocused: Bool
+    @AccessibilityFocusState private var articleFocused: Bool
 
     init(
         viewModel: NativeRouteSurfaceViewModel,
         playbackController: PodcastPlaybackController?,
-        currentUserId: String? = nil
+        currentUserId: String? = nil,
+        returnToFeed: (() -> Void)? = nil
     ) {
+        self.returnToFeed = returnToFeed
         self.viewModel = viewModel
         self.playbackController = playbackController
         self.currentUserId = currentUserId
@@ -73,6 +75,7 @@ struct NativeFocusedRssFeedItemSurface: View {
 
     private func focusedContent(_ item: RssFeedItem) -> some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
+            doneButton(for: item.id)
             RssFeedItemCard(
                 item: item,
                 variant: .expanded,
@@ -177,6 +180,19 @@ private extension NativeFocusedRssFeedItemSurface {
                 systemImage: "eye.slash.fill"
             )
             .accessibilityIdentifier("focused-rss-item-hidden")
+        }
+    }
+}
+
+private extension NativeFocusedRssFeedItemSurface {
+    @ViewBuilder
+    func doneButton(for id: String) -> some View {
+        if isPresented || returnToFeed != nil {
+            Button(UiMessages.string(.nativeSwiftCommonDone, locale: nativeUiLocale)) {
+                viewModel.closeFocusedItemWithButton(id)
+                if isPresented { dismiss() } else { returnToFeed?() }
+            }
+            .accessibilityIdentifier("focused-rss-done")
         }
     }
 }

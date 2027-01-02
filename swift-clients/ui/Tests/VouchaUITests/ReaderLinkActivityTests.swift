@@ -11,6 +11,41 @@ final class ReaderLinkActivityTests: NativeRouteSurfaceViewModelTestCase {
     private let item = "00000000-0000-7000-8000-000000000001"
     private let post = "00000000-0000-7000-8000-000000000002"
 
+    func testExplicitDoneReportsOneCloseAfterOpenAndNoCloseForDisappearance() async throws {
+        let id = "00000000-0000-7000-8000-000000007886"
+        CannedFeedURLProtocol.handlers["/api/v1/rss-feed-items/\(id)"] = (
+            ApiFixtureLoader.data("native.rss-feed-item.detail.default"), 200
+        )
+        let route = try XCTUnwrap(NativeRouteCatalog.matchingRoute(for: "/news"))
+        let model = try NativeRouteSurfaceViewModel(
+            entry: route.entry, client: makeClient(), routeMatch: route.match,
+            routeQuery: "rss_item=\(id)", isSignedIn: true
+        )
+        model.closeFocusedItemWithButton(id)
+        await model.load()
+        model.endProductSurfaceActivation()
+        model.beginProductSurfaceActivation()
+        await model.load()
+        await settleProductSignals(model)
+        XCTAssertNil(ProductEvent(closingRssItemWithButton: "invalid"))
+        var returned = false
+        let surface = NativeFocusedRssFeedItemSurface(viewModel: model, playbackController: nil) {
+            returned = true
+        }
+        try surface.inspect().find(button: "Done").tap()
+        XCTAssertTrue(returned)
+        model.closeFocusedItemWithButton(id)
+        await settleProductSignals(model)
+        let batches = try CannedFeedURLProtocol.capturedRequests.filter { $0.url.path == "/api/v1/events" }.map {
+            try JSONDecoder().decode([String: [[String: String]]].self, from: Data(XCTUnwrap($0.body).utf8))
+        }
+        XCTAssertEqual(batches.count, 2)
+        XCTAssertEqual(batches.first?["events"]?.compactMap { $0["type"] }, ["page_view", "open"])
+        XCTAssertEqual(batches.last?["events"], [[
+            "type": "close", "target_kind": "rss_feed_item", "target_id": id, "method": "button"
+        ]])
+    }
+
     func testFilterEventBoundsTheCopyByUnicodeScalar() async throws {
         let model = try NativeRouteSurfaceViewModel(
             entry: entry(for: .feedNews),

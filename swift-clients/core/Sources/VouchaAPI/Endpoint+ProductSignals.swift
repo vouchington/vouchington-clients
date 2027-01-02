@@ -18,6 +18,7 @@ public struct ProductEvent: Encodable, Sendable {
     private let targetId: String?
     private let groupMemberId: String?
 
+    private var method: String?
     private var searchKind: Feed?
     private var filterName: Filter?
     private var filterValue: String?
@@ -55,6 +56,17 @@ public struct ProductEvent: Encodable, Sendable {
     public init?(openingRssItem id: String) {
         guard UUID(uuidString: id) != nil else { return nil }
         type = "open"
+        pageKind = nil
+        pageId = nil
+        targetKind = Playback.rssFeedItem.rawValue
+        targetId = id
+        groupMemberId = nil
+    }
+
+    public init?(closingRssItemWithButton id: String) {
+        guard UUID(uuidString: id) != nil else { return nil }
+        type = "close"
+        method = "button"
         pageKind = nil
         pageId = nil
         targetKind = Playback.rssFeedItem.rawValue
