@@ -14,6 +14,8 @@ public sealed class McpAccountFactReceiptTests
 
   public static TheoryData<string> Families =>
   [
+    "native.mcp.read-reference-data.countries",
+    "native.mcp.read-reference-data.currencies",
     "native.mcp.get-my-financial-profile.null",
     "native.mcp.get-my-financial-profile.populated",
     "native.mcp.manage-bookmark.set",
@@ -38,6 +40,13 @@ public sealed class McpAccountFactReceiptTests
     foreach (var raw in new[] { "{", "}", "\"success\"", "structuredContent", "individual_id", "_id", "us_dmca" })
       Assert.DoesNotContain(raw, text, StringComparison.Ordinal);
     Assert.DoesNotMatch(new Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"), text);
+  }
+
+  [Fact]
+  public void ReferenceDataShowsOnlyTheSelectedCodes()
+  {
+    Assert.Equal(["Countries", "CA, JP"], Lines("native.mcp.read-reference-data.countries"));
+    Assert.Equal(["Currencies", "AUD, CAD, EUR, GBP, JPY, USD"], Lines("native.mcp.read-reference-data.currencies"));
   }
 
   [Fact]

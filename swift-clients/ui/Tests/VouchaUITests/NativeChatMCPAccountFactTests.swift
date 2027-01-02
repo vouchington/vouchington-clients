@@ -14,6 +14,7 @@ import XCTest
 @MainActor
 final class NativeChatMCPAccountFactTests: NativeRouteSurfaceViewModelTestCase {
     static let ids = [
+        "native.mcp.read-reference-data.countries", "native.mcp.read-reference-data.currencies",
         "native.mcp.get-my-financial-profile.null", "native.mcp.get-my-financial-profile.populated",
         "native.mcp.manage-bookmark.set", "native.mcp.manage-bookmark.remove",
         "native.mcp.search-copyright-notices-for-association.results",
@@ -195,6 +196,8 @@ final class NativeChatMCPAccountFactTests: NativeRouteSurfaceViewModelTestCase {
 
     func testHTTPResultsRenderLocalizedFactsWithoutRawJSONOrIdentifiers() async throws {
         let expected: [String: [String]] = [
+            "native.mcp.read-reference-data.countries": ["Countries", "CA, JP"],
+            "native.mcp.read-reference-data.currencies": ["Currencies", "AUD, CAD, EUR, GBP, JPY, USD"],
             "native.mcp.get-my-financial-profile.null": [
                 UiMessages.string(.nativeMcpFactsFinancialProfileEmpty, locale: english)
             ],

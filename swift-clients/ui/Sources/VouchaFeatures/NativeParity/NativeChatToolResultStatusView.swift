@@ -34,6 +34,12 @@ struct NativeChatToolResultStatusView: View {
                         NativeChatPostSummaryFactView(posts: posts, locale: locale)
                     case let .rssItemSummaries(items):
                         NativeChatRssItemSummaryFactView(items: items, locale: locale)
+                    case let .countries(rows):
+                        Text(UiMessages.string(.nativeMcpFactsReferenceCountries, locale: locale))
+                        Text(verbatim: rows.joined(separator: ", "))
+                    case let .currencies(rows):
+                        Text(UiMessages.string(.nativeMcpFactsReferenceCurrencies, locale: locale))
+                        Text(verbatim: rows.joined(separator: ", "))
                     case let .financialProfile(profile):
                         NativeChatFinancialProfileFactView(profile: profile, locale: locale)
                     case let .bookmark(bookmark):
