@@ -90,6 +90,7 @@
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/ListsPage.xaml" Link="Pages/ListsPage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ListsPage.xaml.cs" Link="Pages/ListsPage.xaml.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ListsPage.Follows.cs" Link="Pages/ListsPage.Follows.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/ListsPage.Feed.cs" Link="Pages/ListsPage.Feed.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/ListsPageBinding.cs" Link="Pages/ListsPageBinding.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/TopicExperiencesPage.xaml" Link="Pages/TopicExperiencesPage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/TopicExperiencesPage.xaml.cs" Link="Pages/TopicExperiencesPage.xaml.cs" />
@@ -143,6 +144,9 @@
     <Compile Include="../../src/Voucha.Client.App/Support/AvatarPreviewCancellation.cs" Link="Support/AvatarPreviewCancellation.cs" />
     <MauiXaml Include="../../src/Voucha.Client.App/Pages/PostComposePage.xaml" Link="Pages/PostComposePage.xaml" />
     <Compile Include="../../src/Voucha.Client.App/Pages/PostComposePage.xaml.cs" Link="Pages/PostComposePage.xaml.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/MembershipPlansNavigation.cs" Link="Pages/MembershipPlansNavigation.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/MembershipPlansPage.cs" Link="Pages/MembershipPlansPage.cs" />
+    <Compile Include="../../src/Voucha.Client.App/Pages/TagManagementPage*.cs" Link="Pages/%(Filename)%(Extension)" />
     <Compile Include="../../src/Voucha.Client.App/Pages/PostComposePage.Plans.cs" Link="Pages/PostComposePage.Plans.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/PostComposePage.ImagePreview.cs" Link="Pages/PostComposePage.ImagePreview.cs" />
     <Compile Include="../../src/Voucha.Client.App/Pages/PostComposePage.Categories.cs" Link="Pages/PostComposePage.Categories.cs" />
