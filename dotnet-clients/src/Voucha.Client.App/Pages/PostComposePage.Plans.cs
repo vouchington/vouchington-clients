@@ -10,21 +10,14 @@ public partial class PostComposePage
       Justification = "MAUI click handlers must report request and navigation failures without discarding the draft.")]
   private async void OnViewPlansClicked(object? sender, EventArgs args)
   {
-    if (!viewModel.CanViewPlans || plansRequest is not null || isPublishingInProgress) return;
-    using var request = new CancellationTokenSource();
-    plansRequest = request;
+    if (!viewModel.CanViewPlans || plans.IsLoading || comparingPlans || isPublishingInProgress) return;
     viewModel.DraftAccountChanged += OnComparisonAccountChanged;
-    ViewPlansButton.IsEnabled = false;
-    PlansFailure.IsVisible = false;
     try
     {
-      var response = await plansClient.FetchMembershipPlansAsync(request.Token).ConfigureAwait(true);
-      if (request.IsCancellationRequested || !viewModel.CanViewPlans) return;
-      if (response.BenefitCatalog is not { } catalog)
-      {
-        PlansFailure.IsVisible = true;
-        return;
-      }
+      var loading = plans.LoadAsync();
+      RenderPlanState();
+      var catalog = await loading.ConfigureAwait(true);
+      if (catalog is null || !viewModel.CanViewPlans) return;
       var comparison = new MembershipPlanComparison(UiCopy.CurrentLocalization);
       var page = new MembershipPlansPage(comparison.Cards(catalog));
       comparingPlans = true;
@@ -33,14 +26,27 @@ public partial class PostComposePage
     catch (Exception)
     {
       FinishComparison();
-      PlansFailure.IsVisible = !request.IsCancellationRequested && viewModel.CanViewPlans;
+      PlansFailure.IsVisible = viewModel.CanViewPlans;
     }
     finally
     {
-      if (!comparingPlans) FinishComparison();
-      plansRequest = null;
-      ViewPlansButton.IsEnabled = true;
+      if (!comparingPlans && !plans.IsLoading) FinishComparison();
+      ViewPlansButton.IsEnabled = !plans.IsLoading;
+      if (plans.Failed) PlansFailure.IsVisible = viewModel.CanViewPlans;
     }
+  }
+
+  private void RenderPlanState()
+  {
+    ViewPlansButton.IsEnabled = !plans.IsLoading;
+    PlansFailure.IsVisible = plans.Failed && viewModel.CanViewPlans;
+  }
+
+  private void CancelPlans()
+  {
+    FinishComparison();
+    plans.Cancel();
+    RenderPlanState();
   }
 
   private void FinishComparison()
@@ -51,7 +57,8 @@ public partial class PostComposePage
 
   private void OnComparisonAccountChanged(object? sender, EventArgs args)
   {
-    plansRequest?.Cancel();
+    plans.Cancel();
+    RenderPlanState();
     imageSelectionBatchCancellationSource?.Cancel();
     viewModel.ResetDraft();
   }
