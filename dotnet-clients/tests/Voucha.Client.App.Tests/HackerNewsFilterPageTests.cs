@@ -65,9 +65,8 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     Assert.True(binding.IsHackerNewsFilterSelected);
     Assert.StartsWith("/api/v1/posts?", handler.Paths[^1], StringComparison.Ordinal);
     Assert.Contains("has_hacker_news_references=true", handler.Paths[^1], StringComparison.Ordinal);
-    var english = filter.Text;
-    locale.ApplySavedLocale("es");
-    Assert.NotEqual(english, filter.Text);
+    Assert.Equal("Hacker News", filter.Text);
+    Assert.PropertyChanged(binding, nameof(binding.HackerNewsFilterLabel), () => locale.ApplySavedLocale("es"));
     Assert.Equal(localization.Localize(UiMessageKey.SharedHackerNewsFilterLabel), filter.Text);
   }
 
@@ -100,9 +99,8 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     await ClickAndLoadAsync(filter, model, () => model.IsLoading);
     Assert.False(binding.IsHackerNewsFilterSelected);
     Assert.DoesNotContain("has_hacker_news_references", handler.Paths[^1], StringComparison.Ordinal);
-    var english = filter.Text;
-    locale.ApplySavedLocale("es");
-    Assert.NotEqual(english, filter.Text);
+    Assert.Equal("Hacker News", filter.Text);
+    Assert.PropertyChanged(binding, nameof(binding.HackerNewsFilterLabel), () => locale.ApplySavedLocale("es"));
     Assert.Equal(localization.Localize(UiMessageKey.SharedHackerNewsFilterLabel), filter.Text);
     await model.SelectScopeAsync(kind.GetAllSourcesScope(), TestContext.Current.CancellationToken);
     Assert.False(binding.IsHackerNewsFilterVisible);
