@@ -106,8 +106,7 @@ public extension SettingsViewModel {
             membership = loadedMembership?.membership
             membershipSnapshotIsStale = false
             applePrices = AppleMembershipPrices(products: loadedPlans?.products ?? [])
-            membershipPlans = loadedPlans?.plans ?? [:]
-            membershipBenefitCatalog = loadedPlans?.benefitCatalog
+            membershipCatalog = loadedPlans
             dataRequest = loadedDataRequest
             state = .loaded
         } catch {

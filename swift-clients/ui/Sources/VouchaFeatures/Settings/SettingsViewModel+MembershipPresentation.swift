@@ -49,6 +49,9 @@ public struct MembershipPlanPresentation: Identifiable, Equatable, Sendable {
 }
 
 public extension SettingsViewModel {
+    var membershipPlans: [String: [MembershipSkuSummary]] { membershipCatalog?.plans ?? [:] }
+    var membershipBenefitCatalog: MembershipBenefitCatalog? { membershipCatalog?.benefitCatalog }
+
     var currentMembershipPlanId: String {
         membership?.plan ?? "free"
     }
