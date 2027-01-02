@@ -191,7 +191,7 @@
                             Text="{DynamicResource native.dotnet.newsFeeds.empty}"
                             Style="{StaticResource Headline}" />
                         <Label
-                            Text="{Binding EmptyFeedDescription}"
+                            Text="{Binding Source={x:Reference PageRoot}, Path=BindingContext.EmptyFeedDescription}"
                             Style="{StaticResource Body}" />
                         <!-- The Footer is not guaranteed to render while EmptyView shows, so keep a manual
                              continue control reachable whenever the server reported more pages. -->

@@ -11,6 +11,8 @@ public sealed partial class NewsFeedsPageBinding : BindableObject
   private readonly ISessionStore sessionStore;
   private readonly EventHandler<SessionChangedEventArgs> sessionChangedHandler;
   private bool isRefreshing;
+
+  public string EmptyFeedDescription => viewModel.EmptyFeedDescription;
   private readonly SessionChangedSubscription sessionChangedSubscription = new();
 
   public NewsFeedsPageBinding(NewsFeedsViewModel viewModel, ISessionStore sessionStore)
@@ -24,6 +26,7 @@ public sealed partial class NewsFeedsPageBinding : BindableObject
     sessionChangedHandler = (_, _) => MainThread.BeginInvokeOnMainThread(() => _ = RefreshAfterSessionChangedAsync());
     viewModel.PropertyChanged += (_, e) =>
     {
+      if (e.PropertyName == nameof(NewsFeedsViewModel.EmptyFeedDescription)) OnPropertyChanged(nameof(EmptyFeedDescription));
       if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(NewsFeedsViewModel.Items)) OnPropertyChanged(nameof(Items));
       if (e.PropertyName is null or "" or nameof(NewsFeedsViewModel.Items) or nameof(NewsFeedsViewModel.PendingReadIds))
         ReadCommand.ChangeCanExecute();
