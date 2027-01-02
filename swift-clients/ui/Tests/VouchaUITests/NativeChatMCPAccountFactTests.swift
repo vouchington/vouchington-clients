@@ -14,12 +14,36 @@ import XCTest
 @MainActor
 final class NativeChatMCPAccountFactTests: NativeRouteSurfaceViewModelTestCase {
     static let ids = [
+        "native.mcp.mark-notifications-read.all-empty", "native.mcp.mark-notifications-read.all-complete",
+        "native.mcp.mark-notifications-read.all-queued",
         "native.mcp.read-reference-data.countries", "native.mcp.read-reference-data.currencies",
         "native.mcp.get-my-financial-profile.null", "native.mcp.get-my-financial-profile.populated",
         "native.mcp.manage-bookmark.set", "native.mcp.manage-bookmark.remove",
         "native.mcp.search-copyright-notices-for-association.results",
         "native.mcp.list-repeat-infringer-accounts.accounts"
     ]
+    func testOnlyValidatedMarkAllCountsDescribeThisCallAndQueuedWork() throws {
+        for (name, count, queued) in [("empty", 0, false), ("complete", 2, false), ("queued", 100, true)] {
+            let fixture = try NativeChatMCPHTTPFixture("native.mcp.mark-notifications-read.all-" + name)
+            let fact = try XCTUnwrap(fixture.builtInFact)
+            XCTAssertEqual(fact, .notificationsMarked(count: count, queued: queued))
+            let texts = try renderedTexts(fact)
+            XCTAssertTrue(texts.contains("Notifications marked as read in this call"))
+            XCTAssertTrue(texts.contains(String(count)))
+            XCTAssertEqual(texts.contains("More notifications are queued to be marked as read."), queued)
+        }
+        for count in [DecodedJSONValue.integer(-1), .number(1.25), .string("1"), .integer(2147483648)] {
+            XCTAssertNil(NativeChatMCPFact.make(
+                tool: "mark_notifications_read", option: .string("all"),
+                content: .object(["success": .bool(true), "marked_read": count, "has_more": .bool(false)])
+            ))
+        }
+        XCTAssertNil(NativeChatMCPFact.make(
+            tool: "mark_notifications_read", option: .string("one"),
+            content: .object(["success": .bool(true), "marked_read": .integer(1), "has_more": .bool(false)])
+        ))
+    }
+
     private let english = Locale(identifier: "en")
     private let persistencePath = "/api/v1/conversations/conversation-1/client-generated-chat"
 

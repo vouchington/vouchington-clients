@@ -27,9 +27,22 @@ extension NativeChatMCPFact {
         case ("read_posts", .string("details")): makePostDetails(content)
         case ("read_rss_feed_item", .string("list")): makeRssItemList(content)
         case ("read_rss_feed_item", .string("details")): makeRssItemDetails(content)
+        case ("mark_notifications_read", .string("all")): makeNotificationCount(content)
         case ("get_story", nil): makeStoryItems(content)
         default: makeAccount(tool: name, option: option, arguments: arguments, content: content)
         }
+    }
+
+    private static func makeNotificationCount(_ content: DecodedJSONValue) -> Self? {
+        struct Outcome: Decodable {
+            let success: Bool
+            let markedRead: Int32
+            let hasMore: Bool
+        }
+        guard let result = decodeContent(Outcome.self, content), result.success, result.markedRead >= 0 else {
+            return nil
+        }
+        return .notificationsMarked(count: Int(result.markedRead), queued: result.hasMore)
     }
 
     private static func makeAccount(
