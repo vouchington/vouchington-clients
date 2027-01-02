@@ -69,7 +69,7 @@ mise exec -- bash swift-clients/apps/android/tooling/pre-push.sh
 Despite its historical filename, `pre-push.sh` is a manually and CI-invoked validation wrapper; it
 does not install or run as a Git hook. The wrapper runs the host Swift tests, verifies that `:app`
 is the only root Gradle subproject, compiles the generated Android app and instrumentation APKs
-with Gradle `:app:assembleDebug :app:assembleDebugAndroidTest`, then builds Skip test libraries
+with Gradle `:app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest`, then builds Skip test libraries
 without ADB device discovery. Qualifying the tasks builds only the app's `:skipstone:` dependency
 tree.
 CI prefetches the pinned `skip-macos.zip` from its GitHub release into SwiftPM's artifact cache so
