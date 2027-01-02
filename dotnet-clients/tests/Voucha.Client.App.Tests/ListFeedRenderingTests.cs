@@ -52,7 +52,9 @@ public sealed partial class PublicEntityProvenanceRenderingTests
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-      if (request.RequestUri!.AbsolutePath == "/api/v1/lists/feed")
+      if (request.RequestUri!.AbsolutePath == "/api/v1/content-limits")
+        return new HttpResponseMessage { Content = new StringContent("{}") };
+      if (request.RequestUri.AbsolutePath == "/api/v1/lists/feed")
         return new HttpResponseMessage { Content = new StringContent(Fixture("native.followed-list-feed.default")) };
       await Release.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
       return new HttpResponseMessage { Content = new StringContent(LibraryPage) };
