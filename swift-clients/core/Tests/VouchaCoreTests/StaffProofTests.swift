@@ -29,6 +29,26 @@ final class StaffProofTests: XCTestCase {
         XCTAssertFalse(try StaffProofFacts(rendered).matches(status))
     }
 
+    func testExperienceFactsKeepNestedFieldsOutsideTheSummary() throws {
+        let decoder = makeVouchaDecoder()
+        var post = try decoder.decode(
+            PostEnvelope.self, from: ApiFixtureLoader.data("native.posts.experience.create")
+        ).post
+        let detail = """
+        {"topic_ids":["card"],"currency":"usd","credit_limit":{"amount":500,"currency":"usd"},
+         "bonus_requirements":[{"spend_amount":100,"days":90}],"result":null}
+        """
+        let fixture = ApiFixtureLoader.data("native.posts.staff-proof.review")
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: fixture) as? [String: Any])
+        object["proofFacts"] = #"[\#(detail),[],"credit_card"]"#
+        let status = try decoder.decode(StaffProofStatus.self, from: JSONSerialization.data(withJSONObject: object))
+        post.structuredData = try decoder.decode(ExperienceDetails.self, from: Data(detail.utf8))
+        XCTAssertTrue(try StaffProofFacts(post).matches(status))
+        let changed = detail.replacingOccurrences(of: "100", with: "101")
+        post.structuredData = try decoder.decode(ExperienceDetails.self, from: Data(changed.utf8))
+        XCTAssertFalse(try StaffProofFacts(post).matches(status))
+    }
+
     override func tearDown() {
         InvitationURLProtocol.reset()
         super.tearDown()

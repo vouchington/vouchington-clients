@@ -42,7 +42,10 @@ public sealed class StaffProofViewModel
   {
     var ratings = (post.ReviewTopicRatings ?? []).OrderBy(r => r.TopicId, StringComparer.Ordinal)
         .Select(r => new { topic_id = r.TopicId, rating = r.Rating });
-    var array = new JsonArray(JsonSerializer.SerializeToNode(post.StructuredData, VouchaApiJson.Options),
+    var details = post.StructuredData?.ReceivedFields is { } fields
+        ? JsonSerializer.SerializeToNode(fields, VouchaApiJson.Options)
+        : JsonSerializer.SerializeToNode(post.StructuredData, VouchaApiJson.Options);
+    var array = new JsonArray(details,
         JsonSerializer.SerializeToNode(ratings, VouchaApiJson.Options));
     if (!string.IsNullOrEmpty(post.ExperienceTemplateKey)) array.Add(post.ExperienceTemplateKey);
     return array;

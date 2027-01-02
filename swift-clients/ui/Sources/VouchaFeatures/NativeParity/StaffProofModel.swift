@@ -143,7 +143,12 @@ final class StaffProofModel {
             guard self.current else { return }
             self.status = nil
             await self.thread.reloadCurrentThread()
-            if self.current { try await self.read(client) }
+            guard self.current else { return }
+            do {
+                try await self.read(client)
+            } catch {
+                if self.current { self.failure = .sharedProofLoadFailed }
+            }
         }
     }
 

@@ -54,9 +54,7 @@ public struct StaffProofFacts: Hashable, Sendable {
     private let facts: Data
 
     public init(_ post: Post) throws {
-        let encoder = JSONEncoder()
-        encoder.keyEncodingStrategy = .convertToSnakeCase
-        let data = try encoder.encode(post.structuredData)
+        let data = try JSONEncoder().encode(post.structuredData?.receivedFields)
         let ratings: [[String: Any]] = (post.reviewTopicRatings ?? []).sorted { $0.topicId < $1.topicId }
             .map { ["topic_id": $0.topicId, "rating": $0.rating] }
         var elements: [Any] = try [JSONSerialization.jsonObject(with: data, options: .fragmentsAllowed), ratings]

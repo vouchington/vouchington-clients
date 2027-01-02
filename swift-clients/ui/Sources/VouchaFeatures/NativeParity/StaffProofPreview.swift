@@ -49,11 +49,20 @@ final class StaffProofPreview {
         guard let page = document.page(at: number) else { return nil }
         let crop = page.getBoxRect(.cropBox)
         guard crop.width.isFinite, crop.height.isFinite, !crop.isEmpty else { return nil }
-        let bounds = CGRect(x: 0, y: 0, width: 1_600, height: 1_600)
+        let sideways = page.rotationAngle % 180 != 0
+        let width = sideways ? crop.height : crop.width
+        let height = sideways ? crop.width : crop.height
+        let scale = 1_600 / max(width, height)
+        guard scale.isFinite else { return nil }
+        let pixelsWide = Int((width * scale).rounded())
+        let pixelsHigh = Int((height * scale).rounded())
+        guard pixelsWide > 0, pixelsHigh > 0 else { return nil }
+        let bounds = CGRect(x: 0, y: 0, width: width, height: height)
         guard let context = CGContext(
-            data: nil, width: 1_600, height: 1_600, bitsPerComponent: 8, bytesPerRow: 0,
+            data: nil, width: pixelsWide, height: pixelsHigh, bitsPerComponent: 8, bytesPerRow: 0,
             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
         ) else { return nil }
+        context.scaleBy(x: scale, y: scale)
         context.setFillColor(gray: 1, alpha: 1)
         context.fill(bounds)
         context.concatenate(page.getDrawingTransform(.cropBox, rect: bounds, rotate: 0, preserveAspectRatio: true))

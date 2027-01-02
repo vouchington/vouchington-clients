@@ -1,5 +1,6 @@
 #if MACCATALYST
 using CoreGraphics;
+using nfloat = System.Runtime.InteropServices.NFloat;
 using Foundation;
 using ImageIO;
 using UIKit;
@@ -60,7 +61,17 @@ internal static class StaffProofPreview
     using var pdf = new CGPDFDocument(provider);
     if (!pdf.IsUnlocked || number < 1 || number > pdf.Pages) throw new InvalidDataException();
     using var page = pdf.GetPage(number) ?? throw new InvalidDataException();
-    var bounds = new CGRect(0, 0, Side, Side);
+    var crop = page.GetBoxRect(CGPDFBox.Crop);
+    var sideways = page.RotationAngle % 180 != 0;
+    var width = sideways ? crop.Height : crop.Width;
+    var height = sideways ? crop.Width : crop.Height;
+    var scale = (nfloat)(Side / Math.Max((double)width, (double)height));
+    var pixelWidth = Math.Round((double)(width * scale));
+    var pixelHeight = Math.Round((double)(height * scale));
+    if (!(pixelWidth >= 1 && pixelWidth <= Side && pixelHeight >= 1 && pixelHeight <= Side))
+      throw new InvalidDataException();
+    var bounds = new CGRect(0, 0, pixelWidth, pixelHeight);
+    var pageBounds = new CGRect(0, 0, width, height);
     using var format = new UIGraphicsImageRendererFormat { Scale = 1, Opaque = true };
     using var renderer = new UIGraphicsImageRenderer(bounds, format);
     using var result = renderer.CreateImage(canvas =>
@@ -68,9 +79,9 @@ internal static class StaffProofPreview
       var context = canvas.CGContext;
       context.SetFillColor(UIColor.White.CGColor);
       context.FillRect(bounds);
-      context.TranslateCTM(0, Side);
-      context.ScaleCTM(1, -1);
-      context.ConcatCTM(page.GetDrawingTransform(CGPDFBox.Crop, bounds, 0, true));
+      context.TranslateCTM(0, bounds.Height);
+      context.ScaleCTM(scale, -scale);
+      context.ConcatCTM(page.GetDrawingTransform(CGPDFBox.Crop, pageBounds, 0, true));
       context.DrawPDFPage(page);
     });
     image.Source = Pixels(result);

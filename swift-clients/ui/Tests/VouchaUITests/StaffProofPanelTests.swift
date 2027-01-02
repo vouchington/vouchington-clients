@@ -68,7 +68,7 @@ final class StaffProofPanelTests: NativeRouteSurfaceViewModelTestCase {
     private func twoPages() throws -> Data {
         let bytes = NSMutableData()
         let consumer = try XCTUnwrap(CGDataConsumer(data: bytes))
-        var bounds = CGRect(x: 0, y: 0, width: 64, height: 96)
+        var bounds = CGRect(x: 0, y: 0, width: 612, height: 792)
         let context = try XCTUnwrap(CGContext(consumer: consumer, mediaBox: &bounds, nil))
         for gray in [CGFloat(0), CGFloat(0.5)] {
             context.beginPDFPage(nil)
@@ -78,6 +78,30 @@ final class StaffProofPanelTests: NativeRouteSurfaceViewModelTestCase {
         }
         context.closePDF()
         return bytes as Data
+    }
+
+    func testLetterPDFContentFillsTheLongEdge() throws {
+        let image = try StaffProofPreview(data: twoPages()).image
+        XCTAssertEqual(image.height, 1_600)
+        XCTAssertEqual(image.width, 1_236)
+        let pixels = try XCTUnwrap(image.dataProvider?.data)
+        let bytes = try XCTUnwrap(CFDataGetBytePtr(pixels))
+        for row in [4, image.height - 5] {
+            XCTAssertLessThan(bytes[row * image.bytesPerRow + image.width * 2], 16)
+        }
+    }
+
+    func testVerifiedWriteWithFailedStatusReadShowsLoadFailure() async throws {
+        let model = try model(thread())
+        await model.load()
+        await model.download { _ in }
+        XCTAssertTrue(model.canVerify)
+        CannedFeedURLProtocol.queuedHandlers[path] = [(status, 200, 0), (Data(), 503, 0)]
+        CannedFeedURLProtocol.requestHandlers["POST " + path + "/verify"] = (Data(), 204)
+        await model.verify()
+        XCTAssertEqual(CannedFeedURLProtocol.capturedMethods.filter { $0 == "POST" }.count, 1)
+        XCTAssertEqual(model.failure, .sharedProofLoadFailed)
+        XCTAssertFalse(model.canVerify)
     }
 
     func testOnlySavedReviewWithMatchingRatingsCanSubmit() async throws {

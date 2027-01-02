@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Localization;
@@ -35,6 +37,35 @@ public sealed class StaffProofTests
     model.Close();
     Assert.False(model.Active);
     Assert.Empty(model.Ratings);
+  }
+
+  [Theory]
+  [InlineData(100, false)]
+  [InlineData(101, true)]
+  public async Task ExperienceFactsIncludeNestedTemplateFields(int spend, bool needsRefresh)
+  {
+    const string detail = """
+        {"topic_ids":["card"],"currency":"usd","credit_limit":{"amount":500,"currency":"usd"},
+         "bonus_requirements":[{"spend_amount":100,"days":90}],"result":null}
+        """;
+    var data = JsonSerializer.SerializeToNode(Post with
+    {
+      PostType = "experience",
+      ExperienceTemplateKey = "credit_card",
+      ReviewTopicRatings = [],
+    }, VouchaApiJson.Options)!;
+    data["structured_data"] = JsonNode.Parse(detail);
+    data["structured_data"]!["bonus_requirements"]![0]!["spend_amount"] = spend;
+    var post = data.Deserialize<Post>(VouchaApiJson.Options)!;
+    using var handler = new StaffProofHandler();
+    var status = JsonNode.Parse(handler.Status)!;
+    status["proofFacts"] = $"[{detail},[],\"credit_card\"]";
+    handler.Status = status.ToJsonString();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    var model = StaffProofViewModel.ForPost(post, new StaffSession(), new VouchaApiClient(http))!;
+    await model.LoadAsync();
+    Assert.True(model.MayVerify);
+    Assert.Equal(needsRefresh, model.NeedsRefresh);
   }
 
   [Fact]
