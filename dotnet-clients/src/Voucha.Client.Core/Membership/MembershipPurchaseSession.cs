@@ -61,7 +61,7 @@ public sealed partial class MembershipPurchaseSession
     }
     catch (Exception error) when (!token.IsCancellationRequested && MembershipTransportFailure.IsOutage(error))
     {
-      RememberUnpaid(request, surface);
+      RememberRetry(request, surface);
       throw;
     }
 
@@ -85,9 +85,11 @@ public sealed partial class MembershipPurchaseSession
     {
       purchased = await store.PurchaseAsync(created.Launch, token).ConfigureAwait(false);
     }
-    catch (MembershipStoreUnavailableException) when (!token.IsCancellationRequested)
+    catch (Exception error) when (!token.IsCancellationRequested &&
+        (error is MembershipStoreUnavailableException ||
+         (surface == NativeMembershipStore.MicrosoftStore && error is MicrosoftStoreReconciliationException)))
     {
-      RememberUnpaid(request, surface);
+      RememberRetry(request, surface);
       throw;
     }
 
@@ -97,7 +99,7 @@ public sealed partial class MembershipPurchaseSession
     var submitted = await AcknowledgeAsync(body, token).ConfigureAwait(false);
     var verification = await ResolveAsync(submitted, token).ConfigureAwait(false);
     token.ThrowIfCancellationRequested();
-    return Outcome(body.IdempotencyKey, null, sheetRequested: true, status: verification.Status,
+    return Outcome(body.IdempotencyKey, null, sheetRequested: purchased.SheetRequested, status: verification.Status,
         reason: verification.ReasonCode, replayed: submitted.Replayed);
   }
 

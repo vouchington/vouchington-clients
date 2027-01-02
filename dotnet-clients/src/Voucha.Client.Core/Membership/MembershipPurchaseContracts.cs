@@ -27,7 +27,7 @@ public sealed record MembershipVerificationSubmissionResult(
   public bool Replayed => Kind == MembershipVerificationKind.Replayed;
 }
 
-public sealed record MembershipStorePurchase(string TransactionIdentity, JsonElement Evidence);
+public sealed record MembershipStorePurchase(string? TransactionIdentity, JsonElement Evidence, bool SheetRequested = true);
 
 public sealed record MembershipPurchaseOutcome(
     bool SheetRequested,
