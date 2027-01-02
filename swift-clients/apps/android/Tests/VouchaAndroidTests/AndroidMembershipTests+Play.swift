@@ -138,17 +138,6 @@ extension AndroidMembershipTests {
         XCTAssertEqual(AndroidAuthURLProtocol.requestSnapshot().count, 2)
     }
 
-    func testPlayBridgeUsesBasePlanAndRejectsUnknownObservationStates() throws {
-        let catalog = try XCTUnwrap(AndroidPlayCatalog([playProduct("test")]))
-        let plans = try JSONSerialization.jsonObject(with: Data(catalog.encodedPlans().utf8))
-        let rows = try XCTUnwrap(plans as? [[String: String]])
-        XCTAssertEqual(rows.first?["basePlan"], "monthly")
-        let result = try AndroidPlayCatalog.observations(from: #"[{"token":"fixture","status":"PENDING"}]"#)
-        XCTAssertEqual(result.first?.token, "fixture")
-        XCTAssertEqual(result.first?.status, .pending)
-        XCTAssertThrowsError(try AndroidPlayCatalog.observations(from: #"[{"token":"fixture","status":"UNKNOWN"}]"#))
-    }
-
     private func playProduct(_ environment: String) throws -> MembershipCatalogProduct {
         let data = Data("""
         {"id":"plus","plan":"plus","interval":"monthly","providers":[

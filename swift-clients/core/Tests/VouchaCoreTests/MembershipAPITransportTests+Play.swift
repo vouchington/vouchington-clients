@@ -9,6 +9,27 @@ import VouchaTestSupport
 import XCTest
 
 extension MembershipAPITransportTests {
+    func testPlayBridgeUsesBasePlanAndRejectsUnknownObservationStates() throws {
+        let data = try nativeMembershipFixture("native.memberships.plans.default")
+        let products = try makeVouchaDecoder().decode(MembershipPlansResponse.self, from: data).products
+        let catalog = try XCTUnwrap(AndroidPlayCatalog(products))
+        XCTAssertEqual(catalog.plans.count, 2)
+        XCTAssertTrue(catalog.plans.allSatisfy { $0.application == "ai.voucha.android" && $0.environment == "test" })
+        for (value, replacement) in [("monthly", ""), ("test", "production"), ("ai.voucha.android", "other.app")] {
+            let changed = String(decoding: data, as: UTF8.self)
+                .replacingOccurrences(of: "\"\(value)\"", with: "\"\(replacement)\"")
+            let invalid = try makeVouchaDecoder().decode(MembershipPlansResponse.self, from: Data(changed.utf8))
+            XCTAssertNil(AndroidPlayCatalog(invalid.products))
+        }
+        let plans = try JSONSerialization.jsonObject(with: Data(catalog.encodedPlans().utf8))
+        let rows = try XCTUnwrap(plans as? [[String: String]])
+        XCTAssertEqual(rows.first?["basePlan"], "monthly")
+        let result = try AndroidPlayCatalog.observations(from: #"[{"token":"fixture","status":"PENDING"}]"#)
+        XCTAssertEqual(result.first?.token, "fixture")
+        XCTAssertEqual(result.first?.status, .pending)
+        XCTAssertThrowsError(try AndroidPlayCatalog.observations(from: #"[{"token":"fixture","status":"UNKNOWN"}]"#))
+    }
+
     func testPlayRestoreObservesAcceptedIDBeforeRefreshingMembership() async throws {
         let data = try nativeMembershipFixture("native.memberships.verification.pending.google")
         var body = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
