@@ -83,6 +83,7 @@ struct NativeSearchSurface: View {
             guard group != viewModel.searchGroup || viewModel.webResults.selected else { return }
             viewModel.webResults.selected = false
             viewModel.searchGroup = group
+            viewModel.productQueue.enqueue(.init(feed: .command, filter: .tab, value: group?.rawValue ?? "all"))
             performSearch()
         }
         .buttonStyle(.bordered)

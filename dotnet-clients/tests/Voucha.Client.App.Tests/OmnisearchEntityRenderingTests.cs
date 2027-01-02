@@ -33,6 +33,27 @@ public sealed partial class PublicEntityProvenanceRenderingTests
   }
 
   [Fact]
+  public void OmnisearchReportsOnlyChangesOfGroup()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    InstallPageStyles();
+    using var locale = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    using var model = new OmnisearchViewModel(Client(Fixture("native.search.combined")));
+    var signals = new CapturedFilters();
+    var page = new OmnisearchPage(model, DispatchProxy.Create<ITurnstileTokenProvider, UnusedService>(),
+        Recovery(locale), null, analytics: signals);
+    var buttons = VisualTreeElements.Descendants<Button>(page)
+        .Where(button => button.CommandParameter is CombinedSearchGroup)
+        .ToDictionary(button => (CombinedSearchGroup)button.CommandParameter);
+    Assert.Empty(signals.Filters);
+    buttons[CombinedSearchGroup.Sources].SendClicked();
+    buttons[CombinedSearchGroup.Sources].SendClicked();
+    Assert.Single(signals.Filters);
+    buttons[CombinedSearchGroup.Lists].SendClicked();
+    Assert.Equal(2, signals.Filters.Count);
+  }
+
+  [Fact]
   public void WebSearchButtonAndContinuationDisplayBothPages()
   {
     DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());

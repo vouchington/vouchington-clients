@@ -5,6 +5,8 @@ using Voucha.Client.Core.Search;
 
 namespace Voucha.Client.Core.Analytics;
 
+public enum CommandTab { All, People, Sources, Lists, Domains }
+
 /// <summary>Only explicit filter selections belong here. Search and draft text are never inputs.</summary>
 public sealed class ReaderFilter
 {
@@ -22,6 +24,16 @@ public sealed class ReaderFilter
     ArgumentNullException.ThrowIfNull(feed);
     return new(NewsKind(kind), "feed_type", feed.FeedType);
   }
+
+  public static ReaderFilter Command(CommandTab tab) => new("command", "tab", tab switch
+  {
+    CommandTab.All => "all",
+    CommandTab.People => "people",
+    CommandTab.Sources => "sources",
+    CommandTab.Lists => "lists",
+    CommandTab.Domains => "domains",
+    _ => throw new ArgumentOutOfRangeException(nameof(tab)),
+  });
 
   public static ReaderFilter PostFeed(string value) => new("posts", "feed_type", value);
   public static ReaderFilter SourceType(NewsFeedSourceType type) => new("sources", "feed_type", type.ApiValue());

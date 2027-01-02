@@ -28,6 +28,7 @@ public sealed class SessionProductSurfaceAnalyticsTests
     analytics.RecordFilter(ReaderFilter.Mapping(TopHashtagMapping.Linked));
     analytics.RecordFilter(ReaderFilter.Provider(FediverseProvider.Mastodon));
     analytics.RecordFilter(ReaderFilter.SourceType(NewsFeedSourceType.Video));
+    foreach (var tab in Enum.GetValues<CommandTab>()) analytics.RecordFilter(ReaderFilter.Command(tab));
     analytics.RecordFilter(ReaderFilter.PostFeed("follow_users"));
     analytics.RecordFilter(ReaderFilter.PostRange(limit + "tail"));
     analytics.RecordFilter(ReaderFilter.PostRange(""));
@@ -45,6 +46,8 @@ public sealed class SessionProductSurfaceAnalyticsTests
     Assert.Equal([("podcast-episodes", "feed_type", "follow_topics"), ("news", "hacker_news", "1"),
         ("posts", "hacker_news", "0"), ("posts", "sort", "hot"), ("top-hashtags", "mapping", "linked"),
         ("fediverse", "provider", "mastodon"), ("sources", "feed_type", "video"),
+        ("command", "tab", "all"), ("command", "tab", "people"), ("command", "tab", "sources"),
+        ("command", "tab", "lists"), ("command", "tab", "domains"),
         ("posts", "feed_type", "follow_users"), ("posts", "time_range", limit)], filters);
   }
 
