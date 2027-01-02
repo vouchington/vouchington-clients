@@ -269,6 +269,60 @@ public sealed partial class PostComposeLocalPreviewPageTests
     Assert.False(warning.IsVisible);
   }
 
+  [Fact]
+  public async Task CancelledCatalogCannotHideNewerComparisonNavigationFailure()
+  {
+    var deadline = TimeSpan.FromSeconds(5);
+    var token = TestContext.Current.CancellationToken;
+    using var publish = new RecordingHandler(ApiFixtureLoader.LoadResponse("native.posts.create.quota"), HttpStatusCode.TooManyRequests);
+    using var http = new HttpClient(publish) { BaseAddress = new Uri("https://api.test") };
+    using var catalog = new HeldFirstCatalog();
+    using var catalogHttp = new HttpClient(catalog) { BaseAddress = new Uri("https://api.test") };
+    var (page, model, locale) = CreatePage(posts: new ApiPostsService(new VouchaApiClient(http)), client: new VouchaApiClient(catalogHttp));
+    using var controller = locale;
+    using var composer = model;
+    model.Title = "Travel plans";
+    model.Markdown = "Where should we go? #travel";
+    model.TurnstileToken = "test-token";
+    page.FindByName<Button>("PublishButton").SendClicked();
+    var navigations = 0;
+    Task FailNavigation(Page destination)
+    {
+      navigations++;
+      return Task.FromException(new InvalidOperationException("Navigation failed."));
+    }
+
+    var first = page.ComparePlansAsync(FailNavigation);
+    Assert.False(page.FindByName<Button>("ViewPlansButton").IsEnabled);
+    typeof(PostComposePage).GetMethod("OnDisappearing", BindingFlags.Instance | BindingFlags.NonPublic)!
+        .Invoke(page, null);
+    await page.ComparePlansAsync(FailNavigation).WaitAsync(deadline, token);
+    var failure = page.FindByName<Label>("PlansFailure");
+    Assert.True(failure.IsVisible);
+    Assert.Equal(1, navigations);
+    catalog.Release.TrySetResult();
+    await first.WaitAsync(deadline, token);
+    Assert.True(failure.IsVisible);
+    Assert.Equal(1, navigations);
+    Assert.Equal("Travel plans", model.Title);
+  }
+
+  private sealed class HeldFirstCatalog : HttpMessageHandler
+  {
+    public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private static readonly TimeSpan ReleaseDeadline = TimeSpan.FromSeconds(10);
+    private int calls;
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      if (++calls == 1) await Release.Task.WaitAsync(ReleaseDeadline, TestContext.Current.CancellationToken);
+      return new HttpResponseMessage(HttpStatusCode.OK)
+      {
+        Content = new StringContent(ApiFixtureLoader.LoadResponse("native.memberships.plans.default")),
+      };
+    }
+  }
+
   private sealed class LimitsHandler : HttpMessageHandler
   {
     public List<string> Paths { get; } = [];

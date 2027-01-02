@@ -100,9 +100,29 @@ public final class NativeCommentThreadViewModel {
     var loadSequence = 0
     let collapseDefaults: UserDefaults
     let client: APIClient?
+    let pageEvents: ProductEventQueue
+    private(set) var threadVisible = false
+    var viewedPostId: String?
     var descendantPosts: [Post] = []
     var descendantPagination = CursorPaginationState<Post>()
     var ancestorPagination = CursorPaginationState<Post>()
+
+    func beginThreadActivation() {
+        threadVisible = true
+        recordVisiblePost()
+    }
+
+    func recordVisiblePost() {
+        guard threadVisible, sessionIsActive, !Task.isCancelled, communityReviewState == nil,
+              let rootPost, viewedPostId != rootPost.id else { return }
+        viewedPostId = rootPost.id
+        pageEvents.enqueue(ProductEvent(page: .post, id: rootPost.id))
+    }
+
+    func endThreadActivation() {
+        threadVisible = false
+        viewedPostId = nil
+    }
 
     public init(
         client: APIClient?, rootPostId: String, currentUserId: String? = nil,
@@ -114,6 +134,7 @@ public final class NativeCommentThreadViewModel {
         rootIdOrSlug = rootPostId
         self.currentUserId = currentUserId
         self.isSignedIn = isSignedIn ?? (currentUserId != nil)
+        pageEvents = ProductEventQueue(client: (isSignedIn ?? (currentUserId != nil)) ? client : nil)
         self.collapseDefaults = collapseDefaults
         if !self.isSignedIn {
             collapsedCommentIds = Set(collapseDefaults

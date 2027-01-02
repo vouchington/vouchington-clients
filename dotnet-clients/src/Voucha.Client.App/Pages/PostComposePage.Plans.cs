@@ -6,41 +6,58 @@ namespace Voucha.Client.App.Pages;
 
 public partial class PostComposePage
 {
+  private long plansAttempt;
+
+  private async void OnViewPlansClicked(object? sender, EventArgs args) =>
+      await ComparePlansAsync(page => Navigation.PushAsync(page)).ConfigureAwait(true);
+
   [SuppressMessage("Design", "CA1031:Do not catch general exception types",
       Justification = "MAUI click handlers must report request and navigation failures without discarding the draft.")]
-  private async void OnViewPlansClicked(object? sender, EventArgs args)
+  internal async Task ComparePlansAsync(Func<Page, Task> navigate)
   {
-    if (!viewModel.CanViewPlans || plansRequest is not null || isPublishingInProgress) return;
-    using var request = new CancellationTokenSource();
-    plansRequest = request;
+    if (!viewModel.CanViewPlans || plans.IsLoading || comparingPlans || isPublishingInProgress) return;
+    var attempt = ++plansAttempt;
     viewModel.DraftAccountChanged += OnComparisonAccountChanged;
-    ViewPlansButton.IsEnabled = false;
-    PlansFailure.IsVisible = false;
+    var navigationFailed = false;
     try
     {
-      var response = await plansClient.FetchMembershipPlansAsync(request.Token).ConfigureAwait(true);
-      if (request.IsCancellationRequested || !viewModel.CanViewPlans) return;
-      if (response.BenefitCatalog is not { } catalog)
-      {
-        PlansFailure.IsVisible = true;
-        return;
-      }
+      var loading = plans.LoadAsync();
+      RenderPlanState();
+      var catalog = await loading.ConfigureAwait(true);
+      if (attempt != plansAttempt || catalog is null || !viewModel.CanViewPlans) return;
       var comparison = new MembershipPlanComparison(UiCopy.CurrentLocalization);
       var page = new MembershipPlansPage(comparison.Cards(catalog));
       comparingPlans = true;
-      await Navigation.PushAsync(page).ConfigureAwait(true);
+      await navigate(page).ConfigureAwait(true);
     }
     catch (Exception)
     {
+      if (attempt != plansAttempt) return;
       FinishComparison();
-      PlansFailure.IsVisible = !request.IsCancellationRequested && viewModel.CanViewPlans;
+      navigationFailed = true;
     }
     finally
     {
-      if (!comparingPlans) FinishComparison();
-      plansRequest = null;
-      ViewPlansButton.IsEnabled = true;
+      if (attempt == plansAttempt)
+      {
+        if (!comparingPlans) FinishComparison();
+        RenderPlanState(navigationFailed);
+      }
     }
+  }
+
+  private void RenderPlanState(bool navigationFailed = false)
+  {
+    ViewPlansButton.IsEnabled = !plans.IsLoading;
+    PlansFailure.IsVisible = (plans.Failed || navigationFailed) && viewModel.CanViewPlans;
+  }
+
+  private void CancelPlans()
+  {
+    plansAttempt++;
+    FinishComparison();
+    plans.Cancel();
+    RenderPlanState();
   }
 
   private void FinishComparison()
@@ -51,7 +68,7 @@ public partial class PostComposePage
 
   private void OnComparisonAccountChanged(object? sender, EventArgs args)
   {
-    plansRequest?.Cancel();
+    if (!comparingPlans) CancelPlans();
     imageSelectionBatchCancellationSource?.Cancel();
     viewModel.ResetDraft();
   }

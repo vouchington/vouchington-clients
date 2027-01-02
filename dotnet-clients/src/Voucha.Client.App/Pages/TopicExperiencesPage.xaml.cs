@@ -10,6 +10,8 @@ namespace Voucha.Client.App.Pages;
 
 public partial class TopicExperiencesPage : ContentPage
 {
+  private bool visible;
+  private string? visitAccount;
   private const double DotSize = 28;
 
   private readonly IProductSurfaceAnalytics? analytics;
@@ -31,32 +33,48 @@ public partial class TopicExperiencesPage : ContentPage
     this.sessionStore = sessionStore ?? throw new ArgumentNullException(nameof(sessionStore));
     this.topicIdOrSlug = topicIdOrSlug;
     this.openPath = openPath ?? throw new ArgumentNullException(nameof(openPath));
-    sessionChangedHandler = (_, _) => MainThread.BeginInvokeOnMainThread(() => _ = LoadAsync());
+    sessionChangedHandler = (_, _) => MainThread.BeginInvokeOnMainThread(() =>
+    {
+      if (visible) _ = LoadAsync();
+    });
     BindingContext = viewModel;
     viewModel.PropertyChanged += OnViewModelPropertyChanged;
+    AttachExperienceViewport();
   }
 
   protected override void OnAppearing()
   {
     base.OnAppearing();
+    if (visible) return;
+    visible = true;
     sessionStore.SessionChanged += sessionChangedHandler;
     _ = LoadAsync();
   }
 
   protected override void OnDisappearing()
   {
+    visible = false;
+    visitAccount = null;
+    viewModel.TopicResolved = null;
     sessionStore.SessionChanged -= sessionChangedHandler;
     base.OnDisappearing();
   }
 
   internal Task LoadAsync()
   {
-    viewModel.UseAccount(sessionStore.Current.Identity?.Id);
+    var account = sessionStore.Current.Identity?.Id;
+    viewModel.UseAccount(account);
+    if (visible && visitAccount != account)
+    {
+      visitAccount = account;
+      viewModel.TopicResolved = analytics?.PrepareEntityVisit(EntityPage.Topic);
+    }
     return RunAsync(() => viewModel.ShowAsync(topicIdOrSlug));
   }
 
   private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
   {
+    if (e.PropertyName == nameof(TopicExperiencesViewModel.Rows)) experienceViewport?.Rebind();
     if (e.PropertyName != nameof(TopicExperiencesViewModel.Dots)) return;
     TimelinePlot.Clear();
     foreach (var dot in viewModel.Dots)

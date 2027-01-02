@@ -23,11 +23,13 @@ extension NativeCommentThreadSurface {
 
     func replaceCommentThreadModel(userId: String?, signedIn: Bool) {
         composer = nil
+        let visible = viewModel.threadVisible
         viewModel.invalidateSession()
         viewModel = NativeCommentThreadViewModel(
             client: client, rootPostId: viewModel.rootPostId,
             currentUserId: userId, isSignedIn: signedIn
         )
+        if visible { viewModel.beginThreadActivation() }
     }
 
     func loadThread() async {

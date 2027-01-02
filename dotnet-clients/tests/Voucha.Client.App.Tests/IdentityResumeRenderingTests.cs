@@ -41,7 +41,7 @@ public sealed class IdentityResumeRenderingTests
     var opened = new List<Uri>();
     var page = new SettingsPage(model, session)
     {
-      OpenVerificationPage = uri =>
+      OpenExternalPage = uri =>
       {
         opened.Add(uri);
         return Task.FromResult(true);
@@ -72,13 +72,56 @@ public sealed class IdentityResumeRenderingTests
     Assert.False(section.IsVisible);
   }
 
+  [Fact]
+  public async Task ManageRequiresTheCurrentMicrosoftOverviewAndUsesTheExternalBrowser()
+  {
+    PrepareMaui();
+    var service = DispatchProxy.Create<ISettingsService, VerificationProxy>();
+    var proxy = (VerificationProxy)service;
+    var session = new Session();
+    using var model = new SettingsViewModel(service, sessionStore: session) { IsWindows = true };
+    var opened = new List<Uri>();
+    var page = new SettingsPage(model, session)
+    {
+      OpenExternalPage = uri =>
+      {
+        opened.Add(uri);
+        return Task.FromResult(opened.Count > 1);
+      },
+    };
+    var manage = page.FindByName<Button>("ManageMicrosoftSubscriptions");
+    var failure = page.FindByName<Label>("MicrosoftSubscriptionsFailure");
+    Assert.False(manage.IsVisible);
+    proxy.Overview = new(null, [], new([], 0, [], []), new("microsoft_services_subscriptions", "microsoft_store"));
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+    Assert.True(manage.IsVisible);
+    Assert.True(manage.IsEnabled);
+    Assert.Equal(UiLocalization.English.Localize(UiMessageKey.NativeSwiftCommonManage), manage.Text);
+    Assert.Empty(opened);
+    manage.SendClicked();
+    Assert.Equal("https://account.microsoft.com/services", Assert.Single(opened).AbsoluteUri);
+    Assert.True(failure.IsVisible);
+    Assert.Equal(UiLocalization.English.Localize(UiMessageKey.NativeDotnetCsharpActionFailed), failure.Text);
+    manage.SendClicked();
+    Assert.Equal(2, opened.Count);
+    Assert.False(failure.IsVisible);
+    model.NoteMembershipOverviewStale();
+    Assert.False(manage.IsVisible);
+    Assert.False(manage.IsEnabled);
+    manage.SendClicked();
+    Assert.Equal(2, opened.Count);
+    Assert.Equal(0, proxy.Requests);
+  }
+
   public class VerificationProxy : SettingsCredentialsRenderedControlsTests.CredentialSettingsService
   {
+    public NativeMembershipOverview? Overview { get; set; }
     public bool Pending { get; set; }
     public int Requests { get; private set; }
 
     protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) => targetMethod?.Name switch
     {
+      nameof(ISettingsService.FetchMembershipOverviewAsync) => Task.FromResult(Overview),
       nameof(ISettingsService.FetchMyIdentityAsync) when Pending => Task.FromResult(new MyIdentityResponse(
           new User("user-1", "alice", VerificationStatus: "identity_pending"))),
       nameof(ISettingsService.ResumeIdentityVerificationAsync) => ++Requests == 1

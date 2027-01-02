@@ -78,7 +78,7 @@ public abstract partial class CommunitySectionPage : ContentPage
     actionPanel.IsVisible = false;
     InitializeTransparencyRangeSelector();
     InitializeRestrictionStatusPanel();
-    rowsView.ItemTemplate = new DataTemplate(RowTemplate);
+    rowsView.ItemTemplate = new DataTemplate(TrackedRow);
     Content = new ScrollView
     {
       Content = new VerticalStackLayout
@@ -107,6 +107,7 @@ public abstract partial class CommunitySectionPage : ContentPage
         },
       },
     };
+    AttachSectionViewport();
   }
 
   public string? Slug { get => slug; set => slug = value; }

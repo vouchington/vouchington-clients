@@ -43,6 +43,7 @@ public partial class ProfilePage : ContentPage
     lastStaffViewer = IsStaffViewer;
     sessionChangedHandler = (_, _) => MainThread.BeginInvokeOnMainThread(() => _ = RefreshAfterSessionChangedAsync());
     this.serviceProvider = serviceProvider;
+    AttachHistoryViewport();
     emailRecovery = serviceProvider.GetRequiredService<EmailVerificationRecoveryCoordinator>();
     this.idOrUsername = idOrUsername;
     this.initialScope = initialScope ?? NativeUserProfileScope.Overview;
@@ -92,6 +93,7 @@ public partial class ProfilePage : ContentPage
 
   protected override void OnDisappearing()
   {
+    viewedProfile = null;
     DetachSessionChanged();
     EndAvatarPreviewSession();
     base.OnDisappearing();

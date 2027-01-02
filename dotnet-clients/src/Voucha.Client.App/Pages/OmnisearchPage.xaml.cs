@@ -23,12 +23,14 @@ public partial class OmnisearchPage : ContentPage
       EmailVerificationRecoveryCoordinator emailRecovery,
       NavigationIntentViewModel? navigationIntent,
       Func<FediverseProvider, string?, Task>? replaceFediverseRoute = null,
-      Func<NativeRoutePath, Task>? openNativePath = null)
+      Func<NativeRoutePath, Task>? openNativePath = null,
+      Core.Analytics.IProductSurfaceAnalytics? analytics = null)
   {
     InitializeComponent();
     SearchPeople.CommandParameter = CombinedSearchGroup.People;
     SearchSources.CommandParameter = CombinedSearchGroup.Sources;
     SearchLists.CommandParameter = CombinedSearchGroup.Lists;
+    this.analytics = analytics;
     this.viewModel = viewModel;
     this.openNativePath = openNativePath;
     this.turnstileTokenProvider = turnstileTokenProvider;
@@ -37,7 +39,6 @@ public partial class OmnisearchPage : ContentPage
     BindingContext = new OmnisearchPageBinding(viewModel, navigationIntent?.Groups ?? []);
   }
 
-  private async void OnSearchButtonPressed(object? sender, EventArgs e) => await viewModel.SearchAsync();
 
   protected override async void OnAppearing()
   {
@@ -87,22 +88,6 @@ public partial class OmnisearchPage : ContentPage
   private async void OnBlueskyChecked(object? sender, CheckedChangedEventArgs e)
   {
     await SelectCheckedProviderAsync(FediverseProvider.Bluesky, e);
-  }
-
-  private async void OnSearchGroupClicked(object? sender, EventArgs e)
-  {
-    if (sender is Button { CommandParameter: CombinedSearchGroup group })
-      await viewModel.SearchGroupAsync(group);
-  }
-
-  private async void OnDomainsSectionClicked(object? sender, EventArgs e)
-  {
-    await viewModel.LoadDomainsAsync();
-  }
-
-  private async void OnUrlsSectionClicked(object? sender, EventArgs e)
-  {
-    await viewModel.LoadUrlsAsync();
   }
 
   private async void OnOpenRowClicked(object? sender, EventArgs e)

@@ -6,11 +6,18 @@ namespace Voucha.Client.App.Pages;
 public partial class SettingsPage
 {
   private CancellationTokenSource? verificationRequest;
-  internal Func<Uri, Task<bool>> OpenVerificationPage { get; init; } =
+  internal Func<Uri, Task<bool>> OpenExternalPage { get; init; } =
       uri => Browser.Default.OpenAsync(uri, BrowserLaunchMode.External);
 
   private void OnVerificationSessionChanged(object? sender, SessionChangedEventArgs args) =>
-      MainThread.BeginInvokeOnMainThread(viewModel.RefreshVerificationOwner);
+      MainThread.BeginInvokeOnMainThread(() =>
+      {
+        viewModel.RefreshVerificationOwner();
+        viewModel.RefreshMembershipOwner();
+      });
+
+  private async void OnManageMicrosoftSubscriptionsClicked(object? sender, EventArgs args) =>
+      await viewModel.OpenMicrosoftSubscriptionsAsync(OpenExternalPage).ConfigureAwait(true);
 
   private async void OnResumeIdentityVerificationClicked(object? sender, EventArgs e)
   {
@@ -19,7 +26,7 @@ public partial class SettingsPage
     verificationRequest = request;
     try
     {
-      await viewModel.ResumeIdentityVerificationAsync(OpenVerificationPage, request.Token).ConfigureAwait(true);
+      await viewModel.ResumeIdentityVerificationAsync(OpenExternalPage, request.Token).ConfigureAwait(true);
     }
     finally
     {

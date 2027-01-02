@@ -1,3 +1,4 @@
+using Voucha.Client.Core.Analytics;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Support;
 using Voucha.Client.Core.Voting;
@@ -29,6 +30,7 @@ public sealed partial class TopicDetailViewModel
       recordedRssFeedId = null;
       Followers.Reset();
     }
+    var visit = followSource ? productSignals?.PrepareEntityVisit(EntityPage.Topic) : null;
     var activation = activationVersion;
     var load = ++loadVersion;
     SetSourceDetailMode(isSourceDetail);
@@ -42,6 +44,11 @@ public sealed partial class TopicDetailViewModel
       var response = await topicsService.FetchTopicAsync(topicIdOrSlug, cancellationToken).ConfigureAwait(true);
       if (!IsCurrentLoad(activation, load, cancellationToken)) return;
       ApplyTopicResponse(response);
+      if (visit is not null && recordedTopicId != response.Topic.Id)
+      {
+        recordedTopicId = response.Topic.Id;
+        visit(response.Topic.Id);
+      }
       SetSourceDetailMode(isSourceDetail && response.Topic.TopicType == "rss_feed");
       if (followSource && response.Topic.TopicType == "rss_feed")
       {

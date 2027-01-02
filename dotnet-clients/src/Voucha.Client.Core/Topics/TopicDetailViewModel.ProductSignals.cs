@@ -7,6 +7,7 @@ public sealed partial class TopicDetailViewModel
   private int activationVersion;
   private int loadVersion;
   private string? activeTopicIdOrSlug;
+  private string? recordedTopicId;
   private string? recordedRssFeedId;
 
   public void Activate()
@@ -22,6 +23,7 @@ public sealed partial class TopicDetailViewModel
     Parents.Reset();
     Children.Reset();
     isActive = false;
+    recordedTopicId = null;
     if (State == LoadState.Loading) State = LoadState.Idle;
     ResetRelationPreviews();
     Followers.Reset();

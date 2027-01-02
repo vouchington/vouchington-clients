@@ -130,16 +130,23 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     ((IButtonController)Remove()!).SendClicked();
     page.LeaveFollows();
     Assert.Empty(controls.Children);
+    var removed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
     try
     {
       await page.LoadFollowsAsync(session.Current);
-      Assert.False(Remove()!.IsEnabled);
+      var pending = Assert.IsType<Button>(Remove());
+      Assert.False(pending.IsEnabled);
+      controls.ChildRemoved += (_, args) =>
+      {
+        if (ReferenceEquals(args.Element, pending)) removed.TrySetResult();
+      };
     }
     finally
     {
       handler.Removal.SetResult(new HttpResponseMessage(HttpStatusCode.NoContent));
     }
-    await PageTestWait.WaitUntilAsync(() => Remove() is null);
+    await PageTestWait.WaitUntilAsync(() => removed.Task.IsCompleted);
+    Assert.Null(Remove());
     Assert.Equal(2, handler.Reads);
   }
 

@@ -167,7 +167,10 @@ extension NativeCommentThreadSurface {
             gate: viewModel.emailVerificationGate
         )
         .readerActivity(client: isSignedIn ? client : nil)
+        .onDisappear { viewModel.endThreadActivation() }
         .task(id: loadTaskId) {
+            guard !Task.isCancelled else { return }
+            viewModel.beginThreadActivation()
             await loadThread()
         }
         .onChange(of: currentUserId) { _, newValue in

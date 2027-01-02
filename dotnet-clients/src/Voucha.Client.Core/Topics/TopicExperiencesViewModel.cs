@@ -70,6 +70,7 @@ public sealed partial class TopicExperiencesViewModel : ObservableObject, IDispo
       Reset();
       topic = topicIdOrSlug;
     }
+    if (topicId is not null) ReportTopic(topicId);
     return Task.WhenAll(
         summary is null && !IsSummaryLoading ? ReloadSummaryAsync(cancellationToken) : Task.CompletedTask,
         HasLoadedList ? Task.CompletedTask : LoadMoreAsync(cancellationToken));
@@ -127,11 +128,14 @@ public sealed partial class TopicExperiencesViewModel : ObservableObject, IDispo
     NotifyListChanged();
   }
 
+  public Analytics.ReaderContext? DisplayedList { get; private set; }
+
   private async Task LoadPagesAsync(int request, string requested, CancellationToken cancellationToken)
   {
     var id = topicId ?? (await client.FetchTopicAsync(requested, cancellationToken).ConfigureAwait(true)).Topic.Id;
     if (request != listRequest) return;
     topicId = id;
+    ReportTopic(id);
     do
     {
       var after = endCursor;
@@ -142,6 +146,7 @@ public sealed partial class TopicExperiencesViewModel : ObservableObject, IDispo
               TimeRange: TimeRange.RequestValue),
           cancellationToken).ConfigureAwait(true);
       if (request != listRequest) return;
+      if (after is null) DisplayedList = new(new("topic_posts", id), (query, Hot, TimeRange.RequestValue));
       var previous = reports.Length;
       Apply(response, after);
       emptyPages.Record(reports.Length > previous);

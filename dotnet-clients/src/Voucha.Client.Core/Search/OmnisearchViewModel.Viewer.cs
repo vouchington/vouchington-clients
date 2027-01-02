@@ -26,6 +26,7 @@ public sealed partial class OmnisearchViewModel
     OnPropertyChanged(nameof(CanSearchPeople));
     if (SupportsWebSearchNavigation && ActiveSurface == OmnisearchWebSearchSurface.Search)
     {
+      SelectGroup(null);
       ResetWebPage();
       ++searchRequestId;
       activeSearchCancellation?.Cancel();

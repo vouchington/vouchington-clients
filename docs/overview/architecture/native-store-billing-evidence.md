@@ -16,10 +16,17 @@
 | Status pending, verified, conflict, rejected | `native.memberships.verification-status.pending.default.json`, `native.memberships.verification-status.verified.default.json`, `native.memberships.verification-status.conflict.default.json`, `native.memberships.verification-status.rejected.default.json` | `GET /api/v1/membership-verifications/:verificationId` `200`     |
 | Microsoft service tickets                    | `native.memberships.microsoft.service-tickets.default.json`                                                                                                                                                                                                   | `POST /api/v1/memberships/microsoft-store/service-tickets` `200` |
 
-The published Apple verification request in `api-fixtures/v1/manifest.json` is
-`{ evidence: { signed_transaction }, idempotency_key, provider: apple_app_store, purchase_intent_id }`.
-The request schema `MembershipVerificationRequestBody` types `evidence` as an open object. Play and
-Microsoft do not have published verification request fixtures. That gap is an open decision.
+[Vouchington #11772](https://github.com/vouchington/vouchington/pull/11772) publishes the three
+verification examples in `api-fixtures/v1/manifest.json`. Match each entry's `requestBody` to its
+own pending response in `responses/`. Each example includes `provider`, `idempotency_key`,
+`purchase_intent_id` and an `evidence` object.
+
+- `native.memberships.verification.pending.default` uses `apple_app_store` and
+  `signed_transaction_info`. A Family Sharing observation omits `purchase_intent_id`.
+- `native.memberships.verification.pending.google` uses `google_play` and `purchase_token`.
+- `native.memberships.verification.pending.microsoft` uses `microsoft_store` and
+  `collections_store_id_key`, `purchase_store_id_key`, `publisher_user_id`, `product_id` and `sku_id`.
+  Keep the SKU as a string so a value such as `0010` retains its leading zeros.
 
 The accepted submission and the verified status example describe different verification IDs.
 A scripted test that advances one submission through both states must keep the ID returned by the
