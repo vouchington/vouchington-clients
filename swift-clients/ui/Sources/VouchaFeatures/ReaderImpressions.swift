@@ -99,7 +99,7 @@ private struct ImpressionRow: ViewModifier {
                     ?? viewport?.offsetBy(dx: -origin.x, dy: -origin.y)
                 return row.visible(in: bounds, size: proxy.size)
             } action: { visible in
-                if let visible {
+                if let visible, visible.identity == ObjectIdentifier(session) {
                     session.record(id: visible.id, position: visible.position)
                 }
             }
