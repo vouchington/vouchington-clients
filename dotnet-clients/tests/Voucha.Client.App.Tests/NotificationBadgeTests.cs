@@ -7,6 +7,7 @@ using Voucha.Client.App.Pages;
 using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Notifications;
+using Voucha.Client.Core.Tests.Api;
 using Xunit;
 
 namespace Voucha.Client.App.Tests;
@@ -70,6 +71,35 @@ public sealed class NotificationBadgeTests
     }
   }
 
+  [Theory]
+  [InlineData("user_warning", "c1", "You received a warning from Builders")]
+  [InlineData("user_warning", "hidden", "You received a warning")]
+  [InlineData("community_ban", "c1", "You have been banned from Builders")]
+  [InlineData("community_ban", "hidden", "You have been banned from a community")]
+  public async Task InboxNamesOnlyTheVisibleCommunity(string kind, string community, string title)
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    using var controller = new UiLocaleController(new StubDeviceLanguageProvider("en"));
+    using var version = new UiLocaleVersion(controller);
+    var localization = InstallResources(controller, version);
+    var response = $$$"""
+        {
+          "results":[{"id":"n"}],"page_info":{"has_next_page":false},
+          "notifications":{"n":{"id":"n","kind":"{{{kind}}}","community_id":"{{{community}}}"}},
+          "communities":{"c1":{"id":"c1","slug":"builders","name":"Builders"}}
+        }
+        """;
+    using var http = new HttpClient(new RecordingHandler(response)) { BaseAddress = new Uri("https://api.test") };
+    var client = new VouchaApiClient(http);
+    using var model = new NotificationsViewModel(new ApiNotificationsService(client), localization, controller);
+    var inbox = new LifecyclePage(model, client);
+    await model.LoadAsync(TestContext.Current.CancellationToken);
+    var list = Assert.Single(VisualTreeElements.Descendants<CollectionView>(inbox));
+    var card = Assert.IsType<Border>(list.ItemTemplate.CreateContent());
+    card.BindingContext = Assert.Single(list.ItemsSource.Cast<NotificationRow>());
+    Assert.Contains(VisualTreeElements.Descendants<Label>(card), label => label.IsVisible && label.Text == title);
+  }
+
   private static UiLocalization InstallResources(UiLocaleController controller, UiLocaleVersion version)
   {
     var localization = new UiLocalization(controller);
@@ -77,6 +107,9 @@ public sealed class NotificationBadgeTests
     {
       Resources =
       {
+        ["Eyebrow"] = new Style(typeof(Label)),
+        ["Metadata"] = new Style(typeof(Label)),
+        ["AccentColor"] = Microsoft.Maui.Graphics.Colors.Blue,
         ["Body"] = new Style(typeof(Label)),
         ["Headline"] = new Style(typeof(Label)),
         ["UiLocaleVersion"] = version,
