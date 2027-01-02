@@ -67,7 +67,17 @@ public sealed class MicrosoftMembershipStoreAdapter(
         }
       }
 
-      var evidence = await transport.CreateMicrosoftEvidenceAsync(launch, store, clock, cancellationToken).ConfigureAwait(false);
+      JsonElement evidence;
+      try
+      {
+        evidence = await transport.CreateMicrosoftEvidenceAsync(launch, store, clock, cancellationToken).ConfigureAwait(false);
+      }
+      catch (Exception error) when (error is not OperationCanceledException)
+      {
+        // Checkout may already be paid. Retain its intent without disclosing credentials.
+        cancellationToken.ThrowIfCancellationRequested();
+        throw new MicrosoftStoreReconciliationException();
+      }
       // StorePurchaseResult has no transaction ID. Verification is bound to the intent and evidence.
       return new(null, evidence, SheetRequested: owned is null);
     }

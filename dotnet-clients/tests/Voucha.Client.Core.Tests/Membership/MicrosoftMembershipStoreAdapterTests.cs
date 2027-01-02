@@ -34,6 +34,8 @@ public sealed partial class ApiMembershipPurchaseTransportTests
   [InlineData(MicrosoftPurchaseStatus.ServerError)]
   [InlineData(MicrosoftPurchaseStatus.Unknown)]
   [InlineData((MicrosoftPurchaseStatus)99)]
+  [InlineData(MicrosoftPurchaseStatus.Succeeded)]
+  [InlineData(MicrosoftPurchaseStatus.AlreadyPurchased)]
   public async Task UncertainPaymentReconcilesOnExplicitRetryWithoutAnotherSheet(MicrosoftPurchaseStatus status)
   {
     using var handler = Response(Tickets);
@@ -50,8 +52,16 @@ public sealed partial class ApiMembershipPurchaseTransportTests
     Task<MembershipPurchaseOutcome> Buy() => session.PurchaseAsync(id, "microsoft_store",
         NativeMembershipStore.MicrosoftStore, [plan with { Id = id }], harness.Empty, TestContext.Current.CancellationToken);
 
-    await Assert.ThrowsAsync<MicrosoftStoreReconciliationException>(Buy);
-    Assert.Empty(handler.Requests);
+    if (status == MicrosoftPurchaseStatus.Succeeded)
+      store.OnCollections = () => throw new IOException("fixture-sensitive-collections");
+    if (status == MicrosoftPurchaseStatus.AlreadyPurchased)
+      store.OnPurchase = () => throw new IOException("fixture-sensitive-purchase");
+
+    var error = await Assert.ThrowsAsync<MicrosoftStoreReconciliationException>(Buy);
+    Assert.DoesNotContain("fixture-sensitive", error.ToString(), StringComparison.Ordinal);
+    Assert.Equal(store.OnCollections is null && store.OnPurchase is null ? 0 : 1, handler.Requests.Count);
+    store.OnCollections = null;
+    store.OnPurchase = null;
     Assert.Empty(harness.Transport.VerificationBodies);
     Assert.Single(store.Purchased);
     store.Owned = StoreSku;
