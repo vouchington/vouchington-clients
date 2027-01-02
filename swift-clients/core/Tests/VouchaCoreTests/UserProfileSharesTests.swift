@@ -24,7 +24,7 @@ final class UserProfileSharesTests: XCTestCase {
             "entity_id":"70000000-0000-7000-8000-000000005541",
             "title":"Review",
             "note":null,
-            "path":"/review/70000000-0000-7000-8000-000000005541"
+            "post_type":"review"
           }],
           "page_info":{"has_next_page":false}
         }
@@ -38,6 +38,7 @@ final class UserProfileSharesTests: XCTestCase {
         XCTAssertNil(share.note)
         let source = try XCTUnwrap(share.source)
         XCTAssertEqual(source.entityType, .post)
+        XCTAssertEqual(source.postType, .review)
         XCTAssertNotEqual(share.id, source.entityId)
         XCTAssertThrowsError(try decode(payload.replacingOccurrences(of: "\"note\":null,", with: "")))
         XCTAssertThrowsError(try decode(payload.replacingOccurrences(
@@ -60,7 +61,7 @@ final class UserProfileSharesTests: XCTestCase {
         XCTAssertThrowsError(try decode(#""unavailable":true"#))
         XCTAssertThrowsError(try decode(#""note":null"#))
         XCTAssertThrowsError(try decode(#""note":null,"unavailable":false"#))
-        for field in ["entity_id", "entity_type", "path", "title"] {
+        for field in ["entity_id", "entity_type", "post_type", "path", "title"] {
             XCTAssertThrowsError(try decode(#""note":"note","unavailable":true,"\#(field)":"hidden""#))
         }
     }

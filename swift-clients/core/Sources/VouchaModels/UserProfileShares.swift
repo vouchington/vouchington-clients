@@ -35,11 +35,11 @@ public struct UserProfileShare: Decodable, Identifiable, Sendable {
         public let entityId: String
         public let entityType: EntityType
         public let title: String
-        public let path: String
+        public let postType: PostType?
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, sharedAt, note, unavailable, entityId, entityType, title, path
+        case id, sharedAt, note, unavailable, entityId, entityType, title, postType, path
     }
 
     public init(from decoder: any Decoder) throws {
@@ -50,7 +50,7 @@ public struct UserProfileShare: Decodable, Identifiable, Sendable {
         if fields.contains(.unavailable) {
             guard try fields.decode(Bool.self, forKey: .unavailable),
                   !fields.contains(.entityId), !fields.contains(.entityType),
-                  !fields.contains(.title), !fields.contains(.path) else {
+                  !fields.contains(.title), !fields.contains(.postType), !fields.contains(.path) else {
                 throw DecodingError.dataCorruptedError(
                     forKey: .unavailable, in: fields, debugDescription: "Invalid unavailable share"
                 )
