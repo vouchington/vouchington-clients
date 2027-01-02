@@ -9,7 +9,8 @@ until #89 lands.
 Vouchington stays the entitlement authority. A store sheet can take payment. Only `memberships/me`
 changes the plan the app shows as effective. Issue #88 and Vouchington plan
 [#10630](https://github.com/jonathanong/filaments/issues/10630) are the source of this boundary.
-The fixtures below were read from Vouchington commit `d9a5b03f8d0f00f861bbf6d75891689bef3e2ac2`.
+The [fixture map](native-store-billing-evidence.md#fixture-map) includes the verification examples
+published in [Vouchington #11772](https://github.com/vouchington/vouchington/pull/11772).
 
 ## Invariants
 
