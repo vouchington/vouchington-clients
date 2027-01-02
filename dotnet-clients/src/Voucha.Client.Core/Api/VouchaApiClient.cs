@@ -165,10 +165,10 @@ public sealed partial class VouchaApiClient
           cancellationToken);
   }
 
-  public Task MarkNotificationReadAsync(
+  public Task<NotificationCount?> MarkNotificationReadAsync(
       string notificationId,
       CancellationToken cancellationToken = default) =>
-      SendAsync(VouchaApiEndpoints.MarkNotificationRead(notificationId), cancellationToken);
+      ReadReceiptAsync(VouchaApiEndpoints.MarkNotificationRead(notificationId), cancellationToken);
 
   public Task<NotificationRedirectTargetResponse> FetchNotificationRedirectTargetAsync(
       string notificationId,
@@ -177,8 +177,8 @@ public sealed partial class VouchaApiClient
           VouchaApiEndpoints.NotificationRedirectTarget(notificationId),
           cancellationToken);
 
-  public Task MarkAllNotificationsReadAsync(CancellationToken cancellationToken = default) =>
-      SendAsync(VouchaApiEndpoints.MarkAllNotificationsRead(), cancellationToken);
+  public Task<NotificationCount?> MarkAllNotificationsReadAsync(CancellationToken cancellationToken = default) =>
+      ReadReceiptAsync(VouchaApiEndpoints.MarkAllNotificationsRead(), cancellationToken);
 
   public Task<MyIdentityResponse> FetchMyIdentityAsync(CancellationToken cancellationToken = default) =>
       SendAsync<MyIdentityResponse>(

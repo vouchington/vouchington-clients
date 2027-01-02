@@ -238,6 +238,9 @@ public sealed class UiLocalizationTests
         formatter.Format(1234.5m, "message:native.dotnet.landingPages.clickCount|number"));
     Assert.Equal("12,5%", formatter.Format(0.125m, "percent"));
     Assert.Equal("+12,5", formatter.Format(12.5m, "signedNumber"));
+    Assert.Equal("1.234+", formatter.Format(new UiCappedCount(1234, true), "cappedCount"));
+    Assert.Equal("1.234", formatter.Format(new UiCappedCount(1234, false), "cappedCount"));
+    Assert.Throws<ArgumentException>(() => formatter.Format(1234, "cappedCount"));
     Assert.Contains("2026", formatter.Format(instant, "dateTime"));
   }
 

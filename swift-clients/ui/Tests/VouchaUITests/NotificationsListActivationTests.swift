@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftUI
 import ViewInspector
 @testable import VouchaAPI
 import VouchaCore
@@ -24,6 +25,42 @@ final class NotificationsListActivationTests: XCTestCase {
             protocolClasses: [CannedFeedURLProtocol.self]
         )
         return NotificationsListViewModel(client: apiClient)
+    }
+
+    func testUnreadBadgeKeepsNewerMutationAndPollsAtAdvertisedInterval() async {
+        let vm = makeViewModel()
+        let path = "/api/v1/my/notifications"
+        func observation(_ count: Int, at micros: Int64, capped: Bool = false) -> Data {
+            Data("""
+            {"unread_count":\(count),"unread_count_capped":\(capped),
+             "unread_count_observed_at_us":\(micros),"poll_interval_seconds":47}
+            """.utf8)
+        }
+        let start: Int64 = 1_800_000_000_000_000
+        CannedFeedURLProtocol.handlers[path + "/unread"] = (observation(12_345, at: start, capped: true), 200)
+        CannedFeedURLProtocol.handlers[path + "/n1"] = (observation(8, at: start + 2), 200)
+        CannedFeedURLProtocol.handlers[path + "/read-all"] = (observation(0, at: start + 3), 200)
+        var ticks = 0
+        await vm.unread.poll(client: vm.client) { duration in
+            XCTAssertEqual(duration, .seconds(47))
+            ticks += 1
+            if ticks == 1 {
+                let view = NotificationsListView(viewModel: vm)
+                XCTAssertNoThrow(try view.environment(\.locale, Locale(identifier: "en")).inspect()
+                    .find(text: "12,345+"))
+                XCTAssertNoThrow(try view.environment(\.locale, Locale(identifier: "es")).inspect()
+                    .find(text: "12.345+"))
+                await vm.markRead(notificationId: "n1")
+                CannedFeedURLProtocol.handlers[path + "/unread"] = (observation(9, at: start + 1), 200)
+                return
+            }
+            XCTAssertNoThrow(try NotificationsListView(viewModel: vm).inspect().find(text: "8"))
+            await vm.markAllRead()
+            XCTAssertNil(vm.unread.count)
+            throw CancellationError()
+        }
+        XCTAssertEqual(ticks, 2)
+        XCTAssertEqual(CannedFeedURLProtocol.capturedURLs.filter { $0.path == path + "/unread" }.count, 2)
     }
 
     private func makeNotification(

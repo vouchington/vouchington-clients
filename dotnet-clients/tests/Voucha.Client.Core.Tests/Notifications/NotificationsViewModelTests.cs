@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Voucha.Client.Core.Tests.Notifications;
 
-public sealed class NotificationsViewModelTests
+public sealed partial class NotificationsViewModelTests
 {
   [Fact]
   public async Task HouseholdInvitationOpensReceivedListWithoutRedirect()
@@ -427,17 +427,22 @@ public sealed class NotificationsViewModelTests
       return Task.FromResult(responses.Dequeue());
     }
 
-    public Task MarkReadAsync(string notificationId, CancellationToken cancellationToken = default)
+    public NotificationCount? Receipt { get; set; }
+
+    public Task<NotificationCount> FetchUnreadAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(new NotificationCount(99, true, 5000000001, 31));
+
+    public Task<NotificationCount?> MarkReadAsync(string notificationId, CancellationToken cancellationToken = default)
     {
       MarkReadIds.Add(notificationId);
       if (CancelMarkRead)
       {
-        return Task.FromCanceled(new CancellationToken(canceled: true));
+        return Task.FromCanceled<NotificationCount?>(new CancellationToken(canceled: true));
       }
 
       return FailMarkRead
-          ? Task.FromException(new InvalidOperationException("Mark read failed."))
-          : Task.CompletedTask;
+          ? Task.FromException<NotificationCount?>(new InvalidOperationException("Mark read failed."))
+          : Task.FromResult(Receipt);
     }
 
     public Task<NotificationRedirectTargetResponse> FetchRedirectTargetAsync(
@@ -448,17 +453,17 @@ public sealed class NotificationsViewModelTests
       return Task.FromResult(new NotificationRedirectTargetResponse(RedirectTargets[notificationId]));
     }
 
-    public Task MarkAllReadAsync(CancellationToken cancellationToken = default)
+    public Task<NotificationCount?> MarkAllReadAsync(CancellationToken cancellationToken = default)
     {
       MarkAllReadCount++;
       if (CancelMarkAll)
       {
-        return Task.FromCanceled(new CancellationToken(canceled: true));
+        return Task.FromCanceled<NotificationCount?>(new CancellationToken(canceled: true));
       }
 
       return FailMarkAll
-          ? Task.FromException(new InvalidOperationException("Mark all failed."))
-          : Task.CompletedTask;
+          ? Task.FromException<NotificationCount?>(new InvalidOperationException("Mark all failed."))
+          : Task.FromResult(Receipt);
     }
   }
 }

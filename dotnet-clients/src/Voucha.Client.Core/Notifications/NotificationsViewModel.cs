@@ -23,8 +23,10 @@ public sealed partial class NotificationsViewModel : ObservableObject, IDisposab
       INotificationsService notificationsService,
       IUiLocalization? localization = null,
       IUiLocaleController? localeController = null,
-      AppConfig? appConfig = null)
+      AppConfig? appConfig = null,
+      Auth.ISessionStore? sessionStore = null)
   {
+    this.sessionStore = sessionStore;
     this.notificationsService = notificationsService ?? throw new ArgumentNullException(nameof(notificationsService));
     this.localization = localization ?? UiLocalization.English;
     webBaseUrl = appConfig?.WebBaseUrl ?? new Uri(AppConfig.DefaultWebBaseUrl);
