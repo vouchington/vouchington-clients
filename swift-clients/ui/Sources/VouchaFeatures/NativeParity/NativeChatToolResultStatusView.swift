@@ -34,6 +34,17 @@ struct NativeChatToolResultStatusView: View {
                         NativeChatPostSummaryFactView(posts: posts, locale: locale)
                     case let .rssItemSummaries(items):
                         NativeChatRssItemSummaryFactView(items: items, locale: locale)
+                    case let .counts(counts):
+                        Text(UiMessages.string(counts.heading, locale: locale))
+                        ForEach(counts.rows, id: \.label) { row in
+                            NativeChatFactRow(
+                                label: row.label,
+                                value: .message(.nativeSwiftRouteSurfaceNumberValue, numberParameters: [
+                                    "value": Double(row.count)
+                                ]),
+                                locale: locale
+                            )
+                        }
                     case let .countries(rows):
                         Text(UiMessages.string(.nativeMcpFactsReferenceCountries, locale: locale))
                         Text(verbatim: UiMessages.string(.protocolValue(rows.joined(separator: ", ")), locale: locale))

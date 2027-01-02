@@ -23,6 +23,8 @@ extension NativeChatMCPFact {
         tool name: String, option: DecodedJSONValue?, arguments: DecodedJSONValue?, content: DecodedJSONValue
     ) -> Self? {
         switch (name, option) {
+        case ("read_reference_data", .string("platform_stats")): NativeChatCounts.platform(content)
+        case ("read_community", .string("list_item_counts")): NativeChatCounts.community(content)
         case ("read_posts", .string("search")): makePostSearch(content)
         case ("read_posts", .string("details")): makePostDetails(content)
         case ("read_rss_feed_item", .string("list")): makeRssItemList(content)

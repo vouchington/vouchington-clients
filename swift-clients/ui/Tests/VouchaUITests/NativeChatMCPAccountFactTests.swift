@@ -14,6 +14,7 @@ import XCTest
 @MainActor
 final class NativeChatMCPAccountFactTests: NativeRouteSurfaceViewModelTestCase {
     static let ids = [
+        "native.mcp.read-reference-data.platform-stats", "native.mcp.read-community.list-item-counts",
         "native.mcp.read-reference-data.countries", "native.mcp.read-reference-data.currencies",
         "native.mcp.get-my-financial-profile.null", "native.mcp.get-my-financial-profile.populated",
         "native.mcp.manage-bookmark.set", "native.mcp.manage-bookmark.remove",
@@ -22,6 +23,19 @@ final class NativeChatMCPAccountFactTests: NativeRouteSurfaceViewModelTestCase {
     ]
     private let english = Locale(identifier: "en")
     private let persistencePath = "/api/v1/conversations/conversation-1/client-generated-chat"
+
+    func testInvalidCommunityCountsRejectTheWholeFact() throws {
+        for invalid in [-1, 1.5, NSNull(), true] as [Any] {
+            let counts = try value([
+                "success": true, "topic": 1, "rss_feed": 2, "post": 3, "url_hostname": 4, "url": invalid
+            ])
+            XCTAssertNil(NativeChatMCPFact.make(
+                tool: "read_community",
+                option: .string("list_item_counts"),
+                content: counts
+            ))
+        }
+    }
 
     func testFixturesDecodeToTypedFacts() throws {
         XCTAssertEqual(
@@ -217,6 +231,14 @@ final class NativeChatMCPAccountFactTests: NativeRouteSurfaceViewModelTestCase {
 
     func testHTTPResultsRenderLocalizedFactsWithoutRawJSONOrIdentifiers() async throws {
         let expected: [String: [String]] = [
+            "native.mcp.read-reference-data.platform-stats": [
+                UiMessages.string(.nativeMcpFactsReferencePlatformStats, locale: english),
+                "1,234", "52", "4,567", "333", "208", "71"
+            ],
+            "native.mcp.read-community.list-item-counts": [
+                UiMessages.string(.nativeMcpFactsCommunityListItemCounts, locale: english),
+                "6", "4", "9", "0", "3"
+            ],
             "native.mcp.read-reference-data.countries": ["Countries", "CA, JP"],
             "native.mcp.read-reference-data.currencies": ["Currencies", "AUD, CAD, EUR, GBP, JPY, USD"],
             "native.mcp.get-my-financial-profile.null": [

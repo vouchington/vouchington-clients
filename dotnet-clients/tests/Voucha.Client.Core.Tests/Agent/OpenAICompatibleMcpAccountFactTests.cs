@@ -11,6 +11,8 @@ public sealed partial class MemberMcpSessionTests
 {
   public static TheoryData<string> AccountFactCases =>
   [
+    "native.mcp.read-reference-data.platform-stats",
+    "native.mcp.read-community.list-item-counts",
     "native.mcp.read-reference-data.countries",
     "native.mcp.read-reference-data.currencies",
     "native.mcp.get-my-financial-profile.null",
