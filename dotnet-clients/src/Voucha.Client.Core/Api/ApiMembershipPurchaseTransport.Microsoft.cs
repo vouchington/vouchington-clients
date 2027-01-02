@@ -33,9 +33,7 @@ public sealed partial class ApiMembershipPurchaseTransport
     ArgumentNullException.ThrowIfNull(store);
     ArgumentNullException.ThrowIfNull(clock);
     accountLifetime.ThrowIfCancellationRequested();
-    if (LaunchValue("kind") != "microsoft_store") throw new ArgumentException("Expected a Microsoft launch.", nameof(launch));
-    var product = LaunchValue("product_id");
-    var sku = LaunchValue("sku_id");
+    var (product, sku) = MicrosoftLaunch(launch);
 
     using var response = await client.SendMembershipRequestAsync(
         VouchaApiEndpoints.MicrosoftStoreServiceTickets(), sessionEpoch, accountLifetime).ConfigureAwait(false);
@@ -54,12 +52,6 @@ public sealed partial class ApiMembershipPurchaseTransport
       product_id = product,
       sku_id = sku,
     });
-
-    string LaunchValue(string name) =>
-        launch.ValueKind == JsonValueKind.Object && launch.TryGetProperty(name, out var value) &&
-        value.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(value.GetString())
-            ? value.GetString()!
-            : throw new ArgumentException("Invalid Microsoft launch.", nameof(launch));
 
     async Task<string> ExchangeAsync(string ticket, Func<string, string, CancellationToken, Task<string>> exchange)
     {
@@ -80,5 +72,17 @@ public sealed partial class ApiMembershipPurchaseTransport
       if (string.IsNullOrWhiteSpace(key)) throw new InvalidOperationException("Microsoft Store key missing.");
       return key;
     }
+  }
+
+  internal static (string Product, string Sku) MicrosoftLaunch(JsonElement launch)
+  {
+    if (Required("kind") != "microsoft_store") throw new ArgumentException("Expected a Microsoft launch.", nameof(launch));
+    return (Required("product_id"), Required("sku_id"));
+
+    string Required(string name) =>
+        launch.ValueKind == JsonValueKind.Object && launch.TryGetProperty(name, out var value) &&
+        value.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(value.GetString())
+            ? value.GetString()!
+            : throw new ArgumentException("Invalid Microsoft launch.", nameof(launch));
   }
 }

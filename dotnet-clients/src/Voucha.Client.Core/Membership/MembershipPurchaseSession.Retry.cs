@@ -6,28 +6,28 @@ public sealed partial class MembershipPurchaseSession
 {
   private readonly Lock attemptGate = new();
   private NativeMembershipIntentBody? latest;
-  private NativeMembershipStore? unpaidSurface;
+  private NativeMembershipStore? retrySurface;
 
   private NativeMembershipIntentBody BeginAttempt(string productId, string provider, NativeMembershipStore surface)
   {
     lock (attemptGate)
     {
-      var key = unpaidSurface == surface && latest is { } previous &&
+      var key = retrySurface == surface && latest is { } previous &&
           previous.ProductId == productId && previous.Provider == provider
           ? previous.IdempotencyKey
           : keys.NextKey();
-      unpaidSurface = null;
+      retrySurface = null;
       latest = new NativeMembershipIntentBody(key, productId, provider);
       return latest;
     }
   }
 
-  private void RememberUnpaid(NativeMembershipIntentBody request, NativeMembershipStore surface)
+  private void RememberRetry(NativeMembershipIntentBody request, NativeMembershipStore surface)
   {
     lock (attemptGate)
     {
       // An older launch can fail after a later purchase. Never reinstate its key.
-      if (ReferenceEquals(latest, request)) unpaidSurface = surface;
+      if (ReferenceEquals(latest, request)) retrySurface = surface;
     }
   }
 
