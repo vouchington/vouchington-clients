@@ -54,7 +54,7 @@ The client shows a product only when one provider row matches the running store 
 The sample plans fixture has an Apple row only for `ai.voucha.ios`, a Play row for
 `ai.voucha.android`, and a Microsoft row whose `application_id` is `Voucha`. Windows selects
 `microsoft_store` rows and purchases the launch payload. It does not compare that application id with
-`ai.voucha.dotnet`. macOS currently has no matching row. That gap is an open decision below.
+`ai.voucha.dotnet`. macOS needs separate products under `ai.voucha.macos`.
 
 Localized store prices:
 
@@ -73,5 +73,5 @@ Play offer selection uses the launch payload, not a client promotion. Find the
 non-null, also match that offer id. When `offer_id` is null, use the offer whose offer id is null.
 Pass that offer token to `ProductDetailsParams.setOfferToken`. If nothing matches, do not launch
 billing and do not substitute another offer. An empty offer token is an error in Play Billing
-Library 9. The sample plans and Play launch fixtures do not describe the same product. That mismatch is
-open decision 7. The two fixtures are not a verified paired Play flow.
+Library 9. The sample plans and Play launch fixtures do not describe the same product. Pair the Plus
+intent with a Play Plus monthly catalog row before using these examples together.
