@@ -10,8 +10,13 @@ import XCTest
 final class StaffProofPanelTests: NativeRouteSurfaceViewModelTestCase {
     private let postId = "70000000-0000-7000-8000-000000005543"
     private let token = "70000000-0000-7000-8000-000000005544"
-    private var path: String { "/api/v1/posts/\(postId)/proof" }
-    private var status: Data { ApiFixtureLoader.data("native.posts.staff-proof.review") }
+    private var path: String {
+        "/api/v1/posts/\(postId)/proof"
+    }
+
+    private var status: Data {
+        ApiFixtureLoader.data("native.posts.staff-proof.review")
+    }
 
     private func thread() throws -> NativeCommentThreadViewModel {
         let thread = try NativeCommentThreadViewModel(

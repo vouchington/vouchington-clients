@@ -72,7 +72,11 @@ extension NativeCommentThreadSurface {
                             .id([postId, currentUserId])
                     }
                     if isSignedIn, currentUserId == viewModel.currentUserId,
-                       let target = StaffProofTarget(thread: viewModel, admin: isAdministrator, viewer: postReadViewer) {
+                       let target = StaffProofTarget(
+                           thread: viewModel,
+                           admin: isAdministrator,
+                           viewer: postReadViewer
+                       ) {
                         StaffProofPanel(model: StaffProofModel(thread: viewModel, target: target))
                             .id(target)
                     }

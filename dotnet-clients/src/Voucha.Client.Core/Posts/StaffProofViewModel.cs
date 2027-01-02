@@ -75,8 +75,8 @@ public sealed class StaffProofViewModel
   private async Task ReadAsync()
   {
     Status = null;
-    var status = await client.SendAsync<PostProofStatus>(VouchaApiEndpoints.PostProof(post.Id)
-        with { ExpectedSessionEpoch = owner.Epoch }).ConfigureAwait(true);
+    var request = VouchaApiEndpoints.PostProof(post.Id) with { ExpectedSessionEpoch = owner.Epoch };
+    var status = await client.SendAsync<PostProofStatus>(request).ConfigureAwait(true);
     if (Active) Status = status;
   }
 

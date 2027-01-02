@@ -63,7 +63,10 @@ let nativeContentFixtureCoverage: [RegisteredFixture] = experienceProfileFixture
         XCTAssertEqual(status.proofId, "70000000-0000-7000-8000-000000005544")
     },
     RegisteredFixture(id: "native.posts.staff-proof.verify") {
-        XCTAssertTrue(try JSONSerialization.jsonObject(with: ApiFixtureLoader.data($0), options: .fragmentsAllowed) is NSNull)
+        XCTAssertTrue(try JSONSerialization.jsonObject(
+            with: ApiFixtureLoader.data($0),
+            options: .fragmentsAllowed
+        ) is NSNull)
     },
     RegisteredFixture(id: "native.posts.author-proof.requested") {
         let status = try makeVouchaDecoder().decode(AuthorProofStatus.self, from: ApiFixtureLoader.data($0))

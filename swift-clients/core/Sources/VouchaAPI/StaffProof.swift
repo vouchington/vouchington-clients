@@ -1,4 +1,5 @@
 import Foundation
+import VouchaModels
 #if canImport(FoundationNetworking)
     import FoundationNetworking
 #endif
@@ -46,5 +47,26 @@ public extension APIClient {
             for: buildRequest(endpoint), endpoint: endpoint, expectedEpoch: expectedEpoch
         )
         guard (response as? HTTPURLResponse)?.statusCode == 204 else { throw URLError(.badServerResponse) }
+    }
+}
+
+public struct StaffProofFacts: Hashable, Sendable {
+    private let facts: Data
+
+    public init(_ post: Post) throws {
+        let encoder = JSONEncoder()
+        encoder.keyEncodingStrategy = .convertToSnakeCase
+        let data = try encoder.encode(post.structuredData)
+        let ratings: [[String: Any]] = (post.reviewTopicRatings ?? []).sorted { $0.topicId < $1.topicId }
+            .map { ["topic_id": $0.topicId, "rating": $0.rating] }
+        var elements: [Any] = try [JSONSerialization.jsonObject(with: data, options: .fragmentsAllowed), ratings]
+        if let key = post.experienceTemplateKey, !key.isEmpty { elements.append(key) }
+        facts = try JSONSerialization.data(withJSONObject: elements, options: .sortedKeys)
+    }
+
+    public func matches(_ status: StaffProofStatus) -> Bool {
+        guard let raw = status.proofFacts, let array = try? JSONSerialization.jsonObject(with: Data(raw.utf8)) as? [Any]
+        else { return false }
+        return (try? JSONSerialization.data(withJSONObject: array, options: .sortedKeys)) == facts
     }
 }

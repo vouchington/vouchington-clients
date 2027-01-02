@@ -1,11 +1,33 @@
 import Foundation
 @testable import VouchaAPI
 import VouchaCore
+import VouchaModels
 import XCTest
 
 final class StaffProofTests: XCTestCase {
     private let post = "70000000-0000-7000-8000-000000005543"
     private let token = "70000000-0000-7000-8000-000000005544"
+
+    func testReviewFactsBindRenderedRatingsAndTemplateToProofStatus() throws {
+        let decoder = makeVouchaDecoder()
+        let status = try decoder.decode(
+            StaffProofStatus.self, from: ApiFixtureLoader.data("native.posts.staff-proof.review")
+        )
+        let envelope = try decoder.decode(
+            PostEnvelope.self, from: ApiFixtureLoader.data("native.posts.author-review.ratings")
+        )
+        var rendered = envelope.post
+        XCTAssertFalse(try StaffProofFacts(rendered).matches(status))
+        rendered.reviewTopicRatings = try decoder.decode([ReviewRating].self, from: Data("""
+        [
+          {"topic_id":"70000000-0000-7000-8000-000000005546","topic":{"name":"One"},"rating":5,"order_index":0},
+          {"topic_id":"70000000-0000-7000-8000-000000005545","topic":{"name":"Two"},"rating":3,"order_index":1}
+        ]
+        """.utf8))
+        XCTAssertTrue(try StaffProofFacts(rendered).matches(status))
+        rendered.experienceTemplateKey = "credit_card"
+        XCTAssertFalse(try StaffProofFacts(rendered).matches(status))
+    }
 
     override func tearDown() {
         InvitationURLProtocol.reset()

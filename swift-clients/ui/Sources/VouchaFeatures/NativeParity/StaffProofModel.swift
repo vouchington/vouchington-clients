@@ -9,7 +9,7 @@ struct StaffProofTarget: Hashable {
     let viewer: String
     let epoch: UInt64
     let own: Bool
-    let facts: Data
+    let facts: StaffProofFacts
 
     @MainActor
     init?(thread: NativeCommentThreadViewModel, admin: Bool, viewer: PostReadViewer?) {
@@ -19,29 +19,12 @@ struct StaffProofTarget: Hashable {
               UUID(uuidString: post.id) != nil,
               post.postType != .comment, post.postType != .topicRecommendation,
               thread.communityReviewState?.isReadOnly != true,
-              let facts = try? Self.renderedFacts(post) else { return nil }
+              let facts = try? StaffProofFacts(post) else { return nil }
         postId = post.id
         self.viewer = viewer.id
         epoch = viewer.epoch
         own = post.createdById == viewer.id
         self.facts = facts
-    }
-
-    private static func renderedFacts(_ post: Post) throws -> Data {
-        let encoder = JSONEncoder()
-        encoder.keyEncodingStrategy = .convertToSnakeCase
-        let data = try encoder.encode(post.structuredData)
-        let ratings: [[String: Any]] = (post.reviewTopicRatings ?? []).sorted { $0.topicId < $1.topicId }
-            .map { ["topic_id": $0.topicId, "rating": $0.rating] }
-        var elements: [Any] = [try JSONSerialization.jsonObject(with: data, options: .fragmentsAllowed), ratings]
-        if let key = post.experienceTemplateKey, !key.isEmpty { elements.append(key) }
-        return try JSONSerialization.data(withJSONObject: elements, options: .sortedKeys)
-    }
-
-    func matches(_ status: StaffProofStatus) -> Bool {
-        guard let raw = status.proofFacts, let array = try? JSONSerialization.jsonObject(with: Data(raw.utf8)) as? [Any]
-        else { return false }
-        return (try? JSONSerialization.data(withJSONObject: array, options: .sortedKeys)) == facts
     }
 }
 
@@ -79,7 +62,7 @@ final class StaffProofModel {
     }
 
     var needsRefresh: Bool {
-        mayVerify && status.map(target.matches) == false
+        mayVerify && status.map(target.facts.matches) == false
     }
 
     var canVerify: Bool {

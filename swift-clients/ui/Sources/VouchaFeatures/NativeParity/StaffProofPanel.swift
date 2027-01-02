@@ -43,7 +43,8 @@ struct StaffProofPanel: View {
             guard case let .success(folder) = result else { return }
             Task {
                 await model.download { bytes in
-                    guard folder.startAccessingSecurityScopedResource() else { throw CocoaError(.fileWriteNoPermission) }
+                    guard folder.startAccessingSecurityScopedResource()
+                    else { throw CocoaError(.fileWriteNoPermission) }
                     defer { folder.stopAccessingSecurityScopedResource() }
                     try Self.save(bytes, to: folder)
                 }
