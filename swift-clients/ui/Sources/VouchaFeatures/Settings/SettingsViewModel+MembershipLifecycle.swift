@@ -1,7 +1,19 @@
+import Foundation
 import VouchaLocalization
 import VouchaModels
 
 extension SettingsViewModel {
+    var appleSubscriptionManagementURL: URL? {
+        #if os(macOS)
+        guard !membershipSnapshotIsStale, let management = membershipOverview?.management,
+              management.provider == "apple_app_store", management.destination == "apple_subscriptions"
+        else { return nil }
+        return URL(string: "https://apps.apple.com/account/subscriptions")
+        #else
+        return nil
+        #endif
+    }
+
     var membershipLifecycleLineTexts: [String] {
         guard let membershipOverview else { return [] }
         return membershipLifecycleLines(membershipOverview)
@@ -22,7 +34,7 @@ extension SettingsViewModel {
         lines.append(contentsOf: grantLines(overview))
         lines.append(contentsOf: operationLines(overview))
         lines.append(contentsOf: verificationLines(overview))
-        if let destination = overview.management?.destination {
+        if appleSubscriptionManagementURL == nil, let destination = overview.management?.destination {
             lines.append(closedManagementLine(destination))
         }
         return lines

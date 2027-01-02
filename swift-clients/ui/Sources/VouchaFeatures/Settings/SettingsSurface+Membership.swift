@@ -20,6 +20,13 @@ extension SettingsSurface {
                     }
                 }
 
+                if let url = viewModel.appleSubscriptionManagementURL {
+                    Link(destination: url) {
+                        Text(UiMessages.string(.nativeSwiftCommonManage, locale: nativeUiLocale))
+                    }
+                    .accessibilityIdentifier("manage-apple-subscriptions")
+                }
+
                 LazyVGrid(
                     columns: [GridItem(.adaptive(minimum: 220), spacing: Spacing.md, alignment: .top)],
                     alignment: .leading,

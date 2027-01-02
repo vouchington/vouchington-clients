@@ -1,4 +1,5 @@
 import Foundation
+import ViewInspector
 @testable import VouchaFeatures
 import VouchaTestSupport
 import XCTest
@@ -26,11 +27,19 @@ final class SettingsMembershipLifecycleTests: NativeRouteSurfaceViewModelTestCas
         XCTAssertTrue(lines.contains("competing_direct_source"))
         XCTAssertTrue(lines.contains("wrong_account"))
         XCTAssertTrue(lines.contains("2027-01-01T00:00:00.000Z"))
+        #if os(macOS)
+        XCTAssertFalse(lines.contains("apple_subscriptions"))
+        let section = SettingsSurface(viewModel: viewModel).membershipSection
+        let link = try section.inspect().find(ViewType.Link.self)
+        XCTAssertEqual(try link.url().absoluteString, "https://apps.apple.com/account/subscriptions")
+        #else
         XCTAssertTrue(lines.contains("apple_subscriptions"))
+        #endif
         XCTAssertFalse(lines.contains("http"))
         XCTAssertFalse(lines.contains("500"))
 
         viewModel.noteMembershipOverviewStale()
+        XCTAssertNil(viewModel.appleSubscriptionManagementURL)
         XCTAssertEqual(
             viewModel.membershipLifecycleLineTexts.first,
             "Native purchase and billing management are not available yet."
@@ -54,6 +63,26 @@ final class SettingsMembershipLifecycleTests: NativeRouteSurfaceViewModelTestCas
         XCTAssertTrue(lines.contains("Native billing pending"))
         XCTAssertTrue(lines.contains("purchase_pending"))
         XCTAssertTrue(lines.contains("rejected"))
+    }
+
+    func testManagementRejectsMismatchedProvidersAndArbitraryDestinations() async throws {
+        for (provider, destination) in [
+            ("microsoft_store", "apple_subscriptions"),
+            ("apple_app_store", "https://example.com"),
+            ("stripe", "billing_portal")
+        ] {
+            seedSettingsResponses()
+            let data = try fixture("native.memberships.me.lifecycle.default")
+            var body = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            body["management"] = ["provider": provider, "destination": destination]
+            CannedFeedURLProtocol.handlers["/api/v1/memberships/me"] = try (
+                JSONSerialization.data(withJSONObject: body), 200
+            )
+            let model = try SettingsViewModel(client: makeClient())
+            await model.load()
+            XCTAssertEqual(model.membershipOverview?.management?.provider, provider)
+            XCTAssertNil(model.appleSubscriptionManagementURL)
+        }
     }
 
     private func fixture(_ name: String) throws -> Data {
