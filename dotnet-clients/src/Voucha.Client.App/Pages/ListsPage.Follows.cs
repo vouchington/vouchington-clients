@@ -10,11 +10,17 @@ public partial class ListsPage
   private readonly Dictionary<string, View> removalRows = new(StringComparer.Ordinal);
   private readonly Dictionary<string, Label> removalErrors = new(StringComparer.Ordinal);
 
-  private void ClearFollowControls()
+  private void ClearLibraryControls()
   {
     removalRows.Clear();
     removalErrors.Clear();
     FollowControls.Children.Clear();
+  }
+
+  private void ClearFollowControls()
+  {
+    ClearLibraryControls();
+    PendingFeedFocus = null;
     FollowedFeedControls.Children.Clear();
     LayoutFeed(available: false, expanded: false);
   }
@@ -54,8 +60,12 @@ public partial class ListsPage
   private void RenderFollows(ListFollows model)
   {
     if (follows != model) return;
-    ClearFollowControls();
-    if (!model.Active) return;
+    if (!model.Active)
+    {
+      ClearFollowControls();
+      return;
+    }
+    ClearLibraryControls();
     if (model.LoadError is { } error)
       FollowControls.Children.Add(UiCopy.Bind(new Label(), Label.TextProperty, error));
     if (model.PublicId is { } id)
