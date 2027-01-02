@@ -3,6 +3,7 @@ import Foundation
 import ViewInspector
 import VouchaAPI
 @testable import VouchaFeatures
+import VouchaLocalization
 import VouchaModels
 import VouchaTestSupport
 import XCTest
@@ -119,6 +120,24 @@ final class StaffProofPanelTests: NativeRouteSurfaceViewModelTestCase {
         await unknown.load()
         XCTAssertNil(unknown.experience)
         XCTAssertFalse(unknown.mayVerify)
+    }
+
+    func testExperienceProofShowsComposerChoicesInTheReviewLocale() throws {
+        let thread = try thread()
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let locale = Locale(identifier: "fr")
+        var post = try XCTUnwrap(thread.rootPost)
+        for field in [ExperienceField.applicationMethod, .accountType, .creditScoreRange, .occurredPrecision] {
+            XCTAssertFalse(field.options.isEmpty)
+            for (raw, key) in field.options {
+                let data = try JSONEncoder().encode([field.rawValue: raw])
+                post.structuredData = try decoder.decode(ExperienceDetails.self, from: data)
+                let row = try XCTUnwrap(StaffProofExperience.rows(post, topicNames: [:])?.first)
+                XCTAssertEqual(row.label, field.label)
+                XCTAssertEqual(row.value.display(locale: locale), UiMessages.string(key, locale: locale))
+            }
+        }
     }
 
     func testLetterPDFContentFillsTheLongEdge() throws {

@@ -41,8 +41,8 @@ struct StaffProofExperience {
                 guard let bounds = income(range) else { return nil }
                 rows.append(contentsOf: bounds)
             } else {
-                guard let label = labels[key], let shown = display(key, value) else { return nil }
-                rows.append(Self(label: label, value: shown))
+                guard let field = ExperienceField(rawValue: key), let shown = display(field, value) else { return nil }
+                rows.append(Self(label: field.label, value: shown))
             }
         }
         return rows
@@ -66,12 +66,12 @@ struct StaffProofExperience {
         return try? Money(amount: amount, currency: code)
     }
 
-    private static func display(_ key: String, _ value: DecodedJSONValue) -> Value? {
+    private static func display(_ field: ExperienceField, _ value: DecodedJSONValue) -> Value? {
         switch value {
         case let .string(raw):
-            if ["outcome_text", "bonus_requirements"].contains(key) { return .text(.userContent(raw)) }
-            if let name = ExperienceTemplateText.name(raw) { return .text(name) }
-            if let label = options[raw] { return .text(.message(label)) }
+            if field == .outcomeText || field == .bonusRequirements { return .text(.userContent(raw)) }
+            if field == .attempt || field == .result, let name = ExperienceTemplateText.name(raw) { return .text(name) }
+            if let label = field.options.first(where: { $0.0 == raw })?.1 { return .text(.message(label)) }
             return .text(.protocolValue(raw))
         case let .bool(flag):
             return .text(.message(flag ? .sharedExperienceTemplateFormYes : .sharedExperienceTemplateFormNo))
@@ -80,40 +80,4 @@ struct StaffProofExperience {
         default: return money(value).map { .amount($0) }
         }
     }
-
-    private static let labels: [String: UiMessageKey] = [
-        "application_date": .sharedExperienceTemplateFormDate,
-        "occurred_precision": .sharedExperienceTemplateFormDatePrecision,
-        "attempt": .sharedExperienceTemplateFormAttempt,
-        "result": .sharedExperienceTemplateFormOutcome,
-        "outcome_text": .sharedExperienceTemplateFormOutcomeText,
-        "currency": .sharedExperienceTemplateFormCurrency,
-        "credit_score_range": .sharedExperienceTemplateCreditScoreRangeLabel,
-        "existing_relationship": .sharedExperienceTemplateExistingRelationship,
-        "credit_limit": .sharedExperienceTemplateCreditLimit,
-        "total_credit_limit_all_cards": .sharedExperienceTemplateTotalCreditLimitAllCards,
-        "application_method": .sharedExperienceTemplateApplicationMethodLabel,
-        "is_business_application": .sharedExperienceTemplateIsBusinessApplication,
-        "hard_inquiries_12m": .sharedExperienceTemplateHardInquiries12m,
-        "cards_opened_24m": .sharedExperienceTemplateCardsOpened24m,
-        "years_of_credit_history": .sharedExperienceTemplateYearsOfCreditHistory,
-        "account_type": .sharedExperienceTemplateAccountTypeLabel,
-        "bonus_amount": .sharedExperienceTemplateBonusAmount,
-        "minimum_balance_requirement": .sharedExperienceTemplateMinimumBalanceRequirement,
-        "direct_deposit_setup": .sharedExperienceTemplateDirectDepositSetup,
-        "bonus_requirements": .sharedExperienceTemplateBonusRequirements
-    ]
-
-    private static let options: [String: UiMessageKey] = [
-        "day": .sharedExperienceTemplateFormDay,
-        "month": .sharedExperienceTemplateFormMonth,
-        "online": .sharedExperienceTemplateApplicationMethodOnline,
-        "phone": .sharedExperienceTemplateApplicationMethodPhone,
-        "in_branch": .sharedExperienceTemplateApplicationMethodInBranch,
-        "pre_approved": .sharedExperienceTemplateApplicationMethodPreApproved,
-        "checking": .sharedExperienceTemplateAccountTypeChecking,
-        "savings": .sharedExperienceTemplateAccountTypeSavings,
-        "cd": .sharedExperienceTemplateAccountTypeCd,
-        "money_market": .sharedExperienceTemplateAccountTypeMoneyMarket
-    ]
 }
