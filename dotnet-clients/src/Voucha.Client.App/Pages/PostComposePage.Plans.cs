@@ -6,11 +6,17 @@ namespace Voucha.Client.App.Pages;
 
 public partial class PostComposePage
 {
+  private long plansAttempt;
+
+  private async void OnViewPlansClicked(object? sender, EventArgs args) =>
+      await ComparePlansAsync(page => Navigation.PushAsync(page)).ConfigureAwait(true);
+
   [SuppressMessage("Design", "CA1031:Do not catch general exception types",
       Justification = "MAUI click handlers must report request and navigation failures without discarding the draft.")]
-  private async void OnViewPlansClicked(object? sender, EventArgs args)
+  internal async Task ComparePlansAsync(Func<Page, Task> navigate)
   {
     if (!viewModel.CanViewPlans || plans.IsLoading || comparingPlans || isPublishingInProgress) return;
+    var attempt = ++plansAttempt;
     viewModel.DraftAccountChanged += OnComparisonAccountChanged;
     var navigationFailed = false;
     try
@@ -18,21 +24,25 @@ public partial class PostComposePage
       var loading = plans.LoadAsync();
       RenderPlanState();
       var catalog = await loading.ConfigureAwait(true);
-      if (catalog is null || !viewModel.CanViewPlans) return;
+      if (attempt != plansAttempt || catalog is null || !viewModel.CanViewPlans) return;
       var comparison = new MembershipPlanComparison(UiCopy.CurrentLocalization);
       var page = new MembershipPlansPage(comparison.Cards(catalog));
       comparingPlans = true;
-      await Navigation.PushAsync(page).ConfigureAwait(true);
+      await navigate(page).ConfigureAwait(true);
     }
     catch (Exception)
     {
+      if (attempt != plansAttempt) return;
       FinishComparison();
       navigationFailed = true;
     }
     finally
     {
-      if (!comparingPlans && !plans.IsLoading) FinishComparison();
-      RenderPlanState(navigationFailed);
+      if (attempt == plansAttempt)
+      {
+        if (!comparingPlans) FinishComparison();
+        RenderPlanState(navigationFailed);
+      }
     }
   }
 
@@ -44,6 +54,7 @@ public partial class PostComposePage
 
   private void CancelPlans()
   {
+    plansAttempt++;
     FinishComparison();
     plans.Cancel();
     RenderPlanState();
