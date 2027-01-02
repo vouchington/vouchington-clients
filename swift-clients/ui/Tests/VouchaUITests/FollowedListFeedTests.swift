@@ -80,7 +80,8 @@ final class FollowedListFeedTests: NativeRouteSurfaceViewModelTestCase {
         let id = try XCTUnwrap(entries.keys.first)
         entries[id]?["item_type"] = "post"
         entries[id]?["entity_id"] = "p1"
-        entries[id]?["path"] = "/discussion/p1"
+        page.removeValue(forKey: "bookmarks")
+        entries[id]?["path"] = "/discussion/root-1/comment/p1"
         page["list_items"] = entries
         let detail = ApiFixtureLoader.data("native.comments.post-detail.default")
         let envelope = try XCTUnwrap(JSONSerialization.jsonObject(with: detail) as? [String: Any])
@@ -93,8 +94,13 @@ final class FollowedListFeedTests: NativeRouteSurfaceViewModelTestCase {
         CannedFeedURLProtocol.handlers[path] = try (JSONSerialization.data(withJSONObject: page), 200)
         await feed.reload()
         guard case let .post(post) = feed.pages.items.first?.content else { return XCTFail("Missing post") }
-        let view = FollowedListFeedRows(feed: feed, showList: { _ in }, navigate: { _ in })
-        let card = try view.inspect().find(PostCard.self).actualView()
+        var opened: String?
+        let view = FollowedListFeedRows(feed: feed, showList: { _ in }, navigate: { opened = $0 })
+        let rendered = try view.inspect().find(PostCard.self)
+        let card = try rendered.actualView()
+        XCTAssertEqual(card.myVote, .like)
+        try rendered.find(ViewType.Button.self, relation: .parent).tap()
+        XCTAssertEqual(opened, "/discussion/root-1/comment/p1")
         XCTAssertEqual(card.post.id, post.id)
         XCTAssertEqual(post.metrics?.count.descendants, 4)
         XCTAssertEqual(post.election?.votesCountUp, 4)

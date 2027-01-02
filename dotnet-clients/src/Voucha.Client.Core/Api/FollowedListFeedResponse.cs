@@ -23,7 +23,7 @@ public sealed record FollowedListFeedResponse(
     [property: JsonPropertyName("list_items")] IReadOnlyDictionary<string, FollowedListEntry> ListItems,
     [property: JsonPropertyName("rss_feed_items")] IReadOnlyDictionary<string, RssFeedItem> RssFeedItems,
     [property: JsonPropertyName("posts")] IReadOnlyDictionary<string, Post> Posts,
-    [property: JsonPropertyName("bookmarks")] IReadOnlyDictionary<string, BookmarkPredicates> Bookmarks,
+    [property: JsonPropertyName("bookmarks")] IReadOnlyDictionary<string, BookmarkPredicates>? Bookmarks,
     [property: JsonPropertyName("rss_feed_bookmarks")] IReadOnlyDictionary<string, BookmarkPredicates> RssFeedBookmarks,
     [property: JsonPropertyName("rss_feed_item_embeds")] IReadOnlyDictionary<string, UrlEmbed> RssFeedItemEmbeds,
     [property: JsonPropertyName("rss_feed_item_elections")] IReadOnlyDictionary<string, RssFeedItemElection> RssFeedItemElections,

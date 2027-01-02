@@ -125,6 +125,7 @@ struct FollowedListFeedRows: View {
                 authorName: AccountNamePresentation.cardAuthor(of: post),
                 imageConfig: AppConfig(baseURL: client.baseURL, imageBaseURL: client.imageBaseURL),
                 variant: inline ? .expanded : .compact,
+                myVote: post.election?.myVote,
                 canCreateVote: false,
                 currentUserId: feed.session.viewerId
             )

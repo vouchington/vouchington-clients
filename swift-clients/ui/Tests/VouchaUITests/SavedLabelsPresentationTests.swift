@@ -17,7 +17,7 @@ final class SavedLabelsPresentationTests: NativeRouteSurfaceViewModelTestCase {
         XCTAssertEqual(entry.listName, "Reading")
         XCTAssertEqual(entry.listId, "list-1")
         XCTAssertEqual(response.rssFeedItems[entry.entityId]?.data?.title, "Saved article")
-        XCTAssertEqual(response.bookmarks[entry.entityId]?["read"], true)
+        XCTAssertEqual(response.bookmarks?[entry.entityId]?["read"], true)
         XCTAssertFalse(response.pageInfo.hasNextPage)
     }
 

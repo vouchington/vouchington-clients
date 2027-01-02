@@ -7,6 +7,16 @@ namespace Voucha.Client.Core.Tests.Api;
 public sealed partial class VouchaApiClientTests
 {
   [Fact]
+  public void FollowedListFeedAllowsOmittedBookmarks()
+  {
+    var body = JsonNode.Parse(ApiFixtureLoader.LoadResponse("native.followed-list-feed.default"))!.AsObject();
+    Assert.True(body.Remove("bookmarks"));
+    var page = System.Text.Json.JsonSerializer.Deserialize<FollowedListFeedResponse>(body, VouchaApiJson.Options)!;
+    Assert.Null(page.Bookmarks);
+    Assert.Single(page.Results);
+  }
+
+  [Fact]
   public async Task FollowedListFeedResolvesOrderedEntriesWithAttributionAndReadState()
   {
     var (client, handler) = CreateClient("native.followed-list-feed.default");
@@ -28,6 +38,7 @@ public sealed partial class VouchaApiClientTests
     Assert.Equal("Saved article", page.RssFeedItems[entry.EntityId].Data?.Title);
     Assert.Equal("Saved article", entry.EntityLabel);
     Assert.True(entry.IsRead);
+    Assert.NotNull(page.Bookmarks);
     Assert.True(page.Bookmarks[entry.EntityId].Read);
     Assert.Equal(500, page.BookmarkBatchLimit);
     Assert.Empty(page.RssFeedBookmarks);

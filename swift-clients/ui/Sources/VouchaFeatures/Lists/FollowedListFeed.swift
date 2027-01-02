@@ -21,16 +21,25 @@ struct FollowedFeedRow: Identifiable {
     let content: Content
     var read: Bool
 
+    private static func matchesPost(_ path: String, key: String) -> Bool {
+        let parts = path.split(separator: "/", omittingEmptySubsequences: false)
+        guard parts.first == "", parts.count == 3 || parts.count == 5,
+              NativeRouteCatalogPatterns.postTypes.contains(String(parts[1])), parts.last == Substring(key) else { return false }
+        if parts.count == 3 { return true }
+        return parts[3] == "comment" && !parts[2].isEmpty &&
+            parts[2].allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }
+    }
+
     init?(_ id: String, page: FollowedListFeedResponse, baseURL: URL) {
         guard let entry = page.listItems[id], entry.id == id else { return nil }
         let key = entry.entityId
         guard !key.isEmpty, key.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }),
-              page.bookmarks[key]?["hide"] != true else { return nil }
+              page.bookmarks?[key]?["hide"] != true else { return nil }
         articleElection = page.rssFeedItemElections[key]
         articleVote = page.electionVotes[key]?.choice
         articleHtml = page.rssFeedItemContentHtml[key]
         self.entry = entry
-        read = page.bookmarks[key]?["read"] ?? entry.isRead
+        read = page.bookmarks?[key]?["read"] ?? entry.isRead
         switch entry.itemType {
         case .rssFeedItem:
             guard entry.path == "/news?rss_item=\(key)", let item = page.rssFeedItems[key],
@@ -38,7 +47,7 @@ struct FollowedFeedRow: Identifiable {
             let url = VouchaURLResolver.absoluteString(for: page.rssFeedItemThumbnailUrl[key], relativeTo: baseURL)
             content = .article(item.applyingEmbed(page.rssFeedItemEmbeds[key]).replacingThumbnailURL(url))
         case .post:
-            guard NativeRouteCatalogPatterns.postTypes.contains(where: { entry.path == "/\($0)/\(key)" }),
+            guard Self.matchesPost(entry.path, key: key),
                   let post = page.posts[key], post.id == key else { return nil }
             content = .post(post.hydrated(
                 renderedHtml: nil,

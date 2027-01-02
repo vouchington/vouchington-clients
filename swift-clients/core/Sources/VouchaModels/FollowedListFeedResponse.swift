@@ -27,7 +27,7 @@ public struct FollowedListFeedResponse: Codable, Sendable {
     public let listItems: [String: FollowedListEntry]
     public let rssFeedItems: [String: RssFeedItem]
     public let posts: [String: Post]
-    public let bookmarks: [String: [String: Bool]]
+    public let bookmarks: [String: [String: Bool]]?
     public let rssFeedBookmarks: [String: [String: Bool]]
     public let rssFeedItemEmbeds: [String: UrlEmbed]
     public let rssFeedItemElections: [String: RssFeedItemElection]
