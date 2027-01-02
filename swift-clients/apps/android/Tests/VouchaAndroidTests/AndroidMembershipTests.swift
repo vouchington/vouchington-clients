@@ -51,16 +51,9 @@ final class AndroidMembershipTests: XCTestCase {
         let model = AndroidMembershipModel(
             client: client, userID: "one", epoch: client.sessionEpoch, currentUserID: { "one" }
         )
-        let cases: [(String, String, Bool, UiMessageKey, UiMessageKey)] = [
-            ("plus", "active", false, .nativeSwiftPresentationValuesPlus, .nativeSwiftMembershipActive),
-            ("pro", "active", true, .nativeSwiftPresentationValuesPro, .nativeSwiftMembershipActiveCancelsAtPeriodEnd),
-            ("pro", "past_due", false, .nativeSwiftPresentationValuesPro, .nativeSwiftMembershipPastDue),
-            ("pro", "expired", false, .nativeSwiftPresentationValuesPro, .nativeSwiftMembershipExpired),
-            ("pro", "cancelled", false, .nativeSwiftPresentationValuesPro, .nativeSwiftMembershipCancelled),
-            ("pro", "paused", false, .nativeSwiftPresentationValuesPro, .nativeSwiftMembershipPaused),
-            ("other", "other", false, .nativeSwiftMembershipNativeBillingUnavailable, .nativeSwiftMembershipNativeBillingUnavailable),
-        ]
-        for (plan, status, cancels, title, state) in cases {
+        func check(
+            _ plan: String, _ status: String, _ cancels: Bool, _ title: UiMessageKey, _ state: UiMessageKey
+        ) async {
             AndroidAuthURLProtocol.setIdentity(Data("""
             {"membership":{"plan":"\(plan)","status":"\(status)","cancel_at_period_end":\(cancels)}}
             """.utf8))
@@ -68,6 +61,25 @@ final class AndroidMembershipTests: XCTestCase {
             XCTAssertEqual(model.plan, title)
             XCTAssertEqual(model.status, state)
         }
+        await check("plus", "active", false, .nativeSwiftPresentationValuesPlus, .nativeSwiftMembershipActive)
+        await check(
+            "pro",
+            "active",
+            true,
+            .nativeSwiftPresentationValuesPro,
+            .nativeSwiftMembershipActiveCancelsAtPeriodEnd
+        )
+        await check("pro", "past_due", false, .nativeSwiftPresentationValuesPro, .nativeSwiftMembershipPastDue)
+        await check("pro", "expired", false, .nativeSwiftPresentationValuesPro, .nativeSwiftMembershipExpired)
+        await check("pro", "cancelled", false, .nativeSwiftPresentationValuesPro, .nativeSwiftMembershipCancelled)
+        await check("pro", "paused", false, .nativeSwiftPresentationValuesPro, .nativeSwiftMembershipPaused)
+        await check(
+            "other",
+            "other",
+            false,
+            .nativeSwiftMembershipNativeBillingUnavailable,
+            .nativeSwiftMembershipNativeBillingUnavailable
+        )
     }
 
     @MainActor
@@ -85,7 +97,10 @@ final class AndroidMembershipTests: XCTestCase {
                     case "dismiss": owner.model?.reset()
                     default: client.fenceSessionRequests()
                     }
-                    return try JSONDecoder().decode(NativeMembershipOverview.self, from: Data(#"{"membership":null}"#.utf8))
+                    return try JSONDecoder().decode(
+                        NativeMembershipOverview.self,
+                        from: Data(#"{"membership":null}"#.utf8)
+                    )
                 }
             )
             owner.model = model
