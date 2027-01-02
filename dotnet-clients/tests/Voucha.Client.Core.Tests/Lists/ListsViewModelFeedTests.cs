@@ -4,6 +4,7 @@ using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Lists;
 using Voucha.Client.Core.Localization;
 using Voucha.Client.Core.Tests.Api;
+using Voucha.Client.Core.Tests.Support;
 using Xunit;
 
 namespace Voucha.Client.Core.Tests.Lists;
@@ -23,18 +24,23 @@ public sealed partial class ListsViewModelTests
     using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
     using var model = new ListsViewModel(new VouchaApiClient(http));
     var session = new ListSession();
-    var feed = model.CreateFollows(session, session.Current)!.OpenFeed()!;
+    var clock = new ConfirmationClock();
+    var feed = model.CreateFollows(session, session.Current)!.OpenFeed(clock)!;
     await feed.LoadAsync();
     Assert.Equal(UiMessageKey.SharedStaffMfaBannerBody, feed.LoadError?.Key);
     await feed.LoadAsync();
     Assert.Null(feed.LoadError);
     var row = Assert.Single(feed.Rows);
     await feed.MarkUnreadAsync(row);
+    var expected = clock.GetUtcNow().AddSeconds(120).LocalDateTime;
+    clock.Advance(TimeSpan.FromSeconds(30));
     var error = Assert.IsType<UiText>(feed.Error(row));
-    var message = UiLocalization.English.Resolve(error);
-    Assert.StartsWith("Too many requests. Please try again later. You can try again after ", message);
-    Assert.DoesNotContain("{wait}", message);
-    Assert.Equal(message, UiLocalization.English.Resolve(feed.Error(row)!.Value));
+    Assert.NotNull(error.Parts);
+    Assert.Equal(UiMessageKey.SharedRateLimitRetryLater, error.Parts[0].Key);
+    Assert.Equal(UiMessageKey.SharedContributionRetryAt, error.Parts[1].Key);
+    var wait = Assert.Single(error.Parts[1].Arguments);
+    Assert.Equal("wait", wait.Name);
+    Assert.Equal(expected, Assert.IsType<DateTime>(wait.Value));
     Assert.True(feed.IsRead(row));
   }
 

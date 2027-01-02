@@ -65,8 +65,8 @@ public sealed class ListFollows
 
   public FollowedListFeed? Feed { get; private set; }
 
-  public FollowedListFeed? OpenFeed() => Active && PublicId is null
-      ? Feed ??= new FollowedListFeed(this, client) : null;
+  public FollowedListFeed? OpenFeed(TimeProvider? clock = null) => Active && PublicId is null
+      ? Feed ??= new FollowedListFeed(this, client, clock ?? TimeProvider.System) : null;
 
   public Task LoadAsync() => CanLoad ? RunAsync(null, ReadAsync) : Task.CompletedTask;
 

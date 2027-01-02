@@ -6,6 +6,7 @@ namespace Voucha.Client.App.Pages;
 
 public partial class ListsPage
 {
+  internal Button? PendingFeedFocus { get; private set; }
   private bool inlineFeed;
   private FollowedListFeed? expandedFeed;
 
@@ -33,6 +34,7 @@ public partial class ListsPage
   private void RenderFeed(ListFollows model, FollowedFeedRow? marked = null, int? firstNew = null)
   {
     if (follows != model) return;
+    PendingFeedFocus = null;
     var controls = FollowedFeedControls.Children;
     var available = model.Active && model.PublicId is null;
     var feed = expandedFeed;
@@ -44,6 +46,8 @@ public partial class ListsPage
     if (controls.Count == 0) controls.Add(FeedToggle(model));
     if (!expanded || feed is null) return;
     if (controls.Count == 1) controls.Add(ReadingMode(model, feed));
+    else if (controls[1] is HorizontalStackLayout { Children: [CheckBox mode, _] })
+      SemanticProperties.SetDescription(mode, UiCopy.Localize(UiMessageKey.SharedNewsReadingViewInline));
     var focus = firstNew is int index && index < feed.Rows.Count ? feed.Rows[index] : null;
     foreach (var row in feed.Rows)
     {
@@ -61,9 +65,12 @@ public partial class ListsPage
       };
       if (row == focus || (row == marked && !feed.IsRead(row)))
       {
+        PendingFeedFocus = open;
         void FocusOnce(object? sender, EventArgs args)
         {
           open.Loaded -= FocusOnce;
+          if (PendingFeedFocus != open) return;
+          PendingFeedFocus = null;
           if (expandedFeed != feed || !feed.Active || !controls.Contains(open)) return;
           open.Focus();
           open.SetSemanticFocus();

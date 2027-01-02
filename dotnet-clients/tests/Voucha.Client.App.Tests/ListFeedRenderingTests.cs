@@ -3,6 +3,7 @@ using Microsoft.Maui.Dispatching;
 using Voucha.Client.App;
 using Voucha.Client.App.Controls;
 using Voucha.Client.App.Pages;
+using Voucha.Client.Core.Api;
 using Voucha.Client.Core.Auth;
 using Voucha.Client.Core.Lists;
 using Voucha.Client.Core.Localization;
@@ -16,6 +17,47 @@ public sealed partial class PublicEntityProvenanceRenderingTests
       {"results":[{"id":"list-1"}],"lists":{"list-1":{"id":"list-1","visibility":"public","owner_user_id":"other","name":"Reading"}},
        "unavailable_list_ids":[],"page_info":{"has_next_page":false}}
       """;
+
+  [Fact]
+  public async Task LibraryCompletionKeepsTheFocusedReadingMode()
+  {
+    DispatcherProvider.SetCurrent(new ImmediateDispatcherProvider());
+    InstallPageStyles();
+    using var copy = UiCopy.PushLocalization(UiLocalization.English);
+    foreach (var key in UiMessageKey.All) Application.Current!.Resources[key.Value] = UiLocalization.English.Localize(key);
+    using var handler = new HeldLibrary();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.test") };
+    using var model = new ListsViewModel(new VouchaApiClient(http));
+    var session = new MutableStaffSessionStore();
+    var page = new ListsPage(model, session);
+    var loading = page.LoadFollowsAsync(session.Current);
+    Assert.False(loading.IsCompleted);
+    var controls = page.FindByName<VerticalStackLayout>("FollowedFeedControls");
+    var toggle = Assert.Single(controls.Children.OfType<Button>());
+    ((IButtonController)toggle).SendClicked();
+    var mode = Assert.Single(VisualTreeElements.Descendants<CheckBox>(controls));
+    ((IView)mode).IsFocused = true;
+    mode.IsChecked = true;
+    handler.Release.SetResult();
+    await loading.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+    Assert.Same(toggle, controls.Children[0]);
+    Assert.Same(mode, Assert.Single(VisualTreeElements.Descendants<CheckBox>(controls)));
+    Assert.True(mode.IsFocused);
+    Assert.True(mode.IsChecked);
+  }
+
+  private sealed class HeldLibrary : HttpMessageHandler
+  {
+    public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      if (request.RequestUri!.AbsolutePath == "/api/v1/lists/feed")
+        return new HttpResponseMessage { Content = new StringContent(Fixture("native.followed-list-feed.default")) };
+      await Release.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+      return new HttpResponseMessage { Content = new StringContent(LibraryPage) };
+    }
+  }
 
   [Fact]
   public async Task LoadedPostBylineTracksLanguageWithoutReloadingTheFeed()
@@ -113,6 +155,7 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     var unread = UiCopy.Localize(UiMessageKey.SharedReadBookmarkMarkUnread);
     ((IButtonController)Find(unread)).SendClicked();
     Assert.DoesNotContain(controls.Children.OfType<Button>(), button => button.Text == unread);
+    Assert.Same(Find("Saved article"), page.PendingFeedFocus);
     ((IButtonController)Find(disclosure)).SendClicked();
     Assert.Single(controls.Children);
     Assert.True(library.IsVisible);
@@ -191,6 +234,7 @@ public sealed partial class PublicEntityProvenanceRenderingTests
     var titles = controls.Children.OfType<Button>().Select(button => button.Text).ToList();
     Assert.Contains("Saved article", titles);
     Assert.Equal("Next article", titles.Last());
+    Assert.Equal("Next article", page.PendingFeedFocus?.Text);
   }
 
   [Fact]
