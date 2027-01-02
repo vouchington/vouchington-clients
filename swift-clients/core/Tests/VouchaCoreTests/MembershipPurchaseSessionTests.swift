@@ -217,14 +217,22 @@ final class MembershipPurchaseSessionTests: XCTestCase {
         XCTAssertTrue(String(decoding: launch, as: UTF8.self).contains("00000000-0000-7000-8000-000000000803"))
     }
 
-    func testStripeGoogleAndMicrosoftFixturesDoNotOpenBilling() async throws {
-        let cases: [(String, NativeMembershipStore)] = [
-            ("native.memberships.purchase-intent.stripe.default", .appleIOS),
-            ("native.memberships.purchase-intent.google.default", .googlePlay),
-            ("native.memberships.purchase-intent.microsoft.default", .microsoftStore)
+    func testStripeAndMismatchedLaunchesDoNotOpenBilling() async throws {
+        let cases: [(String, NativeMembershipStore, String)] = [
+            ("native.memberships.purchase-intent.stripe.default", .appleIOS, "unused"),
+            ("native.memberships.purchase-intent.google.default", .googlePlay, "voucha.plus.monthly"),
+            ("native.memberships.purchase-intent.google.default", .googlePlay, "offer_id"),
+            ("native.memberships.purchase-intent.microsoft.default", .microsoftStore, "9NBLGGH4V0Q1"),
+            ("native.memberships.purchase-intent.microsoft.default", .microsoftStore, "0010")
         ]
-        for (name, surface) in cases {
-            let harness = try Harness(intent: .created(purchase(name)))
+        for (name, surface, field) in cases {
+            let raw = try String(decoding: nativeMembershipFixture(name), as: UTF8.self)
+                .replacingOccurrences(of: field, with: "other")
+            let response = try makeVouchaDecoder().decode(
+                NativeMembershipPurchaseIntentResponse.self, from: Data(raw.utf8)
+            )
+            let harness = try Harness(intent: .created(response))
+            harness.store.onLaunch = { throw CancellationError() }
             let outcome = try await harness.purchase(overview: harness.empty, surface: surface)
             XCTAssertFalse(outcome.sheetRequested, name)
             XCTAssertNotNil(outcome.refusal, name)

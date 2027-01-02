@@ -24,7 +24,9 @@ public sealed record ListItem(
     [property: JsonPropertyName("order_index")] int? OrderIndex,
     [property: JsonPropertyName("created_at")] DateTimeOffset CreatedAt,
     [property: JsonPropertyName("media_type")] string? MediaType,
-    [property: JsonPropertyName("__entity_type")] string? EntityType = null);
+    [property: JsonPropertyName("__entity_type")] string? EntityType = null,
+    [property: JsonPropertyName("path")] string? Path = null,
+    [property: JsonPropertyName("is_read")] bool? IsRead = null);
 
 public sealed record ListsSearchResponse(
     [property: JsonPropertyName("results")] IReadOnlyList<EntityReference> Results,
@@ -40,7 +42,7 @@ public sealed record FollowedListsResponse(
 public sealed record ListItemsResponse(
     [property: JsonPropertyName("results")] IReadOnlyList<EntityReference> Results,
     [property: JsonPropertyName("page_info")] PageInfo PageInfo,
-    [property: JsonPropertyName("list_items")] IReadOnlyDictionary<string, ListItem> ListItems);
+    [property: JsonPropertyName("list_items")] IReadOnlyDictionary<string, ListItem> ListItems) : ReadingCardEntities;
 
 public sealed record ListResponse([property: JsonPropertyName("list")] UserList List);
 

@@ -24,6 +24,7 @@ public struct NativeMembershipStoreRow: Equatable, Sendable {
     public let storeProductId: String
     public let basePlanId: String?
     public let skuId: String?
+    public let offerId: String?
 }
 
 public enum AppleMembershipApplication: String, Sendable {
@@ -52,7 +53,8 @@ public enum NativeMembershipCatalog {
                     applicationId: provider.applicationId,
                     storeProductId: provider.productId,
                     basePlanId: provider.basePlanId,
-                    skuId: provider.skuId
+                    skuId: provider.skuId,
+                    offerId: provider.offerId
                 )
             }
         }
@@ -100,11 +102,15 @@ public enum NativeMembershipCatalog {
         let kind = membershipLaunchString(launch, "kind")
         if kind == "stripe_checkout" { return .stripeCheckout }
         guard kind == intent.provider else { return .noStoreRow }
-        let row = rows(in: products, for: store).first { $0.canonicalProductId == intent.productId }
-        if store == .googlePlay, let row, !playLaunchMatches(row, launch) {
-            return .playLaunchMismatch
+        guard let row = rows(in: products, for: store).first(where: { $0.canonicalProductId == intent.productId }),
+              !row.storeProductId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return .noStoreRow
         }
-        if store == .appleIOS, let row, membershipLaunchString(launch, "product_id") != row.storeProductId {
+        let sameProduct = membershipLaunchString(launch, "product_id") == row.storeProductId
+        if store == .googlePlay {
+            guard sameProduct, matchesField(launch, "base_plan_id", row.basePlanId),
+                  matchesField(launch, "offer_id", row.offerId) else { return .playLaunchMismatch }
+        } else if !sameProduct || (store == .microsoftStore && !matchesField(launch, "sku_id", row.skuId)) {
             return .noStoreRow
         }
         return nil
@@ -141,12 +147,10 @@ public enum NativeMembershipCatalog {
         }
     }
 
-    private static func playLaunchMatches(
-        _ row: NativeMembershipStoreRow,
-        _ launch: DecodedJSONValue
-    ) -> Bool {
-        membershipLaunchString(launch, "product_id") == row.storeProductId &&
-            membershipLaunchString(launch, "base_plan_id") == row.basePlanId
+    private static func matchesField(_ launch: DecodedJSONValue, _ key: String, _ expected: String?) -> Bool {
+        if let expected { return membershipLaunchString(launch, key) == expected }
+        guard case let .object(object) = launch, case .null = object[key] else { return false }
+        return true
     }
 }
 

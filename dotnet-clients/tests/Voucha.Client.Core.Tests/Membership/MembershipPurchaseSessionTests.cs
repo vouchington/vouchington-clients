@@ -46,17 +46,21 @@ public sealed class MembershipPurchaseSessionTests
   }
 
   [Fact]
-  public async Task StripeGoogleAndMicrosoftFixturesDoNotOpenBilling()
+  public async Task StripeAndMismatchedLaunchesDoNotOpenBilling()
   {
-    (string Name, NativeMembershipStore Surface)[] cases =
+    (string Name, NativeMembershipStore Surface, string Field)[] cases =
     [
-      ("native.memberships.purchase-intent.stripe.default", NativeMembershipStore.AppleIos),
-      ("native.memberships.purchase-intent.google.default", NativeMembershipStore.GooglePlay),
-      ("native.memberships.purchase-intent.microsoft.default", NativeMembershipStore.MicrosoftStore),
+      ("native.memberships.purchase-intent.stripe.default", NativeMembershipStore.AppleIos, "unused"),
+      ("native.memberships.purchase-intent.google.default", NativeMembershipStore.GooglePlay, "voucha.plus.monthly"),
+      ("native.memberships.purchase-intent.google.default", NativeMembershipStore.GooglePlay, "offer_id"),
+      ("native.memberships.purchase-intent.microsoft.default", NativeMembershipStore.MicrosoftStore, "9NBLGGH4V0Q1"),
+      ("native.memberships.purchase-intent.microsoft.default", NativeMembershipStore.MicrosoftStore, "0010"),
     ];
-    foreach (var (name, surface) in cases)
+    foreach (var (name, surface, field) in cases)
     {
-      var harness = Harness.Created(name);
+      var json = MembershipFixture.Json(name).Replace(field, "other", StringComparison.Ordinal);
+      var response = JsonSerializer.Deserialize<NativeMembershipPurchaseIntentResponse>(json, VouchaApiJson.Options);
+      var harness = Harness.For(new MembershipIntentSubmission(MembershipIntentKind.Created, response, null));
       var outcome = await harness.PurchaseAsync(harness.Empty, surface, TestContext.Current.CancellationToken);
       Assert.False(outcome.SheetRequested);
       Assert.NotNull(outcome.Refusal);
