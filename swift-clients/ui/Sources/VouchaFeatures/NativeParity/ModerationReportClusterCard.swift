@@ -38,7 +38,8 @@ struct StaffModerationReportClusterCard: View {
                             report: report,
                             viewModel: viewModel,
                             onNavigate: onNavigate,
-                            onConfirm: onConfirm
+                            onConfirm: onConfirm,
+                            isGrouped: true
                         )
                     }
                 }
