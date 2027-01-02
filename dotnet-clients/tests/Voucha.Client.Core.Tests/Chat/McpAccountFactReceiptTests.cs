@@ -18,6 +18,8 @@ public sealed class McpAccountFactReceiptTests
     "native.mcp.read-reference-data.currencies",
     "native.mcp.get-my-financial-profile.null",
     "native.mcp.get-my-financial-profile.populated",
+    "native.mcp.mark-notifications-read.one",
+    "native.mcp.delete-notification",
     "native.mcp.manage-bookmark.set",
     "native.mcp.manage-bookmark.remove",
     "native.mcp.search-copyright-notices-for-association.results",
@@ -344,6 +346,21 @@ public sealed class McpAccountFactReceiptTests
       {"account_user_id":"{{account}}","account_username":{{(username is null ? "null" : "\"" + username + "\"")}},
       "incident_id":"{{incident}}","is_operative":true,"open_review_id":null,"termination_in_effect":false}
       """;
+
+  [Theory]
+  [InlineData("native.mcp.mark-notifications-read.one", false)]
+  [InlineData("native.mcp.delete-notification", true)]
+  public void SingleNotificationReceiptsRequireValidatedArguments(string fixture, bool deletion)
+  {
+    var row = Case(fixture);
+    var receipt = Receipt(row.Tool, row.Arguments.GetRawText(), row.Structured.GetRawText());
+    Assert.Equal(new McpSingleNotification(deletion), receipt?.Fact);
+    var key = deletion ? UiMessageKey.NativeMcpFactsNotificationsDeletionQueued : UiMessageKey.NativeMcpFactsNotificationsRead;
+    Assert.Equal(UiLocalization.English.Localize(key), McpFactReceipt.Display([receipt!], UiLocalization.English));
+    Assert.Null(Receipt(row.Tool, "{}", row.Structured.GetRawText()));
+    Assert.Null(Receipt(row.Tool, row.Arguments.GetRawText(), """{"success":false}"""));
+    Assert.Null(Receipt(row.Tool, row.Arguments.GetRawText(), """{"success":true,"marked_read":1}"""));
+  }
 
   private static McpFactReceipt? Bookmark(string option, string predicate, string type, string status) => option == "set"
       ? Receipt("manage_bookmark", "{\"option\":\"set\",\"arguments\":{\"predicate\":\"" + predicate + "\"}}",

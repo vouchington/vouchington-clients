@@ -1,3 +1,4 @@
+import Foundation
 import VouchaModels
 
 extension NativeChatMCPFact {
@@ -36,6 +37,8 @@ extension NativeChatMCPFact {
         tool name: String, option: DecodedJSONValue?, arguments: DecodedJSONValue?, content: DecodedJSONValue
     ) -> Self? {
         switch (name, option) {
+        case ("mark_notifications_read", .string("one")), ("delete_notification", nil):
+            singleNotification(name, arguments, content)
         case ("get_my_financial_profile", nil): makeFinancialProfile(content)
         case ("manage_bookmark", .string("set")): makeBookmarkSet(arguments: arguments, content: content)
         case ("manage_bookmark", .string("remove")): makeBookmarkRemove(arguments: arguments, content: content)
@@ -43,5 +46,15 @@ extension NativeChatMCPFact {
         case ("list_repeat_infringer_accounts", nil): makeRepeatInfringers(content)
         default: nil
         }
+    }
+
+    private static func singleNotification(
+        _ name: String, _ arguments: DecodedJSONValue?, _ content: DecodedJSONValue
+    ) -> Self? {
+        guard case let .object(input)? = arguments, input.count == 1,
+              case let .string(id)? = input["notification_id"], UUID(uuidString: id) != nil,
+              case let .object(result) = content, result.count == 1,
+              case .bool(true)? = result["success"] else { return nil }
+        return name == "delete_notification" ? .notificationDeletionQueued : .notificationRead
     }
 }
