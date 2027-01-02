@@ -5,16 +5,15 @@ struct AndroidMembershipSection: View {
     let model: AndroidMembershipModel
     @Environment(\.locale)
     private var locale
-    @State
-    private var refresh = 0
+    let retry: () -> Void
 
     var body: some View {
         Section(message(.nativeSwiftMembershipMembership)) {
             if model.busy {
                 ProgressView()
             } else if model.failed {
-                Text(message(.nativeSwiftMembershipNativeBillingUnavailable))
-                Button(message(.nativeCommonRetry)) { refresh += 1 }
+                Text(message(.nativeSwiftEmptyStateUnableToLoad))
+                Button(message(.nativeCommonRetry), action: retry)
             } else if let plan = model.plan, let status = model.status {
                 Text(UiMessages.string(
                     .nativeSwiftMembershipCurrentPlanSummary,
@@ -23,8 +22,6 @@ struct AndroidMembershipSection: View {
                 ))
             }
         }
-        .task(id: refresh) { await model.load() }
-        .onDisappear { model.reset() }
     }
 
     private func message(_ key: UiMessageKey) -> String {
