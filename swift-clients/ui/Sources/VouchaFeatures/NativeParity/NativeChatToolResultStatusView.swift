@@ -34,6 +34,8 @@ struct NativeChatToolResultStatusView: View {
                         NativeChatPostSummaryFactView(posts: posts, locale: locale)
                     case let .rssItemSummaries(items):
                         NativeChatRssItemSummaryFactView(items: items, locale: locale)
+                    case let .domain(domain):
+                        NativeChatDomainFactView(domain: domain, locale: locale)
                     case let .countries(rows):
                         Text(UiMessages.string(.nativeMcpFactsReferenceCountries, locale: locale))
                         Text(verbatim: UiMessages.string(.protocolValue(rows.joined(separator: ", ")), locale: locale))

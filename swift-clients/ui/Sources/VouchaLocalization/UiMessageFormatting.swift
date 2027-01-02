@@ -13,6 +13,10 @@ public extension UiMessages {
         value.formatted(.number.locale(resolvedLocale(locale).foundationLocale))
     }
 
+    static func decimalNumber(_ value: Decimal, locale: Locale) -> String {
+        value.formatted(.number.locale(resolvedLocale(locale).foundationLocale))
+    }
+
     static func integer(
         _ value: Int,
         minimumIntegerDigits: Int,

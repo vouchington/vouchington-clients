@@ -12,6 +12,7 @@ enum NativeChatMCPFact: Equatable {
     case feedReferralLinks([NativeChatFeedReferralLinkFact])
     case postSummaries([NativeChatPostSummaryFact])
     case rssItemSummaries([NativeChatRssItemSummaryFact])
+    case domain(NativeChatDomainFact)
     case countries([String])
     case currencies([String])
     case financialProfile(NativeChatFinancialProfileFact?)
