@@ -21,6 +21,8 @@ final class ReviewExperienceEditTests: NativeRouteSurfaceViewModelTestCase {
 
     private func thread(_ viewer: String? = "user-1", data: Data? = nil) throws -> NativeCommentThreadViewModel {
         let model = try NativeCommentThreadViewModel(client: makeClient(), rootPostId: postId, currentUserId: viewer)
+        // This helper seeds an existing editor, without a new page presentation.
+        model.pageEvents.invalidate()
         try model.apply(detailResponse: JSONDecoder.vouchaFixtureDecoder.decode(
             PostEnvelope.self,
             from: data ?? detail

@@ -135,7 +135,8 @@ extension NativeRouteDestinationSurface {
                 viewModel: NativeTopicExperiencesViewModel(
                     client: client,
                     timeRange: nativeRouteQueryItems(fromEncodedQuery: routeQuery)["time_range"]
-                        .flatMap(PostTimeRange.init(rawValue:)) ?? .allTime
+                        .flatMap(PostTimeRange.init(rawValue:)) ?? .allTime,
+                    onResolved: { [weak viewModel] id in viewModel?.recordEntityVisit(.topic, id: id) }
                 ),
                 topic: topic,
                 onNavigateToTargetPath: onNavigateToTargetPath

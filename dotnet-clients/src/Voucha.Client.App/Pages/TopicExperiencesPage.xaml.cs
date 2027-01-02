@@ -45,6 +45,7 @@ public partial class TopicExperiencesPage : ContentPage
 
   protected override void OnDisappearing()
   {
+    viewModel.TopicResolved = null;
     sessionStore.SessionChanged -= sessionChangedHandler;
     base.OnDisappearing();
   }
@@ -52,6 +53,7 @@ public partial class TopicExperiencesPage : ContentPage
   internal Task LoadAsync()
   {
     viewModel.UseAccount(sessionStore.Current.Identity?.Id);
+    viewModel.TopicResolved = analytics?.PrepareEntityVisit(EntityPage.Topic);
     return RunAsync(() => viewModel.ShowAsync(topicIdOrSlug));
   }
 

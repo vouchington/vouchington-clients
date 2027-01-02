@@ -46,6 +46,8 @@ public partial class PostsPage : ContentPage
   {
     base.OnAppearing();
     if (BindingContext is PostsPageBinding binding) binding.AttachSessionChanged();
+    if (scopedTopicId is { } topicId && sessionStore.Current.IsAuthenticated)
+      serviceProvider.GetService<Core.Analytics.IProductSurfaceAnalytics>()?.PrepareEntityVisit(Core.Analytics.EntityPage.Topic)?.Invoke(topicId);
     try
     {
       await LoadCurrentAsync();

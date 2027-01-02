@@ -18,6 +18,14 @@ public sealed partial class TopicExperiencesViewModel : ObservableObject, IDispo
   private readonly HashSet<string> requestedCursors = new(StringComparer.Ordinal);
   private string? topic;
   private string? topicId;
+  public Action<string>? TopicResolved { get; set; }
+
+  private void ReportTopic(string id)
+  {
+    var report = TopicResolved;
+    TopicResolved = null;
+    report?.Invoke(id);
+  }
   private string? accountId;
   private bool accountBound;
   private string? endCursor;
@@ -70,6 +78,7 @@ public sealed partial class TopicExperiencesViewModel : ObservableObject, IDispo
       Reset();
       topic = topicIdOrSlug;
     }
+    if (topicId is not null) ReportTopic(topicId);
     return Task.WhenAll(
         summary is null && !IsSummaryLoading ? ReloadSummaryAsync(cancellationToken) : Task.CompletedTask,
         HasLoadedList ? Task.CompletedTask : LoadMoreAsync(cancellationToken));
@@ -132,6 +141,7 @@ public sealed partial class TopicExperiencesViewModel : ObservableObject, IDispo
     var id = topicId ?? (await client.FetchTopicAsync(requested, cancellationToken).ConfigureAwait(true)).Topic.Id;
     if (request != listRequest) return;
     topicId = id;
+    ReportTopic(id);
     do
     {
       var after = endCursor;

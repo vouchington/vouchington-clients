@@ -36,11 +36,19 @@ final class EntityPageVisitTests: NativeRouteSurfaceViewModelTestCase {
             let model = try NativeRouteSurfaceViewModel(
                 entry: route.entry, client: makeClient(), routeMatch: route.match, isSignedIn: true
             )
+            model.beginProductSurfaceActivation()
             await model.load()
             await settleProductSignals(model)
             await model.load()
             await settleProductSignals(model)
-            XCTAssertEqual(try events(), [["type": "page_view", "page_kind": kind, "page_id": id]])
+            let visit = ["type": "page_view", "page_kind": kind, "page_id": id]
+            XCTAssertEqual(try events(), [visit])
+            model.endProductSurfaceActivation()
+            model.beginProductSurfaceActivation()
+            model.beginProductSurfaceActivation()
+            await model.load()
+            await settleProductSignals(model)
+            XCTAssertEqual(try events(), [visit, visit])
         }
     }
 

@@ -73,6 +73,7 @@ extension NativeRouteSurfaceViewModel {
         guard !productSurfaceVisible, productSignalsActive else { return }
         productSurfaceVisible = true
         recordedProductSignalKeys.removeAll()
+        if case .loaded = state { recordLoadedEntityVisit() }
         if let page = publicLandingPage {
             recordProductSignalOnce(
                 "landing-visit:\(page.id)",

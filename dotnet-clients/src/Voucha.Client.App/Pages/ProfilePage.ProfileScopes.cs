@@ -52,7 +52,7 @@ public partial class ProfilePage
   {
     if (sender is Button { CommandParameter: ProfileScopeTabRow row })
     {
-      await RunProfileActionAsync(() => viewModel.SelectScopeAsync(row.Collection));
+      await RunProfileActionAsync(() => SelectProfileScopeAsync(row));
     }
   }
 

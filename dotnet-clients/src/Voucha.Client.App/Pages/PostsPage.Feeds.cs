@@ -13,6 +13,7 @@ public partial class PostsPage
   public void ConfigureFeed(PostFeed selected)
   {
     browseScope = null;
+    scopedTopicId = null;
     mode = "feed";
     feed = selected;
     postTypes = null;
