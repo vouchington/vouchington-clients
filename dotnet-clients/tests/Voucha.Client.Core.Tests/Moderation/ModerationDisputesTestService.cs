@@ -12,6 +12,8 @@ internal sealed class ModerationDisputesTestService : IModerationDisputesService
   public Queue<StaffModerationDisputeListResponse> Pages { get; } = new();
   public List<string> Calls { get; } = [];
   public ModerationDispute Current { get; set; } = Fixture();
+  public string? ReviewedResponse { get; private set; }
+  public Exception? ApprovalFailure { get; set; }
   public Exception? NextError { get; set; }
   public Exception? NextResolveResponseError { get; set; }
   public bool QueueAccepted { get; set; } = true;
@@ -60,9 +62,10 @@ internal sealed class ModerationDisputesTestService : IModerationDisputesService
 
   public Task<ModerationDisputeResponse> FetchDisputeAsync(
       string id,
+      bool primary = false,
       CancellationToken cancellationToken = default)
   {
-    Calls.Add($"fetch:{id}");
+    Calls.Add(primary ? $"primary:{id}" : $"fetch:{id}");
     ThrowNext();
     if (NextFetchError is { } fetchError) { NextFetchError = null; throw fetchError; }
     if (PendingDetail is { } pending) { PendingDetail = null; return pending.Task; }
@@ -87,6 +90,8 @@ internal sealed class ModerationDisputesTestService : IModerationDisputesService
       CancellationToken cancellationToken = default)
   {
     Calls.Add($"approve:{id}");
+    ReviewedResponse = publicResponse;
+    if (ApprovalFailure is { } failure) throw failure;
     ThrowNext();
     Current = Current with { ApprovedAt = DateTimeOffset.UtcNow };
     return Task.FromResult(new ModerationDisputeResponse(Current));

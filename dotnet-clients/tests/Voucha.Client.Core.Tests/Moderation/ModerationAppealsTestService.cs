@@ -18,6 +18,8 @@ internal sealed class ModerationAppealsTestService : IModerationAppealsService
   public Queue<StaffModerationAppealListResponse> Pages { get; } = [];
   public Queue<ModerationAppeal> Details { get; } = [];
   public Queue<ModerationAppealResolutionDraftRunResponse> Runs { get; } = [];
+  public string? ReviewedResponse { get; private set; }
+  public Exception? ApprovalFailure { get; set; }
   public Exception? NextError { get; set; }
   public TaskCompletionSource<ModerationAppealResponse>? PendingDelivery { get; set; }
   public TaskCompletionSource<ModerationAppealResponse>? PendingApproval { get; set; }
@@ -73,9 +75,9 @@ internal sealed class ModerationAppealsTestService : IModerationAppealsService
       JsonSerializer.Deserialize<ModerationAppealSummary>(
           JsonSerializer.Serialize(appeal, VouchaApiJson.Options), VouchaApiJson.Options)!;
 
-  public Task<ModerationAppealResponse> FetchAppealAsync(string id, CancellationToken cancellationToken = default)
+  public Task<ModerationAppealResponse> FetchAppealAsync(string id, bool primary = false, CancellationToken cancellationToken = default)
   {
-    Calls.Add($"detail:{id}");
+    Calls.Add(primary ? $"primary:{id}" : $"detail:{id}");
     ThrowIfNeeded();
     if (PendingDetail is { } pending)
     {
@@ -112,6 +114,8 @@ internal sealed class ModerationAppealsTestService : IModerationAppealsService
   public Task<ModerationAppealResponse> ApproveAsync(string id, string publicResponse, CancellationToken cancellationToken = default)
   {
     Calls.Add($"approve:{id}");
+    ReviewedResponse = publicResponse;
+    if (ApprovalFailure is { } failure) throw failure;
     ThrowIfNeeded();
     if (PendingApproval is { } pending) return pending.Task;
     Current = Current with { ApprovedAt = DateTimeOffset.UtcNow };

@@ -10,7 +10,7 @@ public interface IModerationAppealsService
       int limit = 25,
       CancellationToken cancellationToken = default);
 
-  Task<ModerationAppealResponse> FetchAppealAsync(string id, CancellationToken cancellationToken = default);
+  Task<ModerationAppealResponse> FetchAppealAsync(string id, bool primary = false, CancellationToken cancellationToken = default);
 
   Task<ModerationAppealResolutionDraftRunResponse> FetchAIRerunAsync(
       string appealId,

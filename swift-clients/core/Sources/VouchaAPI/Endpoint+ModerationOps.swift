@@ -112,8 +112,12 @@ public extension Endpoint {
         return Endpoint(.GET, path: "/api/v1/moderation-transparency", queryItems: items)
     }
 
-    static func dispute(id: String) -> Endpoint {
-        Endpoint(.GET, path: "/api/v1/disputes/\(pathSegment(id))")
+    static func dispute(id: String, primary: Bool = false) -> Endpoint {
+        Endpoint(
+            .GET,
+            path: "/api/v1/disputes/\(pathSegment(id))",
+            queryItems: primary ? [.init(name: "consistency", value: "primary")] : []
+        )
     }
 
     static func updateDisputeDraft(

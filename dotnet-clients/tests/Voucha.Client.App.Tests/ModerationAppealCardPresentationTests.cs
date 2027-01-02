@@ -367,7 +367,7 @@ public sealed class ModerationAppealCardPresentationTests
         Task.FromResult(new StaffModerationAppealListResponse([], new PageInfo(null, false, null)));
 
     public Task<ModerationAppealResponse> FetchAppealAsync(
-        string id, CancellationToken cancellationToken = default) =>
+        string id, bool primary = false, CancellationToken cancellationToken = default) =>
         !detailOpened && (detailOpened = true)
             ? Task.FromResult(new ModerationAppealResponse(appeal))
             : throw new HttpRequestException("status unavailable");

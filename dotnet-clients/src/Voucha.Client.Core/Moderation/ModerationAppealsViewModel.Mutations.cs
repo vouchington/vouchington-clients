@@ -32,7 +32,7 @@ public sealed partial class ModerationAppealsViewModel
         var current = (await service.UpdatePublicResponseAsync(appeal.Id, draft, cancellationToken).ConfigureAwait(true)).Appeal;
         Replace(current);
       }
-      Replace((await service.ApproveAsync(appeal.Id, draft, cancellationToken).ConfigureAwait(true)).Appeal);
+      await ApproveReviewedResponseAsync(appeal.Id, draft, cancellationToken).ConfigureAwait(true);
     }, cancellationToken);
   }
 
@@ -107,7 +107,7 @@ public sealed partial class ModerationAppealsViewModel
         }
         if (run.Status == ModerationRunStatus.Succeeded)
         {
-          var refreshed = (await service.FetchAppealAsync(appeal.Id, cancellationToken).ConfigureAwait(true)).Appeal;
+          var refreshed = (await service.FetchAppealAsync(appeal.Id, cancellationToken: cancellationToken).ConfigureAwait(true)).Appeal;
           cancellationToken.ThrowIfCancellationRequested();
           if (!IsCurrentAIRerun(appeal.Id, admission, revision, ownerRevision, refreshed)) return;
           if (admission.IsReconciled(refreshed))

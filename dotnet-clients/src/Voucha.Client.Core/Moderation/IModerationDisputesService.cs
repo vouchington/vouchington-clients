@@ -12,6 +12,7 @@ public interface IModerationDisputesService
 
   Task<ModerationDisputeResponse> FetchDisputeAsync(
       string id,
+      bool primary = false,
       CancellationToken cancellationToken = default);
 
   Task<ModerationDisputeResponse> UpdatePublicResponseAsync(

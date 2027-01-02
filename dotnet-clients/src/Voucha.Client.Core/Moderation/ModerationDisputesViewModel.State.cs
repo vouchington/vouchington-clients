@@ -79,7 +79,7 @@ public sealed partial class ModerationDisputesViewModel
   private bool CanMutate(ModerationDispute dispute)
   {
     ArgumentNullException.ThrowIfNull(dispute);
-    return CanAccess && dispute.AiDraftRequestedRunId is not null &&
+    return CanAccess && !NeedsApprovalRefresh(dispute.Id) && dispute.AiDraftRequestedRunId is not null &&
         !Disputes.Any(current => current.Id == dispute.Id &&
             (current.ApprovedAt != dispute.ApprovedAt || current.SentAt != dispute.SentAt ||
              current.Status != dispute.Status)) &&
