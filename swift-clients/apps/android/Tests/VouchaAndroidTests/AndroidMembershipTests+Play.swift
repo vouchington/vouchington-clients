@@ -11,6 +11,39 @@ import XCTest
 
 extension AndroidMembershipTests {
     @MainActor
+    func testPlayFailureAndFailedRefreshKeepThePlanButReportDifferentOutcomes() async throws {
+        let test = try playProduct("test")
+        for submitted in [false, true] {
+            AndroidAuthURLProtocol.resetRequests()
+            let client = try makeClient()
+            let model = AndroidMembershipModel(
+                client: client, userID: "one", epoch: client.sessionEpoch, currentUserID: { "one" }
+            )
+            AndroidAuthURLProtocol.setIdentity(Data(#"{"membership":null}"#.utf8))
+            await model.load()
+            await model.loadCatalog { _, _ in AndroidPlayCatalog([test]) }
+            AndroidAuthURLProtocol.setIdentity(Data("{}".utf8))
+            await model.restore { _, _, _, _, _ in
+                guard submitted else { throw URLError(.notConnectedToInternet) }
+                return .nativeMembershipRestoreSubmitted
+            }
+            XCTAssertTrue(model.failed)
+            XCTAssertFalse(model.canRestore)
+            XCTAssertEqual(model.plan, .nativeSwiftMembershipFree)
+            XCTAssertEqual(model.feedback, submitted ? .nativeMembershipRestoreSubmitted : .nativeMembershipRestoreFailed)
+            AndroidAuthURLProtocol.setIdentity(Data(#"{"membership":{"plan":"plus","status":"active"}}"#.utf8))
+            await model.load()
+            await model.loadCatalog { _, _ in AndroidPlayCatalog([test]) }
+            XCTAssertEqual(model.plan, .nativeSwiftPresentationValuesPlus)
+            XCTAssertFalse(model.failed)
+            XCTAssertNil(model.feedback)
+            XCTAssertEqual(AndroidAuthURLProtocol.requestSnapshot().count, submitted ? 3 : 2)
+            client.fenceSessionRequests()
+            XCTAssertNil(model.plan)
+        }
+    }
+
+    @MainActor
     func testVerifiedPlanAppearsWhileAnotherPlayPurchaseIsPending() async throws {
         let client = try makeClient()
         let model = AndroidMembershipModel(

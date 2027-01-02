@@ -105,8 +105,9 @@ final class AndroidMembershipModel {
         restoring = true
         restoreStatus = .nativeMembershipRestoreInProgress
         defer { if generation == token { restoring = false } }
+        var outcome = UiMessageKey.nativeMembershipRestoreFailed
         do {
-            let outcome = try await run(client, userID, epoch, catalog) {
+            outcome = try await run(client, userID, epoch, catalog) {
                 guard token == generation, current, !Task.isCancelled, let updated = try? await read(),
                       token == generation, current, !Task.isCancelled else { return }
                 snapshot = updated
@@ -115,14 +116,12 @@ final class AndroidMembershipModel {
             let updated = try await read()
             guard token == generation, current, !Task.isCancelled else { return }
             snapshot = updated
-            restoreStatus = outcome
         } catch {
             guard token == generation, current, !Task.isCancelled else { return }
             self.catalog = nil
-            snapshot = nil
             loadFailed = true
-            restoreStatus = .nativeMembershipRestoreFailed
         }
+        restoreStatus = outcome
     }
 
     var plan: UiMessageKey? {
