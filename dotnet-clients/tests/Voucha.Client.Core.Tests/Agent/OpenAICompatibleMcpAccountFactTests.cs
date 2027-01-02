@@ -14,6 +14,8 @@ public sealed partial class MemberMcpSessionTests
     "native.mcp.mark-notifications-read.all-empty",
     "native.mcp.mark-notifications-read.all-complete",
     "native.mcp.mark-notifications-read.all-queued",
+    "native.mcp.read-reference-data.platform-stats",
+    "native.mcp.read-community.list-item-counts",
     "native.mcp.read-reference-data.countries",
     "native.mcp.read-reference-data.currencies",
     "native.mcp.get-my-financial-profile.null",

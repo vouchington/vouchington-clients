@@ -14,6 +14,7 @@ enum NativeChatMCPFact: Equatable {
     case rssItemSummaries([NativeChatRssItemSummaryFact])
     case notificationsMarked(count: Int, queued: Bool)
     case domain(NativeChatDomainFact)
+    case counts(NativeChatCounts)
     case countries([String])
     case currencies([String])
     case financialProfile(NativeChatFinancialProfileFact?)

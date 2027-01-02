@@ -17,6 +17,8 @@ public sealed class McpAccountFactReceiptTests
     "native.mcp.mark-notifications-read.all-empty",
     "native.mcp.mark-notifications-read.all-complete",
     "native.mcp.mark-notifications-read.all-queued",
+    "native.mcp.read-reference-data.platform-stats",
+    "native.mcp.read-community.list-item-counts",
     "native.mcp.read-reference-data.countries",
     "native.mcp.read-reference-data.currencies",
     "native.mcp.get-my-financial-profile.null",
@@ -47,6 +49,26 @@ public sealed class McpAccountFactReceiptTests
     foreach (var raw in new[] { "{", "}", "\"success\"", "structuredContent", "individual_id", "_id", "us_dmca" })
       Assert.DoesNotContain(raw, text, StringComparison.Ordinal);
     Assert.DoesNotMatch(new Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"), text);
+  }
+
+  [Fact]
+  public void CountsKeepZeroAndShowLocalizedNumbersInFieldOrder()
+  {
+    Assert.Equal(["1,234", "52", "4,567", "333", "208", "71"],
+        Lines("native.mcp.read-reference-data.platform-stats").Skip(1).Select(row => row.Split(": ")[1]));
+    Assert.Equal(["6", "4", "9", "0", "3"],
+        Lines("native.mcp.read-community.list-item-counts").Skip(1).Select(row => row.Split(": ")[1]));
+  }
+
+  [Theory]
+  [InlineData("-1")]
+  [InlineData("1.5")]
+  [InlineData("null")]
+  [InlineData("true")]
+  public void InvalidCountRejectsTheWholeReceipt(string count)
+  {
+    Assert.Null(Receipt("read_community", """{"option":"list_item_counts"}""",
+        $$"""{"success":true,"topic":1,"rss_feed":2,"post":3,"url_hostname":4,"url":{{count}}}"""));
   }
 
   [Fact]
