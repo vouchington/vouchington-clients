@@ -74,7 +74,7 @@ final class ReaderImpressionViewTests: NativeRouteSurfaceViewModelTestCase {
 
     func testFirstIntersectionCountsTallCardsButNotPreloadedRowsOrEmptyFrames() {
         let row = VisibleReaderItem(identity: ObjectIdentifier(self), id: item, position: 0)
-        let size = CGSize(width: 300, height: 1000)
+        let size = CGSize(width: 300, height: 1_000)
         let viewport = CGRect(x: 0, y: 500, width: 300, height: 250)
         XCTAssertNil(row.visible(in: nil, size: size))
         XCTAssertNil(row.visible(in: viewport, size: .zero))
@@ -92,7 +92,7 @@ final class ReaderImpressionViewTests: NativeRouteSurfaceViewModelTestCase {
         first.record(id: item, position: 5)
         let refresh = try XCTUnwrap(tracker.session(list: .posts, query: ["7d"], queue: queue))
         refresh.record(id: item, position: 0)
-        let changed = try XCTUnwrap(tracker.session(list: .posts, query: ["30d"], queue: queue))
+        let changed = try XCTUnwrap(tracker.session(list: .posts, query: ["filter:30d"], queue: queue))
         first.record(id: UUID().uuidString, position: 2)
         changed.record(id: item, position: 1)
         await queue.productSignalTask?.value
@@ -102,12 +102,12 @@ final class ReaderImpressionViewTests: NativeRouteSurfaceViewModelTestCase {
         let events = try XCTUnwrap(json["events"])
         XCTAssertEqual(events.compactMap { $0["position"] as? Int }, [5, 1])
         XCTAssertEqual(events.compactMap { $0["item_id"] as? String }, [item, item])
-        XCTAssertFalse(body.contains("30d"))
+        XCTAssertFalse(body.contains("filter:30d"))
         XCTAssertNil(tracker.session(list: .posts, query: [], queue: nil))
         changed.record(id: UUID().uuidString, position: 1)
         XCTAssertNil(queue.productSignalTask)
         let next = try ProductEventQueue(client: makeClient())
-        let session = try XCTUnwrap(tracker.session(list: .posts, query: ["30d"], queue: next))
+        let session = try XCTUnwrap(tracker.session(list: .posts, query: ["filter:30d"], queue: next))
         session.record(id: item, position: 2)
         XCTAssertEqual(next.pendingProductEvents.count, 1)
         next.invalidate()

@@ -28,6 +28,8 @@ final class HackerNewsNativeRouteTests: NativeRouteSurfaceViewModelTestCase {
             await model.load()
             await model.refreshHackerNewsReferencesVisibility()
             XCTAssertTrue(model.supportsHackerNewsFilter)
+            XCTAssertEqual(model.rows.first?.impressionItemId, "item-1")
+            XCTAssertEqual(model.readingList, path.hasPrefix("/feed/") ? .feedNews : .news)
             XCTAssertTrue(model.rows.contains { $0.detail.contains("Seen on Hacker News") })
             let surface = NativeListSurface(viewModel: model)
             XCTAssertNoThrow(try surface.inspect().find(ViewType.Toggle.self))
@@ -53,6 +55,7 @@ final class HackerNewsNativeRouteTests: NativeRouteSurfaceViewModelTestCase {
             200
         )
         await model.load()
+        XCTAssertEqual(model.rows.first?.impressionItemId, "profile-review-1")
         await model.refreshHackerNewsReferencesVisibility()
         XCTAssertTrue(model.rows.contains { $0.detail.contains("Seen on Hacker News") })
         model.hasHackerNewsReferences = true

@@ -82,8 +82,10 @@ public struct PostsListView: View {
             gate: viewModel.emailVerificationGate
         )
     }
+}
 
-    private var loadedListView: some View {
+private extension PostsListView {
+    var loadedListView: some View {
         List {
             postFilters
                 .listRowSeparator(.hidden)
@@ -159,7 +161,7 @@ public struct PostsListView: View {
         .listStyle(.plain)
     }
 
-    private func canDistribute(_ post: Post) -> Bool {
+    func canDistribute(_ post: Post) -> Bool {
         canDistributeToFollowers(post, currentUserId: currentUserId, isSignedIn: isSignedIn)
     }
 }

@@ -8,10 +8,7 @@ extension RSSFeedListView {
     @ViewBuilder
     func storyRelatedArticlesView(for row: RssFeedListRow, primaryPosition: Int = 0) -> some View {
         let item = row.item
-        if row.showsStory, let related = viewModel.relatedArticles(rssFeedItemId: item.id),
-           related.pagination.hasMore || related.pagination.items.contains(where: {
-               !viewModel.hiddenItemIds.contains($0.id)
-           }) {
+        if let related = presentedStory(for: row) {
             let visiblePeers = related.pagination.items.filter { !viewModel.hiddenItemIds.contains($0.id) }
             Button {
                 toggleRelatedArticles(related)
@@ -58,6 +55,14 @@ extension RSSFeedListView {
                 }
             }
         }
+    }
+
+    private func presentedStory(for row: RssFeedListRow) -> StoryRelatedArticles? {
+        guard row.showsStory, let related = viewModel.relatedArticles(rssFeedItemId: row.item.id),
+              related.pagination.hasMore || related.pagination.items.contains(where: {
+                  !viewModel.hiddenItemIds.contains($0.id)
+              }) else { return nil }
+        return related
     }
 
     private func toggleRelatedArticles(_ related: StoryRelatedArticles) {

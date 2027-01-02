@@ -61,7 +61,7 @@ private struct ImpressionList: ViewModifier {
     }
 }
 
-// A native List can host its cells outside SwiftUI's scroll coordinate space.
+/// A native List can host its cells outside SwiftUI's scroll coordinate space.
 private struct ReaderViewport: ViewModifier {
     @State private var viewport: CGRect?
 
@@ -78,8 +78,9 @@ struct VisibleReaderItem: Equatable {
     let position: Int
 
     func visible(in viewport: CGRect?, size: CGSize) -> Self? {
-        guard let viewport, !viewport.intersection(CGRect(origin: .zero, size: size)).isEmpty else { return nil }
-        return self
+        guard let viewport else { return nil }
+        let intersection = viewport.intersection(CGRect(origin: .zero, size: size))
+        return intersection.isEmpty ? nil : self
     }
 }
 
@@ -89,7 +90,6 @@ private struct ImpressionRow: ViewModifier {
     let id: String
     let position: Int
 
-    @ViewBuilder
     func body(content: Content) -> some View {
         if let session {
             let row = VisibleReaderItem(identity: ObjectIdentifier(session), id: id, position: position)

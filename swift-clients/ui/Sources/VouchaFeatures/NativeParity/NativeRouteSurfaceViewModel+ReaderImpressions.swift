@@ -19,6 +19,9 @@ extension NativeRouteSurfaceViewModel {
     }
 
     var readingQuery: [String?] {
-        [currentUserId, routeMatch?.path, postTimeRangeQueryValue, String(hasHackerNewsReferences), sourceBrowseCategory]
+        [
+            currentUserId, routeMatch?.path, postTimeRangeQueryValue,
+            String(hasHackerNewsReferences), sourceBrowseCategory
+        ]
     }
 }
