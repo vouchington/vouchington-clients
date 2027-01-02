@@ -64,12 +64,29 @@ public sealed class MembershipPlanLoaderTests
   }
 
   [Fact]
+  public async Task LateSuccessCannotHideTheRetryFailure()
+  {
+    var held = new TaskCompletionSource<MembershipPlansResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
+    var calls = 0;
+    var loader = new MembershipPlanLoader(_ => ++calls == 1 ? held.Task : throw new HttpRequestException());
+    var old = loader.LoadAsync();
+    loader.Cancel();
+    Assert.Null(await loader.LoadAsync());
+    held.SetResult(Plans);
+    Assert.Null(await old);
+    Assert.True(loader.Failed);
+    loader.Cancel();
+    Assert.False(loader.Failed);
+  }
+
+  [Fact]
   public async Task ATransportThatHonorsCancellationDoesNotShowAnError()
   {
     var loader = new MembershipPlanLoader(async token =>
     {
-      await Task.Delay(Timeout.InfiniteTimeSpan, token);
-      return Plans;
+      var response = new TaskCompletionSource<MembershipPlansResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
+      using var registration = token.Register(() => response.TrySetCanceled(token));
+      return await response.Task;
     });
     var pending = loader.LoadAsync();
     loader.Cancel();

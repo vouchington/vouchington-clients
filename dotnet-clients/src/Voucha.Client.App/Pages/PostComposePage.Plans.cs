@@ -12,6 +12,7 @@ public partial class PostComposePage
   {
     if (!viewModel.CanViewPlans || plans.IsLoading || comparingPlans || isPublishingInProgress) return;
     viewModel.DraftAccountChanged += OnComparisonAccountChanged;
+    var navigationFailed = false;
     try
     {
       var loading = plans.LoadAsync();
@@ -26,20 +27,19 @@ public partial class PostComposePage
     catch (Exception)
     {
       FinishComparison();
-      PlansFailure.IsVisible = viewModel.CanViewPlans;
+      navigationFailed = true;
     }
     finally
     {
       if (!comparingPlans && !plans.IsLoading) FinishComparison();
-      ViewPlansButton.IsEnabled = !plans.IsLoading;
-      if (plans.Failed) PlansFailure.IsVisible = viewModel.CanViewPlans;
+      RenderPlanState(navigationFailed);
     }
   }
 
-  private void RenderPlanState()
+  private void RenderPlanState(bool navigationFailed = false)
   {
     ViewPlansButton.IsEnabled = !plans.IsLoading;
-    PlansFailure.IsVisible = plans.Failed && viewModel.CanViewPlans;
+    PlansFailure.IsVisible = (plans.Failed || navigationFailed) && viewModel.CanViewPlans;
   }
 
   private void CancelPlans()
@@ -57,8 +57,7 @@ public partial class PostComposePage
 
   private void OnComparisonAccountChanged(object? sender, EventArgs args)
   {
-    plans.Cancel();
-    RenderPlanState();
+    if (!comparingPlans) CancelPlans();
     imageSelectionBatchCancellationSource?.Cancel();
     viewModel.ResetDraft();
   }
