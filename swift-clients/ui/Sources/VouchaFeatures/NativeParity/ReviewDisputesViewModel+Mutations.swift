@@ -9,7 +9,7 @@ extension ReviewDisputesViewModel {
     func savePublicResponse(for dispute: ReviewDispute) async -> Bool {
         guard canSave(dispute), let client else { return false }
         let draft = publicDraft(for: dispute)
-        guard draft != (dispute.publicResponse ?? "") else {
+        guard !draft.utf8.elementsEqual((dispute.publicResponse ?? "").utf8) else {
             setPublicResponseDraft(draft, for: dispute)
             return true
         }
@@ -24,18 +24,28 @@ extension ReviewDisputesViewModel {
     func approve(_ dispute: ReviewDispute) async {
         guard canApprove(dispute), let client else { return }
         let draft = publicDraft(for: dispute)
+        let epoch = client.sessionEpoch
         _ = await withMutation(dispute.id, marksAmbiguous: true) {
-            if draft != (dispute.publicResponse ?? "") {
+            if !draft.utf8.elementsEqual((dispute.publicResponse ?? "").utf8) {
                 let saved: ReviewDisputeResponse = try await client.send(
-                    .updateDisputeDraft(id: dispute.id, publicResponse: draft)
+                    .updateDisputeDraft(id: dispute.id, publicResponse: draft), expectedSessionEpoch: epoch
                 )
+                guard epoch == client.sessionEpoch, saved.dispute.id == dispute.id else { return }
                 replaceWithTargetedOutcome(saved.dispute)
             }
-            let approved: ReviewDisputeResponse = try await client.send(
-                .disputeApproval(id: dispute.id, publicResponse: draft)
-            )
-            ambiguousDisputeIds.remove(dispute.id)
-            replaceWithTargetedOutcome(approved.dispute)
+            do {
+                let approved: ReviewDisputeResponse = try await client.send(
+                    .disputeApproval(id: dispute.id, publicResponse: draft), expectedSessionEpoch: epoch
+                )
+                guard epoch == client.sessionEpoch else { return }
+                ambiguousDisputeIds.remove(dispute.id)
+                replaceWithTargetedOutcome(approved.dispute)
+            } catch let error as VouchaError where error.isApprovalConflict {
+                guard epoch == client.sessionEpoch else { return }
+                approvalConflicts.insert(dispute.id)
+                guard selectedDetailId == nil || selectedDetailId == dispute.id else { return }
+                await loadDetail(id: dispute.id)
+            }
         }
     }
 

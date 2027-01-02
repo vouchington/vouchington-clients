@@ -8,7 +8,7 @@ extension ModerationAppealsViewModel {
     func saveDraft(for appeal: ModerationAppeal) async -> Bool {
         guard canEdit(appeal), let client else { return false }
         let draft = drafts[appeal.id] ?? appeal.publicResponse ?? ""
-        guard draft != (appeal.publicResponse ?? "") else {
+        guard !draft.utf8.elementsEqual((appeal.publicResponse ?? "").utf8) else {
             setDraft(draft, for: appeal)
             return true
         }
@@ -23,17 +23,27 @@ extension ModerationAppealsViewModel {
     func approve(_ appeal: ModerationAppeal) async {
         guard canApprove(appeal), let client else { return }
         let draft = drafts[appeal.id] ?? appeal.publicResponse ?? ""
+        let epoch = client.sessionEpoch
         _ = await withMutation(appeal.id) {
-            if draft != (appeal.publicResponse ?? "") {
+            if !draft.utf8.elementsEqual((appeal.publicResponse ?? "").utf8) {
                 let saved: ModerationAppealEnvelope = try await client.send(
-                    .updateAppeal(id: appeal.id, publicResponse: draft)
+                    .updateAppeal(id: appeal.id, publicResponse: draft), expectedSessionEpoch: epoch
                 )
+                guard epoch == client.sessionEpoch, saved.appeal.id == appeal.id else { return }
                 replace(with: saved.appeal)
             }
-            let approved: ModerationAppealEnvelope = try await client.send(
-                .appealApproval(id: appeal.id, publicResponse: draft)
-            )
-            replace(with: approved.appeal)
+            do {
+                let approved: ModerationAppealEnvelope = try await client.send(
+                    .appealApproval(id: appeal.id, publicResponse: draft), expectedSessionEpoch: epoch
+                )
+                guard epoch == client.sessionEpoch else { return }
+                replace(with: approved.appeal)
+            } catch let error as VouchaError where error.isApprovalConflict {
+                guard epoch == client.sessionEpoch else { return }
+                approvalConflicts.insert(appeal.id)
+                guard selectedDetailId == nil || selectedDetailId == appeal.id else { return }
+                await loadDetail(id: appeal.id)
+            }
         }
     }
 
